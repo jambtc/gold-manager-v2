@@ -8,6 +8,16 @@ services:
     volumes:
       - .:/var/www/html
     environment:
+      # SIP-0298: outgoing email (SMTP relay) and sender/contact addresses. Empty SMTP_HOST = mail written to runtime/mail.
+      - SMTP_SCHEME=${SMTP_SCHEME:-smtp}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - GM_ADMIN_EMAIL=${GM_ADMIN_EMAIL:-}
+      - GM_SENDER_EMAIL=${GM_SENDER_EMAIL:-}
+      - GM_SENDER_NAME=${GM_SENDER_NAME:-}
+      - GM_PRIVACY_URL=${GM_PRIVACY_URL:-}
       - DB_HOST=mariadb
       - DB_NAME=gold_manager
       - DB_USER=gm_user
@@ -153,6 +163,16 @@ services:
     volumes:
       - .:/var/www/html
     environment:
+      # SIP-0298: outgoing email (SMTP relay) and sender/contact addresses. Empty SMTP_HOST = mail written to runtime/mail.
+      - SMTP_SCHEME=${SMTP_SCHEME:-smtp}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - GM_ADMIN_EMAIL=${GM_ADMIN_EMAIL:-}
+      - GM_SENDER_EMAIL=${GM_SENDER_EMAIL:-}
+      - GM_SENDER_NAME=${GM_SENDER_NAME:-}
+      - GM_PRIVACY_URL=${GM_PRIVACY_URL:-}
       - DB_HOST=mariadb
       - DB_NAME=gold_manager
       - DB_USER=gm_user
@@ -200,6 +220,16 @@ services:
     volumes:
       - .:/var/www/html
     environment:
+      # SIP-0298: outgoing email (SMTP relay) and sender/contact addresses. Empty SMTP_HOST = mail written to runtime/mail.
+      - SMTP_SCHEME=${SMTP_SCHEME:-smtp}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - GM_ADMIN_EMAIL=${GM_ADMIN_EMAIL:-}
+      - GM_SENDER_EMAIL=${GM_SENDER_EMAIL:-}
+      - GM_SENDER_NAME=${GM_SENDER_NAME:-}
+      - GM_PRIVACY_URL=${GM_PRIVACY_URL:-}
       - DB_HOST=mariadb
       - DB_NAME=gold_manager
       - DB_USER=gm_user

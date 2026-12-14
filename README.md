@@ -62,4 +62,4 @@ git config core.hooksPath .githooks
 
 ## License
 
-See [LICENSE.md](LICENSE.md).
+See [LICENSE](LICENSE) (GPL-3.0-or-later).

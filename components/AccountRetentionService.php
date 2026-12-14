@@ -224,11 +224,13 @@ class AccountRetentionService
             return;
         }
 
-        Yii::$app->queue->push(new AccountRetentionMailJob([
+        /** @var \yii\queue\Queue $queue */
+        $queue = Yii::$app->get('queue');
+        $queue->push(new AccountRetentionMailJob([
             'userId' => (int) $user->id,
             'email' => $email,
             'username' => (string) $user->username,
-            'template' => 'accountInactiveNotice',
+            'template' => AccountRetentionMailJob::INACTIVE_NOTICE_TEMPLATE,
             'subject' => Yii::t('app', 'Inactive account notice — Gold Manager'),
             'params' => [
                 'deletionDate' => date('d/m/Y', $deletionAt),

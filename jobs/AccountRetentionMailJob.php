@@ -17,6 +17,8 @@ use yii\queue\JobInterface;
  */
 final class AccountRetentionMailJob extends BaseObject implements JobInterface
 {
+    public const INACTIVE_NOTICE_TEMPLATE = 'accountInactiveNotice';
+
     public int $userId = 0;
     public string $email = '';
     public string $username = '';
@@ -41,8 +43,9 @@ final class AccountRetentionMailJob extends BaseObject implements JobInterface
 
         $user = User::findOne($this->userId);
 
+        $sent = false;
         try {
-            Yii::$app->mailer->compose($this->template, array_merge([
+            $sent = (bool) Yii::$app->mailer->compose($this->template, array_merge([
                 'user' => $user,
                 'username' => $this->username,
             ], $this->params))
@@ -53,5 +56,26 @@ final class AccountRetentionMailJob extends BaseObject implements JobInterface
         } catch (\Throwable $e) {
             Yii::warning('AccountRetentionMailJob send failed: ' . $e->getMessage(), 'retention');
         }
+
+        if (!$sent && $this->template === self::INACTIVE_NOTICE_TEMPLATE && $user !== null) {
+            self::cancelUnnotifiedDeletion($user);
+        }
+    }
+
+    /**
+     * SIP-0298: an inactivity deletion must not stay scheduled without the notice.
+     * Clearing the schedule lets the next scan send the notice again.
+     */
+    private static function cancelUnnotifiedDeletion(User $user): void
+    {
+        if ((string) $user->scheduled_deletion_reason !== User::DELETION_REASON_INACTIVITY) {
+            return;
+        }
+
+        $user->deletion_notice_sent_at = null;
+        $user->scheduled_deletion_at = null;
+        $user->scheduled_deletion_reason = null;
+        $user->save(false, ['deletion_notice_sent_at', 'scheduled_deletion_at', 'scheduled_deletion_reason']);
+        Yii::warning('Inactivity notice not sent to user #' . (int) $user->id . ': scheduled deletion cancelled.', 'retention');
     }
 }
