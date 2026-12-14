@@ -85,7 +85,9 @@ class UserController extends Controller
             }
         }
 
-        if ($team && Yii::$app->request->isPost) {
+        // Club form only: the email, language and timezone forms post to the same action
+        // and must not be swallowed here (the email was never saved).
+        if ($team && Yii::$app->request->isPost && Yii::$app->request->post('team_name') !== null) {
             $newTeamName = trim((string) Yii::$app->request->post('team_name', $team->name));
             if ($newTeamName === '') {
                 $newTeamName = $team->name;
@@ -432,7 +434,9 @@ class UserController extends Controller
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
         $token = trim((string) Yii::$app->request->post('token', ''));
-        if (!$token) return $this->asJson(['ok' => false, 'error' => 'Token vuoto.']);
+        if (!$token) {
+            return $this->asJson(['ok' => false, 'error' => 'Token vuoto.']);
+        }
 
         $result = TelegramService::verifyBot($token);
         if ($result['ok'] ?? false) {
@@ -450,10 +454,14 @@ class UserController extends Controller
         /** @var User $user */
         $user  = Yii::$app->user->identity;
         $token = trim((string) ($user->telegram_bot_token ?? Yii::$app->request->post('token', '')));
-        if (!$token) return $this->asJson(['ok' => false, 'error' => 'Verifica prima il bot.']);
+        if (!$token) {
+            return $this->asJson(['ok' => false, 'error' => 'Verifica prima il bot.']);
+        }
 
         $verify = TelegramService::verifyBot($token);
-        if (!($verify['ok'] ?? false)) return $this->asJson(['ok' => false, 'error' => 'Bot non valido.']);
+        if (!($verify['ok'] ?? false)) {
+            return $this->asJson(['ok' => false, 'error' => 'Bot non valido.']);
+        }
 
         $data = TelegramService::buildDeepLink((string) $verify['username'], (int) $user->id);
         return $this->asJson(array_merge(['ok' => true], $data));
@@ -466,7 +474,9 @@ class UserController extends Controller
         $user      = Yii::$app->user->identity;
         $token     = trim((string) ($user->telegram_bot_token ?? ''));
         $tokenHash = trim((string) Yii::$app->request->post('token_hash', ''));
-        if (!$token || !$tokenHash) return $this->asJson(['found' => false, 'error' => 'Dati mancanti.']);
+        if (!$token || !$tokenHash) {
+            return $this->asJson(['found' => false, 'error' => 'Dati mancanti.']);
+        }
 
         $result = TelegramService::findChatForToken($token, $tokenHash);
         if ($result['found'] ?? false) {
