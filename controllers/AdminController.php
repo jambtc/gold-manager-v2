@@ -620,7 +620,7 @@ class AdminController extends Controller
 
     /**
      * @param array<int,array<string,mixed>> $rows
-     * @return array<string,int>
+     * @return array<int|string,int>
      */
     private function indexRows(array $rows, string $keyColumn, string $valueColumn): array
     {
@@ -637,8 +637,11 @@ class AdminController extends Controller
     private function buildQueueStats(): array
     {
         try {
-            $channel = Yii::$app->queue->channel;
-            $redis = Yii::$app->redis;
+            /** @var \yii\queue\redis\Queue $queue */
+            $queue = Yii::$app->get('queue');
+            /** @var \yii\redis\Connection $redis */
+            $redis = Yii::$app->get('redis');
+            $channel = $queue->channel;
 
             return [
                 'waiting' => (int) $redis->llen("$channel.waiting"),
@@ -739,8 +742,11 @@ class AdminController extends Controller
      */
     public function actionJobs(): string
     {
-        $channel = Yii::$app->queue->channel;
-        $redis   = Yii::$app->redis;
+        /** @var \yii\queue\redis\Queue $queue */
+        $queue   = Yii::$app->get('queue');
+        /** @var \yii\redis\Connection $redis */
+        $redis   = Yii::$app->get('redis');
+        $channel = $queue->channel;
 
         $waitingIds   = $redis->lrange("$channel.waiting", 0, -1)   ?? [];
         $reservedIds  = $redis->zrange("$channel.reserved", 0, -1)  ?? [];
@@ -757,13 +763,13 @@ class AdminController extends Controller
             return $jobs;
         };
 
-        $recentRuns = Yii::$app->db->createCommand("
+        $recentRuns = Yii::$app->db->createCommand('
             SELECT job_name, status, started_at, finished_at, error_text
             FROM {{%orchestrator_run}}
             WHERE started_at >= UNIX_TIMESTAMP() - 86400
             ORDER BY started_at DESC
             LIMIT 100
-        ")->queryAll();
+        ')->queryAll();
 
         return $this->render('jobs', [
             'waiting'     => $load($waitingIds),
@@ -778,15 +784,15 @@ class AdminController extends Controller
     {
         $db = Yii::$app->db;
 
-        $schedules = $db->createCommand("
+        $schedules = $db->createCommand('
             SELECT id, job_name, enabled, schedule_type,
                    interval_seconds, run_weekday, run_hour, run_minute, timezone,
                    last_run_at, next_run_at, created_at
             FROM {{%orchestrator_schedule}}
             ORDER BY job_name
-        ")->queryAll();
+        ')->queryAll();
 
-        $lastRuns = $db->createCommand("
+        $lastRuns = $db->createCommand('
             SELECT r.job_name, r.status, r.started_at, r.finished_at, r.error_text, r.metrics_json
             FROM {{%orchestrator_run}} r
             INNER JOIN (
@@ -795,7 +801,7 @@ class AdminController extends Controller
                 GROUP BY job_name
             ) x ON x.job_name = r.job_name AND x.started_at = r.started_at
             ORDER BY r.started_at DESC
-        ")->queryAll();
+        ')->queryAll();
 
         // Index last run per job_name.
         $lastRunByJob = [];
@@ -828,8 +834,11 @@ class AdminController extends Controller
         $intervalSeconds = max(30, (int) $req->post('interval_seconds', 300));
         $runHour         = min(23, max(0, (int) $req->post('run_hour', 0)));
         $runMinute       = min(59, max(0, (int) $req->post('run_minute', 0)));
-        $runWeekday      = min(7,  max(1, (int) $req->post('run_weekday', 1)));
+        $runWeekday      = min(7, max(1, (int) $req->post('run_weekday', 1)));
         $timezone        = trim((string) $req->post('timezone', 'Europe/Rome')) ?: 'Europe/Rome';
+        // Missing field (older form): keep the current state.
+        $enabledPost     = $req->post('enabled');
+        $enabled         = $enabledPost === null ? null : ((string) $enabledPost === '1' ? 1 : 0);
 
         if (!in_array($type, ['interval', 'daily_at', 'weekly_at'], true)) {
             $type = 'interval';
@@ -844,9 +853,10 @@ class AdminController extends Controller
             default     => time() + max(30, $intervalSeconds),
         };
 
-        Yii::$app->db->createCommand("
+        Yii::$app->db->createCommand('
             UPDATE {{%orchestrator_schedule}}
-            SET schedule_type    = :type,
+            SET enabled          = COALESCE(:enabled, enabled),
+                schedule_type    = :type,
                 interval_seconds = :interval,
                 run_hour         = :hour,
                 run_minute       = :minute,
@@ -855,7 +865,8 @@ class AdminController extends Controller
                 next_run_at      = :nr,
                 updated_at       = UNIX_TIMESTAMP()
             WHERE id = :id
-        ", [
+        ', [
+            ':enabled'  => $enabled,
             ':type'     => $type,
             ':interval' => $intervalSeconds,
             ':hour'     => $type !== 'interval' ? $runHour   : null,
@@ -1171,7 +1182,7 @@ class AdminController extends Controller
             'team'             => $team,
             'players'          => $players,
             'youths'           => $youths,
-            'valuator'         => Yii::$app->playerValuator,
+            'valuator'         => Yii::$app->get('playerValuator'),
             'seasonStatsMap'   => $seasonStatsMap,
             'season'           => $season,
             'skillPreviousMap' => $skillPreviousMap,

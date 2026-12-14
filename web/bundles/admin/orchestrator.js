@@ -35,6 +35,7 @@
                 }
                 document.getElementById('orchModalTitle').textContent = row.job_name;
                 document.getElementById('orch_id').value = row.id;
+                document.getElementById('orch_enabled').checked = String(row.enabled) === '1';
                 typeSelect.value = row.schedule_type || 'interval';
                 document.getElementById('orch_interval_seconds').value = row.interval_seconds || 300;
                 document.getElementById('orch_run_weekday').value = row.run_weekday || 1;
