@@ -17,9 +17,15 @@ final class OrchestratorTaskBridge
 
     private static function boot(): void
     {
-        if (!defined('STDOUT')) define('STDOUT', fopen('/dev/null', 'w'));
-        if (!defined('STDERR')) define('STDERR', fopen('/dev/null', 'w'));
-        if (!defined('STDIN'))  define('STDIN',  fopen('/dev/null', 'r'));
+        if (!defined('STDOUT')) {
+            define('STDOUT', fopen('/dev/null', 'w'));
+        }
+        if (!defined('STDERR')) {
+            define('STDERR', fopen('/dev/null', 'w'));
+        }
+        if (!defined('STDIN')) {
+            define('STDIN', fopen('/dev/null', 'r'));
+        }
     }
 
     private static function economy(): \app\commands\EconomyController
@@ -70,7 +76,9 @@ final class OrchestratorTaskBridge
 
     public static function runYouthFixtures(): array
     {
-        Yii::$app->queue->push(new \app\jobs\RunYouthFixturesJob());
+        /** @var \yii\queue\Queue $queue */
+        $queue = Yii::$app->get('queue');
+        $queue->push(new \app\jobs\RunYouthFixturesJob());
         return ['exit_code' => 0];
     }
 
@@ -207,5 +215,25 @@ final class OrchestratorTaskBridge
     {
         $code = self::bank()->actionProcessInstallments();
         return ['exit_code' => $code];
+    }
+
+    // ── Account retention (SIP-0299) ─────────────────────────────────────────
+
+    /** @return array{scanned:int, notified:int, skipped:int} */
+    public static function retentionScan(): array
+    {
+        return \app\components\AccountRetentionService::scanInactive();
+    }
+
+    /** @return array<string,mixed> */
+    public static function retentionDelete(): array
+    {
+        return \app\components\AccountRetentionService::deleteExpired();
+    }
+
+    /** @return array<string,mixed> */
+    public static function pruneAccessLogs(): array
+    {
+        return \app\components\AccessLogService::pruneAccessLogs();
     }
 }

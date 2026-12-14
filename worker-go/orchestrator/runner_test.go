@@ -292,3 +292,20 @@ func TestLoadTZ_Empty_FallsBackToRome(t *testing.T) {
 		t.Errorf("got %s want Europe/Rome", loc.String())
 	}
 }
+
+func TestRetentionSchedulesHaveInternalEndpoints(t *testing.T) {
+	want := map[string]string{
+		"account.retention_scan":    "/orchestrator/retention-scan",
+		"account.retention_delete":  "/orchestrator/retention-delete",
+		"account.prune_access_logs": "/orchestrator/prune-access-logs",
+	}
+	for job, endpoint := range want {
+		got, ok := jobEndpoint[job]
+		if !ok {
+			t.Fatalf("%s missing from orchestrator job map", job)
+		}
+		if got != endpoint {
+			t.Fatalf("%s: got %q want %q", job, got, endpoint)
+		}
+	}
+}
