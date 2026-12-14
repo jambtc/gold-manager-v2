@@ -546,6 +546,8 @@ return [
     'Follow live' => '',
     'Foot' => '',
     'For privacy-related requests, contact us at {email}.' => '',
+    'Read the {link}.' => '',
+    'full privacy notice' => '',
     'For security, abuse prevention and inactive account management, we record your IP address, browser/device user agent, and the date, time and outcome of each login.' => '',
     'Forced pre-match started. Kickoff in approximately {seconds} seconds.' => '',
     'Forgot password' => '',

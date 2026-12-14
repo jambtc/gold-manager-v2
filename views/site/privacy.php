@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use yii\helpers\Html;
+
 /** @var yii\web\View $this */
 
 $this->title = Yii::t('app', 'Privacy Policy');
 $this->params['breadcrumbs'][] = $this->title;
 
 $contactEmail = (string) (Yii::$app->params['adminEmail'] ?? '');
+$privacyUrl = (string) (Yii::$app->params['privacyUrl'] ?? '');
 ?>
 
 <div class="py-2">
@@ -53,7 +56,12 @@ $contactEmail = (string) (Yii::$app->params['adminEmail'] ?? '');
     <div class="gm-card">
         <h2 class="h5 text-white fw-bold mb-2"><?= Yii::t('app', 'Contacts') ?></h2>
         <p class="text-muted-gm small mb-0">
-            <?= Yii::t('app', 'For privacy-related requests, contact us at {email}.', ['email' => '<a href="mailto:' . $contactEmail . '" class="text-gold">' . $contactEmail . '</a>']) ?>
+            <?= Yii::t('app', 'For privacy-related requests, contact us at {email}.', ['email' => Html::mailto(Html::encode($contactEmail), $contactEmail, ['class' => 'text-gold'])]) ?>
         </p>
+        <?php if ($privacyUrl !== ''): ?>
+            <p class="text-muted-gm small mt-2 mb-0">
+                <?= Yii::t('app', 'Read the {link}.', ['link' => Html::a(Yii::t('app', 'full privacy notice'), $privacyUrl, ['class' => 'text-gold', 'rel' => 'noopener'])]) ?>
+            </p>
+        <?php endif; ?>
     </div>
 </div>

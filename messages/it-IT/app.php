@@ -697,6 +697,8 @@ return [
     'Follow live' => 'Segui live',
     'Foot' => 'Piede',
     'For privacy-related requests, contact us at {email}.' => 'Per richieste relative alla privacy, contattaci a {email}.',
+    'Read the {link}.' => 'Leggi l\'{link}.',
+    'full privacy notice' => 'informativa privacy completa',
     'For security, abuse prevention and inactive account management, we record your IP address, browser/device user agent, and the date, time and outcome of each login.' => 'Per motivi di sicurezza, prevenzione abusi e gestione degli account inattivi, registriamo il tuo indirizzo IP, il browser/dispositivo utilizzato (user agent) e data, ora ed esito di ogni accesso.',
     'Forced pre-match started. Kickoff in approximately {seconds} seconds.' => 'Pre-partita forzata avviata. Kickoff tra circa {seconds} secondi.',
     'Forgot password' => '',

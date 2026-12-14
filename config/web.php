@@ -16,26 +16,8 @@ $config = [
     'as bankruptcyCheck' => ['class' => \app\components\BankruptcyCheckFilter::class],
     'container' => [
         'singletons' => [
-            \yii\mail\MailerInterface::class => static function () {
-                $smtpHost = getenv('SMTP_HOST');
-                if ($smtpHost) {
-                    return \Yii::$container->get(\yii\symfonymailer\Mailer::class, [], [
-                        'viewPath' => '@app/mail',
-                        'useFileTransport' => false,
-                        'transport' => [
-                            'scheme' => getenv('SMTP_SCHEME') ?: 'smtp',
-                            'host'   => $smtpHost,
-                            'port'   => (int) (getenv('SMTP_PORT') ?: 587),
-                            'username' => getenv('SMTP_USER') ?: '',
-                            'password' => getenv('SMTP_PASS') ?: '',
-                        ],
-                    ]);
-                }
-                return \Yii::$container->get(\yii\symfonymailer\Mailer::class, [], [
-                    'viewPath' => '@app/mail',
-                    'useFileTransport' => true,
-                ]);
-            },
+            // Constructor injection resolves to the same `mailer` component.
+            \yii\mail\MailerInterface::class => static fn () => \Yii::$app->mailer,
         ],
     ],
     'aliases' => [
@@ -80,7 +62,7 @@ $config = [
         'errorHandler' => [
             'errorAction' => 'site/error',
         ],
-        'mailer' => \yii\mail\MailerInterface::class,
+        'mailer' => require __DIR__ . '/mailer.php',
         'log' => [
             'traceLevel' => YII_DEBUG ? 3 : 0,
             'targets' => [

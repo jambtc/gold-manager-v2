@@ -14,6 +14,8 @@ $config = [
         '@webroot' => dirname(__DIR__) . '/web',
     ],
     'components' => [
+        // Queue jobs (e.g. retention notices) send email too (SIP-0298).
+        'mailer' => require __DIR__ . '/mailer.php',
         'cache' => [
             'class' => \yii\caching\FileCache::class,
         ],
