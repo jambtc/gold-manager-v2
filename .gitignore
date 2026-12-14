@@ -1,0 +1,23 @@
+runtime/logs/
+runtime/locks/
+runtime/
+.calibration/
+.gm-calibration/
+vendor/
+.env.local
+.env
+.env.*
+!.env.example
+
+# Yii2 generated assets
+web/assets/
+
+# Codeception test output
+tests/Support/output/
+
+# PHP tool caches
+.php-cs-fixer.cache
+.phpunit.result.cache
+
+# Note locali del maintainer, non versionate
+CLAUDE.local.md

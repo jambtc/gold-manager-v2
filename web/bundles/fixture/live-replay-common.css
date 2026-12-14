@@ -1,0 +1,58 @@
+.gm-scorer-sheet {
+    font-size: .78rem;
+}
+
+.gm-talent-event-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+    display: block;
+    color: var(--gold);
+    filter: drop-shadow(0 0 4px rgba(245, 158, 11, .28));
+}
+
+.gm-talent-event-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .2rem;
+    margin-left: .25rem;
+    padding: 0 .3rem;
+    border: 1px solid rgba(245, 158, 11, .3);
+    border-radius: .25rem;
+    background: rgba(245, 158, 11, .12);
+    color: var(--gold);
+    font-size: .6rem;
+    font-weight: 700;
+}
+
+.gm-talent-event-badge .gm-talent-event-icon {
+    width: .75rem;
+    height: .75rem;
+    filter: none;
+}
+
+#pitch-3d-wrap[hidden] { display: none !important; }
+
+#pitch-3d-canvas { position: relative; }
+.pitch-player-tooltip {
+    position: absolute;
+    z-index: 2;
+    max-width: calc(100% - 8px);
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, .8);
+    color: #fff;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+
+@media (max-width: 991.98px) {
+    .fixture-live #pitch-3d-wrap {
+        display: flex;
+        flex-direction: column;
+    }
+    .fixture-live #pitch-3d-controls {
+        order: -1;
+        margin-bottom: .75rem;
+    }
+}

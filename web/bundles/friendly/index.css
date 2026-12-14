@@ -1,0 +1,27 @@
+.gm-friendly-format-modal .swal2-radio {
+    display: grid;
+    gap: .55rem;
+    width: 100%;
+    margin: 1rem 0 0;
+    padding: .85rem 1rem;
+    border: 1px solid rgba(148, 163, 184, .25);
+    border-radius: .45rem;
+    background: #111827;
+    color: #f8fafc;
+    text-align: left;
+}
+
+.gm-friendly-format-modal .swal2-radio label {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    margin: 0;
+    color: #f8fafc;
+    line-height: 1.35;
+}
+
+.gm-friendly-format-modal .swal2-radio input {
+    flex: 0 0 auto;
+    margin-top: .18rem;
+    accent-color: #f59e0b;
+}

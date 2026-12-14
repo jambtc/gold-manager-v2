@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#152943"/>
+      <stop offset="55%" stop-color="#0f1f33"/>
+      <stop offset="100%" stop-color="#070d16"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="34%" r="60%">
+      <stop offset="0%" stop-color="#f5b942" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#f5b942" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="light" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#dfe9ff" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#dfe9ff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="pitchClip">
+      <path d="M390 430 L810 430 L1260 630 L-60 630 Z"/>
+    </clipPath>
+    <linearGradient id="pitchFade" x1="0" y1="430" x2="0" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0a1420" stop-opacity="0.94"/>
+      <stop offset="45%" stop-color="#0a1420" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0a1420" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+
+  <g clip-path="url(#pitchClip)">
+    <polygon points="390,430 442.5,430 108,630 -60,630" fill="#1d6b3f"/>
+    <polygon points="442.5,430 495,430 276,630 108,630" fill="#175a34"/>
+    <polygon points="495,430 547.5,430 444,630 276,630" fill="#1d6b3f"/>
+    <polygon points="547.5,430 600,430 612,630 444,630" fill="#175a34"/>
+    <polygon points="600,430 652.5,430 780,630 612,630" fill="#1d6b3f"/>
+    <polygon points="652.5,430 705,430 948,630 780,630" fill="#175a34"/>
+    <polygon points="705,430 757.5,430 1116,630 948,630" fill="#1d6b3f"/>
+    <polygon points="757.5,430 810,430 1260,630 1116,630" fill="#175a34"/>
+    <g stroke="#eef4ff" fill="none" stroke-width="2.2" opacity="0.42">
+      <path d="M390 430 L810 430"/>
+      <path d="M390 430 L-60 630"/>
+      <path d="M810 430 L1260 630"/>
+      <path d="M142.5 540 L1057.5 540"/>
+      <ellipse cx="600" cy="540" rx="95" ry="23"/>
+      <circle cx="600" cy="540" r="2.5" fill="#eef4ff"/>
+      <path d="M528 430 Q600 452 672 430" opacity="0.5"/>
+    </g>
+    <rect x="-60" y="430" width="1320" height="200" fill="url(#pitchFade)"/>
+  </g>
+
+  <circle cx="70" cy="60" r="160" fill="url(#light)"/>
+  <circle cx="1130" cy="70" r="180" fill="url(#light)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+
+  <g fill="#f5b942" opacity="0.4">
+    <circle cx="150" cy="140" r="2.2"/>
+    <circle cx="1040" cy="120" r="1.8"/>
+    <circle cx="90" cy="420" r="1.6"/>
+    <circle cx="1120" cy="440" r="2"/>
+    <circle cx="600" cy="70" r="1.6"/>
+    <circle cx="330" cy="90" r="1.4"/>
+    <circle cx="870" cy="95" r="1.7"/>
+  </g>
+</svg>

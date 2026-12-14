@@ -1,0 +1,571 @@
+{
+  "tolerance": 1e-06,
+  "cases": [
+    {
+      "name": "balanced-eleven-live",
+      "live": true,
+      "slots": [
+        {
+          "player_role": "GK",
+          "expected_role": "GK",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "DF",
+          "expected_role": "DF",
+          "lane": "L",
+          "foot": "L",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "DF",
+          "expected_role": "DF",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "DF",
+          "expected_role": "DF",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "DF",
+          "expected_role": "DF",
+          "lane": "R",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "L",
+          "foot": "L",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "R",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "FW",
+          "expected_role": "FW",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "FW",
+          "expected_role": "FW",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        }
+      ],
+      "expected": {
+        "version": "2.3.0",
+        "mode": "live",
+        "starters": 11,
+        "gk": 50,
+        "def": {
+          "l": 51.5,
+          "c": 50,
+          "r": 51.5,
+          "overall": 50.75
+        },
+        "mid": {
+          "l": 49.955,
+          "c": 50,
+          "r": 49.955,
+          "overall": 49.9775
+        },
+        "att": {
+          "l": 35,
+          "c": 50,
+          "r": 35,
+          "overall": 50
+        },
+        "shot": 50,
+        "cross": 49.985,
+        "overall": 50.179625
+      }
+    },
+    {
+      "name": "low-readiness-forward",
+      "live": true,
+      "slots": [
+        {
+          "player_role": "FW",
+          "expected_role": "FW",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 0,
+          "freshness": 0,
+          "condition": 0
+        }
+      ],
+      "expected": {
+        "version": "2.3.0",
+        "mode": "live",
+        "starters": 1,
+        "gk": 35,
+        "def": {
+          "l": 24.5,
+          "c": 24.5,
+          "r": 24.5,
+          "overall": 35
+        },
+        "mid": {
+          "l": 24.5,
+          "c": 24.5,
+          "r": 24.5,
+          "overall": 35
+        },
+        "att": {
+          "l": 21.2625,
+          "c": 27.9507,
+          "r": 21.2625,
+          "overall": 27.75763
+        },
+        "shot": 30.375,
+        "cross": 30.375,
+        "overall": 2.984299
+      }
+    },
+    {
+      "name": "lane-foot-and-experience",
+      "live": false,
+      "slots": [
+        {
+          "player_role": "DF",
+          "expected_role": "DF",
+          "lane": "L",
+          "foot": "L",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 0,
+          "freshness": 0,
+          "condition": 0,
+          "quadrant_bonus": 10,
+          "cell_bonus": 3
+        }
+      ],
+      "expected": {
+        "version": "2.3.0",
+        "mode": "base",
+        "starters": 1,
+        "gk": 35,
+        "def": {
+          "l": 54.75,
+          "c": 38.325,
+          "r": 38.325,
+          "overall": 49.275
+        },
+        "mid": {
+          "l": 24.5,
+          "c": 24.5,
+          "r": 24.5,
+          "overall": 35
+        },
+        "att": {
+          "l": 24.5,
+          "c": 24.5,
+          "r": 24.5,
+          "overall": 35
+        },
+        "shot": 35,
+        "cross": 35,
+        "overall": 3.50625
+      }
+    },
+    {
+      "name": "midfield-depth-three-equal-quality",
+      "live": true,
+      "slots": [
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "L",
+          "foot": "L",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "R",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        }
+      ],
+      "expected": {
+        "version": "2.3.0",
+        "mode": "live",
+        "starters": 3,
+        "gk": 35,
+        "def": {
+          "l": 24.5,
+          "c": 24.5,
+          "r": 24.5,
+          "overall": 35
+        },
+        "mid": {
+          "l": 49.955,
+          "c": 46.009383,
+          "r": 49.955,
+          "overall": 47.859542
+        },
+        "att": {
+          "l": 24.5,
+          "c": 24.5,
+          "r": 24.5,
+          "overall": 35
+        },
+        "shot": 50,
+        "cross": 49.97,
+        "overall": 10.772956
+      }
+    },
+    {
+      "name": "midfield-depth-five-equal-quality",
+      "live": true,
+      "slots": [
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "L",
+          "foot": "L",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "C",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        },
+        {
+          "player_role": "MF",
+          "expected_role": "MF",
+          "lane": "R",
+          "foot": "R",
+          "skills": {
+            "po": 50,
+            "df": 50,
+            "cn": 50,
+            "pa": 50,
+            "rg": 50,
+            "cr": 50,
+            "tc": 50,
+            "tr": 50
+          },
+          "form": 100,
+          "freshness": 100,
+          "condition": 100
+        }
+      ],
+      "expected": {
+        "version": "2.3.0",
+        "mode": "live",
+        "starters": 5,
+        "gk": 35,
+        "def": {
+          "l": 24.5,
+          "c": 24.5,
+          "r": 24.5,
+          "overall": 35
+        },
+        "mid": {
+          "l": 49.955,
+          "c": 52.492947,
+          "r": 49.955,
+          "overall": 51.683288
+        },
+        "att": {
+          "l": 24.5,
+          "c": 24.5,
+          "r": 24.5,
+          "overall": 35
+        },
+        "shot": 50,
+        "cross": 49.982,
+        "overall": 18.56325
+      }
+    }
+  ]
+}

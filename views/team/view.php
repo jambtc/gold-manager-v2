@@ -1,0 +1,266 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var yii\web\View $this */
+/** @var app\models\Team $team */
+/** @var app\models\Player[] $players */
+/** @var app\components\PlayerValuator $valuator */
+/** @var array<int,array{goals:int,assists:int}> $seasonStatsMap */
+/** @var int $season */
+/** @var array<int,array<string,int>> $skillPreviousMap */
+/** @var bool $showActions SIP-0231: false hides the per-row actions menu (admin read-only reuse). */
+
+use app\assets\TeamViewAsset;
+use yii\helpers\Html;
+use yii\helpers\Url;
+use app\components\CharacterTraitHelper;
+use app\components\PlayerAttributeHelper;
+use app\components\UiIconHelper;
+
+$this->title = Yii::t('app', 'Squad') . ': ' . $team->name;
+$this->params['breadcrumbs'][] = $this->title;
+TeamViewAsset::register($this);
+
+$showActions = $showActions ?? true;
+
+?>
+<style>
+    .team-view .team-table-compact th,
+    .team-view .team-table-compact td {
+        padding: .55rem .5rem;
+    }
+    .team-view .team-table-compact .actions-col {
+        width: 34px;
+        min-width: 34px;
+        max-width: 34px;
+        padding-left: .2rem;
+        padding-right: .2rem;
+    }
+    .team-view .team-skill-trend-cell {
+        position: relative;
+        display: inline-block;
+        min-width: 1.15rem;
+        text-align: center;
+        white-space: nowrap;
+    }
+    .team-view .team-skill-value {
+        display: inline-block;
+        text-align: center;
+        font-size: .78rem !important;
+        font-weight: 600 !important;
+        line-height: 1 !important;
+    }
+    .team-view .team-skill-delta {
+        position: absolute;
+        top: -.42rem;
+        right: -.48rem;
+        font-size: .87rem;
+        line-height: 1;
+        font-weight: 900;
+        pointer-events: auto;
+    }
+    .team-view .team-skill-delta.up {
+        color: var(--accent-green);
+    }
+    .team-view .team-skill-delta.down {
+        color: var(--accent-red);
+    }
+    .team-view .team-skill-delta.flat {
+        opacity: 0;
+    }
+</style>
+
+<div class="team-view">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h1 class="mb-0"><?= Html::encode($team->name) ?></h1>
+            <?php
+            $sumOvr = 0;
+            foreach ($players as $_p) {
+                $sumOvr += (int) $_p->getNaturalOverall();
+            }
+            $avgOvr = count($players) > 0 ? ($sumOvr / count($players)) : 0;
+            ?>
+            <p class="text-muted-gm"><?= count($players) ?> <?= Yii::t('app', 'Players') ?> • <?= Yii::t('app', 'Squad Avg OVR') ?>: <?= number_format($avgOvr, 1) ?></p>
+        </div>
+    </div>
+
+    <div class="gm-card p-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table-gm team-table-compact w-100 mb-0">
+                <?php
+                // Helper: color skill value
+                $sc = fn(int $v): string => $v >= 70 ? 'var(--accent-green)' : ($v >= 50 ? 'var(--gold)' : 'var(--text-secondary)');
+                $fc = fn(int $v): string => $v >= 80 ? 'var(--accent-green)' : ($v >= 55 ? 'var(--gold)' : 'var(--accent-red)');
+                $skillTrend = static function($player, string $attr, int $value) use ($skillPreviousMap): string {
+                    $previous = $skillPreviousMap[(int) $player->id][$attr] ?? null;
+                    $suffix = ($attr === 'form' || $attr === 'freshness' || $attr === 'condition_val') ? '%' : '';
+                    $valueHtml = Html::tag('span', (string) $value . $suffix, ['class' => 'team-skill-value']);
+
+                    if ($previous === null) {
+                        return Html::tag('span', $valueHtml . Html::tag('span', '▲', [
+                            'class' => 'team-skill-delta flat',
+                            'aria-hidden' => 'true',
+                        ]), ['class' => 'team-skill-trend-cell']);
+                    }
+
+                    $delta = $value - (int) $previous;
+                    if ($delta === 0) {
+                        return Html::tag('span', $valueHtml . Html::tag('span', '▲', [
+                            'class' => 'team-skill-delta flat',
+                            'aria-hidden' => 'true',
+                        ]), ['class' => 'team-skill-trend-cell']);
+                    }
+
+                    $isUp = $delta > 0;
+                    $deltaLabel = ($isUp ? '+' : '') . $delta;
+                    $title = Yii::t('app', 'Previous day: {previous}. Delta: {delta}.', [
+                        'previous' => (int) $previous,
+                        'delta' => $deltaLabel,
+                    ]);
+                    $arrow = Html::tag('span', $isUp ? '▲' : '▼', [
+                        'class' => 'team-skill-delta ' . ($isUp ? 'up' : 'down'),
+                        'title' => $title,
+                        'aria-label' => $title,
+                    ]);
+
+                    return Html::tag('span', $valueHtml . $arrow, ['class' => 'team-skill-trend-cell']);
+                };
+                // SIP-0210 #3: position, OVR desc, then form/freshness/condition (SIP-0217 §6).
+                $players = PlayerAttributeHelper::sortByPositionAndOvr($players);
+                ?>
+                <thead>
+                    <tr>
+                        <th style="width:44px"><?= Yii::t('app', 'Pos') ?></th>
+                        <th><?= Yii::t('app', 'Player') ?></th>
+                        <th class="text-center" style="width:32px" title="<?= Yii::t('app', 'Age') ?>"><?= Yii::t('app', 'Age') ?></th>
+                        <th class="text-center" style="width:36px" title="<?= Yii::t('app', 'Role Value (Overall)') ?>"><?= Yii::t('app', 'Ovr') ?></th>
+                        <th style="width:120px" title="<?= Yii::t('app', 'Player talents (separate from skills)') ?>"><?= Yii::t('app', 'Talents') ?></th>
+                        <!-- Individual skills -->
+                        <th class="text-center" style="width:32px;color:#ea580c" title="<?= Yii::t('app', 'Saves') ?>"><?= Yii::t('app', 'PO') ?></th>
+                        <th class="text-center" style="width:32px;color:#2563eb" title="<?= Yii::t('app', 'Defence') ?>"><?= Yii::t('app', 'DF') ?></th>
+                        <th class="text-center" style="width:32px;color:#16a34a" title="<?= Yii::t('app', 'Tackles') ?>"><?= Yii::t('app', 'CN') ?></th>
+                        <th class="text-center" style="width:32px;color:#16a34a" title="<?= Yii::t('app', 'Passes') ?>"><?= Yii::t('app', 'PA') ?></th>
+                        <th class="text-center" style="width:32px;color:#16a34a" title="<?= Yii::t('app', 'Playmaker') ?>"><?= Yii::t('app', 'RG') ?></th>
+                        <th class="text-center" style="width:32px;color:var(--gold)" title="<?= Yii::t('app', 'Cross') ?>"><?= Yii::t('app', 'CR') ?></th>
+                        <th class="text-center" style="width:32px;color:var(--gold)" title="<?= Yii::t('app', 'Technique') ?>"><?= Yii::t('app', 'TC') ?></th>
+                        <th class="text-center" style="width:32px;color:#b91c1c" title="<?= Yii::t('app', 'Shot') ?>"><?= Yii::t('app', 'TR') ?></th>
+                        <!-- Status -->
+                        <th class="text-center" style="width:48px" title="<?= Yii::t('app', 'Availability') ?>">
+                            <i class="bi bi-heart-pulse"></i>
+                        </th>
+                        <th class="text-center" style="width:44px" title="<?= Yii::t('app', 'Form') ?>"><?= Yii::t('app', 'For%') ?></th>
+                        <th class="text-center" style="width:44px" title="<?= Yii::t('app', 'Freshness') ?>"><?= Yii::t('app', 'Fr%') ?></th>
+                        <th class="text-center" style="width:44px" title="<?= Yii::t('app', 'Condition') ?>"><?= Yii::t('app', 'Cond.') ?></th>
+                        <th class="text-center" style="width:36px" title="<?= Yii::t('app', 'Morale') ?>">😄</th>
+                        <th class="text-center" style="width:42px" title="<?= Yii::t('app', 'Season goals') ?>"><?= Yii::t('app', 'Goals') ?></th>
+                        <th class="text-center" style="width:42px" title="<?= Yii::t('app', 'Season assists') ?>"><?= Yii::t('app', 'Ast') ?></th>
+                        <th class="text-center" style="width:42px" title="<?= Yii::t('app', 'Season yellows') ?>">🟨</th>
+                        <th class="text-center" style="width:42px" title="<?= Yii::t('app', 'Season reds') ?>">🟥</th>
+                        <?php if ($showActions): ?>
+                        <th class="text-end actions-col" style="position:sticky;right:0;background:var(--card-bg)"></th>
+                        <?php endif; ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($players as $player): ?>
+                        <?php $ss = $seasonStatsMap[$player->id] ?? ['goals' => 0, 'assists' => 0]; ?>
+                        <tr>
+                            <td>
+                                <?= UiIconHelper::renderPositionBadge((string) $player->position, true, 10, 'font-size:.62rem;padding:.14rem .34rem') ?>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-white" style="font-size:.85rem;white-space:nowrap">
+                                    <?php if (!empty($player->nationality)): ?><?= UiIconHelper::flagImg((string)$player->nationality, 16) ?> <?php endif; ?><?= Html::encode($player->name) ?>
+                                </div>
+                                <div class="text-muted-gm" style="font-size:.65rem">
+                                    <span style="display:inline-flex;align-items:center;gap:.2rem"><?= UiIconHelper::renderFootIcon((string) $player->foot, 11) ?><?= $player->foot === 'LR' ? 'Amb' : $player->foot ?></span>
+                                    <?php if ($player->character): ?>
+                                     · <em><?= Html::encode(CharacterTraitHelper::display((string) $player->character)) ?></em>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                            <td class="text-center text-muted-gm" style="font-size:.82rem"><?= $player->age ?></td>
+                            <td class="text-center">
+                                <span style="font-weight:800;font-size:.85rem;color:var(--gold)"><?= $player->getNaturalOverall() ?></span>
+                            </td>
+                            <td>
+                                <?php $talents = PlayerAttributeHelper::talents($player, 2); ?>
+                                <?php if ($talents): ?>
+                                    <div class="d-flex flex-wrap gap-1 align-items-center">
+                                        <?php foreach ($talents as $tal): ?>
+                                            <?= UiIconHelper::renderTalentIcon((string) ($tal['code'] ?? ''), (string) ($tal['label'] ?? ''), (int) $tal['level'], 13) ?>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php else: ?>
+                                    <span class="text-muted-gm" style="font-size:.72rem">—</span>
+                                <?php endif; ?>
+                            </td>
+                            <!-- Individual skill columns -->
+                            <?php foreach ([
+                                'skill_po' => (int) $player->skill_po,
+                                'skill_df' => (int) $player->skill_df,
+                                'skill_cn' => (int) $player->skill_cn,
+                                'skill_pa' => (int) $player->skill_pa,
+                                'skill_rg' => (int) $player->skill_rg,
+                                'skill_cr' => (int) $player->skill_cr,
+                                'skill_tc' => (int) $player->skill_tc,
+                                'skill_tr' => (int) $player->skill_tr,
+                            ] as $attr => $sv): ?>
+                            <td class="text-center" style="font-size:.78rem;font-weight:600;color:<?= $sc($sv) ?>"><?= $skillTrend($player, $attr, $sv) ?></td>
+                            <?php endforeach; ?>
+                            <?php
+                            $injuryWeeks = (int) ($player->injury_weeks ?? 0);
+                            $suspendedMatches = (int) ($player->suspended_matches ?? 0);
+                            ?>
+                            <td class="text-center">
+                                <?php if ($injuryWeeks > 0): ?>
+                                    <span class="text-danger"
+                                          style="font-size:1rem"
+                                          title="<?= Html::encode(Yii::t('app', 'Injured for {weeks} week(s).', ['weeks' => $injuryWeeks])) ?>">
+                                        <i class="bi bi-bandaid-fill"></i>
+                                    </span>
+                                    <div class="text-danger" style="font-size:.58rem;font-weight:700"><?= $injuryWeeks ?><?= Yii::t('app', 'wk.') ?></div>
+                                <?php elseif ($suspendedMatches > 0): ?>
+                                    <span class="text-danger"
+                                          title="<?= Html::encode(Yii::t('app', 'Suspended for {matches} match(es)', ['matches' => $suspendedMatches])) ?>">
+                                        <i class="bi bi-slash-circle-fill"></i>
+                                    </span>
+                                <?php else: ?>
+                                    <span class="text-success" title="<?= Html::encode(Yii::t('app', 'Available')) ?>">
+                                        <i class="bi bi-check-circle-fill"></i>
+                                    </span>
+                                <?php endif; ?>
+                            </td>
+                            <!-- Forma / Freschezza / Condizione -->
+                            <td class="text-center" style="font-size:.78rem;color:<?= $fc((int) $player->form) ?>"><?= $skillTrend($player, 'form', (int) $player->form) ?></td>
+                            <td class="text-center" style="font-size:.78rem;color:<?= $fc((int) $player->freshness) ?>"><?= $skillTrend($player, 'freshness', (int) $player->freshness) ?></td>
+                            <td class="text-center" style="font-size:.78rem;color:<?= $fc((int) $player->condition) ?>"><?= $skillTrend($player, 'condition_val', (int) $player->condition) ?></td>
+                            <?php $m = (int) $player->morale; ?>
+                            <td class="text-center" style="font-size:.85rem" title="Morale: <?= $m ?>/100"><?= $m > 70 ? '😄' : ($m >= 40 ? '😐' : '😠') ?></td>
+                            <td class="text-center" style="font-size:.78rem;font-weight:700;color:var(--gold)"><?= (int) $ss['goals'] ?></td>
+                            <td class="text-center" style="font-size:.78rem"><?= (int) $ss['assists'] ?></td>
+                            <td class="text-center" style="font-size:.78rem"><?= (int) $player->yellow_cards ?></td>
+                            <td class="text-center" style="font-size:.78rem"><?= (int) $player->red_cards ?></td>
+                            <?php if ($showActions): ?>
+                            <td class="text-end actions-col" style="position:sticky;right:0;background:var(--card-bg)">
+                                <div class="dropdown">
+                                    <button class="btn btn-link text-muted-gm p-0" data-bs-toggle="dropdown">
+                                        <i class="bi bi-three-dots-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark gm-card">
+                                        <li><?= Html::a('<i class="bi bi-person-lines-fill"></i> ' . Yii::t('app', 'Details'), ['player/view', 'id' => $player->id, 'back' => Url::current()], ['class' => 'dropdown-item']) ?></li>
+                                        <li><?= Html::a('<i class="bi bi-person-arms-up"></i> ' . Yii::t('app', 'Training'), ['/training/index', 'player_id' => $player->id], ['class' => 'dropdown-item']) ?></li>
+                                        <li><?= Html::a('<i class="bi bi-file-earmark-text"></i> ' . Yii::t('app', 'Contract'), ['contract/view', 'player_id' => $player->id], ['class' => 'dropdown-item']) ?></li>
+                                    </ul>
+                                </div>
+                            </td>
+                            <?php endif; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#152943"/>
+      <stop offset="55%" stop-color="#0f1f33"/>
+      <stop offset="100%" stop-color="#070d16"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="34%" r="60%">
+      <stop offset="0%" stop-color="#f5b942" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#f5b942" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="light" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#dfe9ff" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#dfe9ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe08a"/>
+      <stop offset="45%" stop-color="#f5b942"/>
+      <stop offset="100%" stop-color="#b8781f"/>
+    </linearGradient>
+    <linearGradient id="goldSoft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97e0c"/>
+    </linearGradient>
+    <linearGradient id="emerald" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d5c3f"/>
+      <stop offset="50%" stop-color="#12744f"/>
+      <stop offset="100%" stop-color="#0d5c3f"/>
+    </linearGradient>
+    <radialGradient id="starGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff6d8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#fff6d8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <clipPath id="pitchClip">
+      <path d="M390 430 L810 430 L1260 630 L-60 630 Z"/>
+    </clipPath>
+    <linearGradient id="pitchFade" x1="0" y1="430" x2="0" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0a1420" stop-opacity="0.94"/>
+      <stop offset="45%" stop-color="#0a1420" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0a1420" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+
+  <!-- football pitch with mown grass stripes -->
+  <g clip-path="url(#pitchClip)">
+    <g>
+      <polygon points="390,430 442.5,430 108,630 -60,630" fill="#1d6b3f"/>
+      <polygon points="442.5,430 495,430 276,630 108,630" fill="#175a34"/>
+      <polygon points="495,430 547.5,430 444,630 276,630" fill="#1d6b3f"/>
+      <polygon points="547.5,430 600,430 612,630 444,630" fill="#175a34"/>
+      <polygon points="600,430 652.5,430 780,630 612,630" fill="#1d6b3f"/>
+      <polygon points="652.5,430 705,430 948,630 780,630" fill="#175a34"/>
+      <polygon points="705,430 757.5,430 1116,630 948,630" fill="#1d6b3f"/>
+      <polygon points="757.5,430 810,430 1260,630 1116,630" fill="#175a34"/>
+    </g>
+
+    <!-- pitch markings -->
+    <g stroke="#eef4ff" fill="none" stroke-width="2.2" opacity="0.42">
+      <path d="M390 430 L810 430"/>
+      <path d="M390 430 L-60 630"/>
+      <path d="M810 430 L1260 630"/>
+      <path d="M142.5 540 L1057.5 540"/>
+      <ellipse cx="600" cy="540" rx="95" ry="23"/>
+      <circle cx="600" cy="540" r="2.5" fill="#eef4ff"/>
+      <path d="M528 430 Q600 452 672 430" opacity="0.5"/>
+    </g>
+
+    <!-- fade toward the dark background so the wordmark stays legible -->
+    <rect x="-60" y="430" width="1320" height="200" fill="url(#pitchFade)"/>
+  </g>
+
+  <!-- floodlight glows -->
+  <circle cx="70" cy="60" r="160" fill="url(#light)"/>
+  <circle cx="1130" cy="70" r="180" fill="url(#light)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+
+  <!-- ambient gold particles -->
+  <g fill="#f5b942" opacity="0.4">
+    <circle cx="150" cy="140" r="2.2"/>
+    <circle cx="1040" cy="120" r="1.8"/>
+    <circle cx="90" cy="420" r="1.6"/>
+    <circle cx="1120" cy="440" r="2"/>
+    <circle cx="600" cy="70" r="1.6"/>
+    <circle cx="330" cy="90" r="1.4"/>
+    <circle cx="870" cy="95" r="1.7"/>
+  </g>
+
+  <!-- compact crest emblem -->
+  <g transform="translate(600,168) scale(0.62)">
+    <path d="M0 -100 L102 -66 L102 40 Q102 148 0 196 Q-102 148 -102 40 L-102 -66 Z"
+          fill="#0f1f33" stroke="url(#gold)" stroke-width="7"/>
+    <path d="M0 -86 L88 -57 L88 38 Q88 134 0 178 Q-88 134 -88 38 L-88 -57 Z"
+          fill="none" stroke="url(#goldSoft)" stroke-width="1.8" opacity="0.6"/>
+
+    <!-- ribbon -->
+    <g>
+      <path d="M-132 -4 L-102 -4 L-102 34 L-132 34 L-119 15 Z" fill="url(#emerald)" stroke="#08331f" stroke-width="1"/>
+      <path d="M132 -4 L102 -4 L102 34 L132 34 L119 15 Z" fill="url(#emerald)" stroke="#08331f" stroke-width="1"/>
+      <path d="M-102 -4 L102 -4 L102 34 L-102 34 Z" fill="url(#emerald)" stroke="#08331f" stroke-width="1"/>
+      <path d="M-102 -4 L-102 34 L-90 15 Z" fill="#062a1a" opacity="0.55"/>
+      <path d="M102 -4 L102 34 L90 15 Z" fill="#062a1a" opacity="0.55"/>
+      <path d="M-132 -1 L132 -1" stroke="url(#gold)" stroke-width="2.2"/>
+      <path d="M-132 31 L132 31" stroke="url(#gold)" stroke-width="2.2"/>
+    </g>
+
+    <!-- GM monogram -->
+    <g font-family="Georgia, 'Times New Roman', serif" font-weight="700" text-anchor="middle"
+       fill="url(#gold)" stroke="#5c3a0a" stroke-width="0.9">
+      <text x="-32" y="-30" font-size="62">G</text>
+      <text x="32" y="-30" font-size="62">M</text>
+    </g>
+
+    <!-- star medallion -->
+    <g transform="translate(0,105)">
+      <circle r="32" fill="#0f1f33" stroke="url(#gold)" stroke-width="3.2"/>
+      <circle r="25" fill="url(#starGlow)"/>
+      <path d="M0 -20 L6 -7 L20 -6.3 L9.2 3.3 L12.8 17.4 L0 9.5 L-12.8 17.4 L-9.2 3.3 L-20 -6.3 L-6 -7 Z"
+            fill="url(#gold)" stroke="#5c3a0a" stroke-width="0.9"/>
+    </g>
+  </g>
+
+  <!-- wordmark -->
+  <text x="600" y="470" text-anchor="middle"
+        font-family="'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="90"
+        letter-spacing="1" fill="url(#gold)">GOLD MANAGER</text>
+
+  <!-- ribbon divider under wordmark -->
+  <g transform="translate(600,505)">
+    <path d="M-190 0 L190 0" stroke="url(#gold)" stroke-width="2" opacity="0.8"/>
+    <path d="M0 -7 L7 0 L0 7 L-7 0 Z" fill="url(#gold)"/>
+  </g>
+
+  <!-- tagline -->
+  <text x="600" y="556" text-anchor="middle"
+        font-family="Arial, Helvetica, sans-serif" font-weight="500" font-size="30"
+        letter-spacing="1" fill="#c9d6e8">Il tuo club. La tua carriera. Giornata dopo giornata.</text>
+</svg>

@@ -1,0 +1,51 @@
+{
+  "tolerance": 0.000001,
+  "cases": [
+    {
+      "name": "no-staff",
+      "staff": [],
+      "expected": {
+        "technical_percent": {"GK": 0, "DF": 0, "MF": 0, "FW": 0},
+        "coach_style": "balanced",
+        "coach_efficiency": 0,
+        "gate": {"GK": 1, "DF": 1, "MF": 1, "FW": 1}
+      }
+    },
+    {
+      "name": "mixed-offensive-staff",
+      "staff": [
+        {"role": "head_coach", "efficiency": 80, "playing_style": "offensive"},
+        {"role": "assistant_coach", "efficiency": 60, "playing_style": ""},
+        {"role": "goalkeeping_coach", "efficiency": 50, "playing_style": ""},
+        {"role": "match_analyst", "efficiency": 70, "playing_style": ""},
+        {"role": "fitness_coach", "efficiency": 100, "playing_style": ""}
+      ],
+      "expected": {
+        "technical_percent": {"GK": 2, "DF": 3, "MF": 4.1, "FW": 3},
+        "coach_style": "offensive",
+        "coach_efficiency": 80,
+        "gate": {"GK": 1, "DF": 0.976, "MF": 1, "FW": 1.04}
+      }
+    },
+    {
+      "name": "technical-cap-and-best-head-coach",
+      "staff": [
+        {"role": "head_coach", "efficiency": 100, "playing_style": "defensive"},
+        {"role": "head_coach", "efficiency": 70, "playing_style": "offensive"},
+        {"role": "assistant_coach", "efficiency": 100, "playing_style": ""},
+        {"role": "assistant_coach", "efficiency": 100, "playing_style": ""},
+        {"role": "assistant_coach", "efficiency": 100, "playing_style": ""},
+        {"role": "assistant_coach", "efficiency": 100, "playing_style": ""},
+        {"role": "assistant_coach", "efficiency": 100, "playing_style": ""},
+        {"role": "goalkeeping_coach", "efficiency": 300, "playing_style": ""},
+        {"role": "goalkeeping_coach", "efficiency": 100, "playing_style": ""}
+      ],
+      "expected": {
+        "technical_percent": {"GK": 8, "DF": 8, "MF": 8, "FW": 8},
+        "coach_style": "defensive",
+        "coach_efficiency": 100,
+        "gate": {"GK": 1, "DF": 1.05, "MF": 1, "FW": 0.97}
+      }
+    }
+  ]
+}

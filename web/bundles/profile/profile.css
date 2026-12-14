@@ -1,0 +1,23 @@
+.tg-pill-switch { position:relative; display:inline-flex; align-items:center; cursor:pointer; }
+.tg-pill-switch input { position:absolute; opacity:0; width:0; height:0; }
+.tg-pill-track {
+    display:inline-flex; align-items:center;
+    width:36px; height:20px; border-radius:10px;
+    background:rgba(255,255,255,.15);
+    border:1px solid rgba(255,255,255,.1);
+    transition:background .2s, border-color .2s;
+    flex-shrink:0;
+}
+.tg-pill-thumb {
+    width:14px; height:14px; border-radius:50%;
+    background:#fff; margin-left:2px;
+    transition:transform .2s, background .2s;
+    box-shadow:0 1px 3px rgba(0,0,0,.4);
+}
+.tg-pill-switch input:checked ~ .tg-pill-track {
+    background:var(--gold, #d4a843);
+    border-color:var(--gold, #d4a843);
+}
+.tg-pill-switch input:checked ~ .tg-pill-track .tg-pill-thumb {
+    transform:translateX(16px);
+}

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Aggiorna APP_VERSION in web/sw.js quando vengono staged file statici.
+# Trigger: css, js, bundle, immagini, manifest, sw.js stesso.
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+SW="$ROOT/web/sw.js"
+
+# Controlla se file statici sono staged
+staged=$(git diff --cached --name-only | grep -E '^web/(css|js|bundles|img|fonts|offline\.html|manifest\.json|sw\.js)' || true)
+if [[ -z "$staged" ]]; then
+  exit 0
+fi
+
+today=$(date +%Y.%m.%d)
+
+# Leggi versione corrente
+current=$(grep -oP "APP_VERSION\s*=\s*'\K[^']+" "$SW" || echo "")
+
+# Calcola nuovo suffix: incrementa se stesso giorno, reset a 1 altrimenti
+if [[ "$current" == "$today"-* ]]; then
+  suffix="${current##*-}"
+  suffix=$(( suffix + 1 ))
+else
+  suffix=1
+fi
+
+new_version="${today}-${suffix}"
+
+# Aggiorna in-place
+sed -i "s/APP_VERSION\s*=\s*'[^']*'/APP_VERSION = '${new_version}'/" "$SW"
+
+git add "$SW"
+
+echo "[pre-commit] sw.js APP_VERSION → ${new_version}"

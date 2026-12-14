@@ -1,0 +1,32 @@
+{
+	# Public TLS terminates on an upstream proxy. Trust only private proxy hops so
+	# Caddy preserves the original X-Forwarded-* values for the PHP application.
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	encode zstd gzip
+
+	# SSE live match stream → Go worker
+	handle /stream/* {
+		reverse_proxy worker-go:8080
+	}
+
+	# SIP-0291: SSE notifications stream → Go worker (separate hub, same host:port)
+	handle /notifications-stream/* {
+		reverse_proxy worker-go:8080
+	}
+
+	# LLM services are internal only, never exposed through the public gateway.
+	@ollama path /ollama /ollama/*
+	handle @ollama {
+		respond 404
+	}
+
+	# Tutto il resto → PHP via nginx
+	handle {
+		reverse_proxy nginx:80
+	}
+}

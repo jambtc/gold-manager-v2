@@ -1,0 +1,23 @@
+#!/usr/bin/env php
+<?php
+/**
+ * Yii console bootstrap file.
+ *
+ * @link https://www.yiiframework.com/
+ * @copyright Copyright (c) 2008 Yii Software LLC
+ * @license https://www.yiiframework.com/license/
+ */
+
+$_yiiDebug = filter_var(getenv('YII_DEBUG') ?: 'false', FILTER_VALIDATE_BOOL);
+$_yiiEnv   = getenv('YII_ENV') ?: 'prod';
+defined('YII_DEBUG') or define('YII_DEBUG', $_yiiDebug);
+defined('YII_ENV')   or define('YII_ENV', $_yiiEnv);
+
+require __DIR__ . '/vendor/autoload.php';
+require __DIR__ . '/vendor/yiisoft/yii2/Yii.php';
+
+$config = require __DIR__ . '/config/console.php';
+
+$application = new yii\console\Application($config);
+$exitCode = $application->run();
+exit($exitCode);

@@ -1,0 +1,120 @@
+name: Deploy production
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          test -n "${{ secrets.VPS_HOST }}" || (echo "Missing secret VPS_HOST" && exit 1)
+          test -n "${{ secrets.VPS_USER }}" || (echo "Missing secret VPS_USER" && exit 1)
+          test -n "${{ secrets.VPS_SSH_KEY }}" || (echo "Missing secret VPS_SSH_KEY" && exit 1)
+          test -n "${{ secrets.VPS_APP_PATH }}" || (echo "Missing secret VPS_APP_PATH" && exit 1)
+
+      - name: Configure SSH
+        shell: bash
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "${{ secrets.VPS_PORT || '22' }}" -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy application
+        shell: bash
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "${{ secrets.VPS_PORT || '22' }}" "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" 'bash -se' << 'REMOTE'
+          set -euo pipefail
+
+          APP_PATH='${{ secrets.VPS_APP_PATH }}'
+          BRANCH='main'
+
+          echo "Deploying gold-manager-v2 into ${APP_PATH}"
+
+          if [ ! -d "${APP_PATH}/.git" ]; then
+            echo "Repository not found at ${APP_PATH}"
+            echo "Clone it first, then rerun this workflow."
+            exit 1
+          fi
+
+          cd "${APP_PATH}"
+
+          echo "Fetching latest code"
+          git fetch origin "${BRANCH}"
+          git reset --hard "origin/${BRANCH}"
+
+          if [ -f composer.json ] && [ -f docker-compose.yml ]; then
+            APP_ROOT="${APP_PATH}"
+          elif [ -f v2/composer.json ] && [ -f v2/docker-compose.yml ]; then
+            APP_ROOT="${APP_PATH}/v2"
+          else
+            echo "Unable to detect app root. Expected composer.json and docker-compose.yml in ${APP_PATH} or ${APP_PATH}/v2."
+            echo "Current directory contents:"
+            ls -la
+            exit 1
+          fi
+
+          echo "Detected app root: ${APP_ROOT}"
+          cd "${APP_ROOT}"
+
+          echo "Installing PHP dependencies"
+          if command -v composer >/dev/null 2>&1; then
+            composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
+          else
+            echo "Host composer not available. Composer will be executed inside the php container after build."
+          fi
+
+          echo "Starting persistent data services"
+          docker compose up -d mariadb redis ollama
+
+          echo "Building application images with fresh base images"
+          # --pull re-downloads base images (php:8.3-fpm, Go) so security patches ship with every deploy;
+          # the following `up --build` then reuses these images from cache.
+          docker compose build --pull php worker-queue worker-queue-2 worker-go
+
+          echo "Building and force-recreating application containers"
+          # Keep database/cache/model containers and their volumes untouched.
+          # Go binaries are copied into their image, so an explicit recreate
+          # guarantees that the running process uses the image built by this deploy.
+          docker compose up -d --build --force-recreate --no-deps --remove-orphans \
+            php nginx worker-go web-gateway worker-queue worker-queue-2
+
+          echo "Validating and reloading reverse proxy configuration"
+          docker compose exec -T nginx nginx -t < /dev/null
+          docker compose exec -T nginx nginx -s reload < /dev/null
+          docker compose exec -T web-gateway caddy validate --config /etc/caddy/Caddyfile < /dev/null
+          docker compose exec -T web-gateway caddy reload --config /etc/caddy/Caddyfile < /dev/null
+
+          if ! command -v composer >/dev/null 2>&1; then
+            echo "Installing PHP dependencies inside php container"
+            docker compose exec -T php composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader < /dev/null
+          fi
+
+          echo "Initialising Ollama models (skips models already present)"
+          bash "${APP_ROOT}/scripts/init-ollama.sh" gold-manager-v2-ollama
+
+          echo "Running database migrations"
+          docker compose exec -T php ./yii migrate --interactive=0 < /dev/null
+
+          echo "Running post-deploy smoke checks"
+          docker compose ps
+          docker compose exec -T php ./yii help < /dev/null >/dev/null
+
+          echo "Deploy completed"
+          REMOTE

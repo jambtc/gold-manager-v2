@@ -1,0 +1,321 @@
+{
+  "tolerance": 1e-06,
+  "cases": [
+    {
+      "name": "balanced-mirrored-lanes",
+      "attacker": {
+        "mid": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        },
+        "att": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        }
+      },
+      "defender": {
+        "mid": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        },
+        "def": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        }
+      },
+      "expected": {
+        "version": "2.3.0",
+        "mirror": {
+          "l": "r",
+          "c": "c",
+          "r": "l"
+        },
+        "mid": {
+          "l": {
+            "defending_lane": "r",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1,
+            "selection_probability": 33.333333
+          },
+          "c": {
+            "defending_lane": "c",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1,
+            "selection_probability": 33.333333
+          },
+          "r": {
+            "defending_lane": "l",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1,
+            "selection_probability": 33.333334
+          }
+        },
+        "attack": {
+          "l": {
+            "defending_lane": "r",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1
+          },
+          "c": {
+            "defending_lane": "c",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1
+          },
+          "r": {
+            "defending_lane": "l",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "asymmetric-mirrored-lanes",
+      "attacker": {
+        "mid": {
+          "l": 60,
+          "c": 30,
+          "r": 10
+        },
+        "att": {
+          "l": 70,
+          "c": 50,
+          "r": 20
+        }
+      },
+      "defender": {
+        "mid": {
+          "l": 20,
+          "c": 30,
+          "r": 40
+        },
+        "def": {
+          "l": 80,
+          "c": 50,
+          "r": 35
+        }
+      },
+      "expected": {
+        "version": "2.3.0",
+        "mirror": {
+          "l": "r",
+          "c": "c",
+          "r": "l"
+        },
+        "mid": {
+          "l": {
+            "defending_lane": "r",
+            "attacking": 60,
+            "defending": 40,
+            "ratio": 1.5,
+            "selection_probability": 40
+          },
+          "c": {
+            "defending_lane": "c",
+            "attacking": 30,
+            "defending": 30,
+            "ratio": 1,
+            "selection_probability": 33.333333
+          },
+          "r": {
+            "defending_lane": "l",
+            "attacking": 10,
+            "defending": 20,
+            "ratio": 0.5,
+            "selection_probability": 26.666667
+          }
+        },
+        "attack": {
+          "l": {
+            "defending_lane": "r",
+            "attacking": 70,
+            "defending": 35,
+            "ratio": 2
+          },
+          "c": {
+            "defending_lane": "c",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1
+          },
+          "r": {
+            "defending_lane": "l",
+            "attacking": 20,
+            "defending": 80,
+            "ratio": 0.25
+          }
+        }
+      }
+    },
+    {
+      "name": "wing-focus-weights-wide-lanes",
+      "focus_tactic": "ampiezza_fasce",
+      "focus_level": 100,
+      "attacker": {
+        "mid": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        },
+        "att": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        }
+      },
+      "defender": {
+        "mid": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        },
+        "def": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        }
+      },
+      "expected": {
+        "version": "2.3.0",
+        "mirror": {
+          "l": "r",
+          "c": "c",
+          "r": "l"
+        },
+        "mid": {
+          "l": {
+            "defending_lane": "r",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1,
+            "selection_probability": 33.630573
+          },
+          "c": {
+            "defending_lane": "c",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1,
+            "selection_probability": 32.738854
+          },
+          "r": {
+            "defending_lane": "l",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1,
+            "selection_probability": 33.630573
+          }
+        },
+        "attack": {
+          "l": {
+            "defending_lane": "r",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1
+          },
+          "c": {
+            "defending_lane": "c",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1
+          },
+          "r": {
+            "defending_lane": "l",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "central-focus-weights-center-lane",
+      "focus_tactic": "attacco_centrale",
+      "focus_level": 100,
+      "attacker": {
+        "mid": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        },
+        "att": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        }
+      },
+      "defender": {
+        "mid": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        },
+        "def": {
+          "l": 50,
+          "c": 50,
+          "r": 50
+        }
+      },
+      "expected": {
+        "version": "2.3.0",
+        "mirror": {
+          "l": "r",
+          "c": "c",
+          "r": "l"
+        },
+        "mid": {
+          "l": {
+            "defending_lane": "r",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1,
+            "selection_probability": 32.987013
+          },
+          "c": {
+            "defending_lane": "c",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1,
+            "selection_probability": 34.025974
+          },
+          "r": {
+            "defending_lane": "l",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1,
+            "selection_probability": 32.987013
+          }
+        },
+        "attack": {
+          "l": {
+            "defending_lane": "r",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1
+          },
+          "c": {
+            "defending_lane": "c",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1
+          },
+          "r": {
+            "defending_lane": "l",
+            "attacking": 50,
+            "defending": 50,
+            "ratio": 1
+          }
+        }
+      }
+    }
+  ]
+}

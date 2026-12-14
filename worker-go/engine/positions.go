@@ -1,0 +1,394 @@
+package engine
+
+import "sync"
+
+// SIP-0259 — 3D Step 1: synthesized position stream.
+//
+// The match engine is NOT spatial: it resolves outcomes by lanes/phases, it does not track x,y
+// coordinates of the 22 players. This file synthesizes an APPROXIMATE, plausible position frame per
+// tick from the formation zones + ball depth + attacking side. It is purely additive and cosmetic:
+// it never influences the simulation outcome. Coordinates are normalized to [0,1]:
+//   x = pitch length, 0 = home goal line, 1 = away goal line.
+//   y = pitch width,  0 = one touchline, 1 = the other.
+
+// PositionFrameVersion versions the frame contract so 3D consumers can evolve safely.
+const PositionFrameVersion = 1
+
+// PlayerPos is one player's synthesized position for a tick.
+type PlayerPos struct {
+	ID   int     `json:"id"`
+	Side string  `json:"side"` // "home" | "away"
+	GK   bool    `json:"gk"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+}
+
+// MatchFrame is the per-tick synthesized spatial snapshot (contract for 3D clients).
+type MatchFrame struct {
+	CentreRestart bool        `json:"centre_restart,omitempty"`
+	Version       int         `json:"version"`
+	Minute        int         `json:"minute"`
+	BallX         float64     `json:"ball_x"`
+	BallY         float64     `json:"ball_y"`
+	Players       []PlayerPos `json:"players"`
+}
+
+// SlotPos is the input for one player: which side, and the formation zone (stored-display or legacy).
+type SlotPos struct {
+	PlayerID int
+	Zone     int
+}
+
+// zoneToBase decodes a formation zone into a base (x,y) for a HOME player attacking toward x=1.
+// Formation zones are stored as DISPLAY cells on a 9-row × 7-column grid (PitchZoneHelper): a
+// stored zone 1001..1064 decodes to display 1..64; display 64 is the goalkeeper; every other
+// display value maps to (row 1..9, col 1..7) via row=(d-1)/7+1, col=(d-1)%7+1. Using distinct
+// columns (7) avoids the overlap that a coarse 3-lane decode produced. row = depth, col = width.
+// gkFrameX is halfway between the goal line (.08) and the front of the drawn six-yard box.
+// Keep equal to pitch-3d.js GK_FRAME_X; the renderer anchors goals separately at .08.
+const gkFrameX = 0.10435
+
+type pitchLine uint8
+
+const (
+	goalkeeperLine pitchLine = iota
+	defenseLine
+	midfieldLine
+	attackLine
+)
+
+const lineGap = 0.01
+
+// Resting depths for display rows 1..9. Ten grass stripes span the whole [0,1] frame.
+var displayRowDepth = [...]float64{0.74, 0.69, 0.64, 0.55, 0.45, 0.35, 0.27, 0.21, 0.15}
+
+func displayCellForZone(zone int) (display int, isGK bool) {
+	if zone >= 1001 && zone <= 1064 {
+		display = zone - 1000
+		return display, display == 64
+	}
+	if zone == 10 || zone == 64 {
+		return 64, true
+	}
+	// Check current-zone encoding before raw display cells; their numeric ranges overlap.
+	if isCurrentZone(zone) {
+		return currentZoneToDisplay(zone), false
+	}
+	return zone, false
+}
+
+func zoneToBase(zone int) (x, y float64, isGK bool) {
+	display, gk := displayCellForZone(zone)
+	if gk {
+		return gkFrameX, 0.5, true
+	}
+	return decodeDisplayCell(display)
+}
+
+func lineForZone(zone int) pitchLine {
+	display, gk := displayCellForZone(zone)
+	if gk {
+		return goalkeeperLine
+	}
+	if display < 1 {
+		display = 1
+	}
+	if display > 63 {
+		display = 63
+	}
+	row := (display-1)/7 + 1
+	switch {
+	case row >= 7:
+		return defenseLine
+	case row >= 4:
+		return midfieldLine
+	default:
+		return attackLine
+	}
+}
+
+// isCurrentZone mirrors PitchZoneHelper::isCurrentZone (components/PitchZoneHelper.php): the older
+// row*10+lane encoding (row 2..10, lane 1..3), GK at exactly zone 10.
+func isCurrentZone(zone int) bool {
+	if zone == 10 {
+		return true
+	}
+	row := zone / 10
+	lane := zone % 10
+	return row >= 2 && row <= 10 && lane >= 1 && lane <= 3
+}
+
+// currentZoneToDisplay mirrors PitchZoneHelper::toLegacyDisplayZone's "current zone" branch: row is
+// inverted (old row 10=attack -> display row 1), lane collapses to one of 3 legacy columns (2/4/6).
+// Caller must have already confirmed isCurrentZone(zone) (this does not re-check GK).
+func currentZoneToDisplay(zone int) int {
+	row := zone / 10
+	lane := zone % 10
+	legacyRow := 11 - row
+	legacyCol := 4
+	switch lane {
+	case 1:
+		legacyCol = 2
+	case 3:
+		legacyCol = 6
+	}
+	return (legacyRow-1)*7 + legacyCol
+}
+
+// decodeDisplayCell maps a 1..63 display cell to a base (x,y) for a HOME player attacking toward x=1.
+func decodeDisplayCell(display int) (x, y float64, isGK bool) {
+	if display < 1 {
+		display = 1
+	}
+	if display > 63 {
+		display = 63
+	}
+	row := (display-1)/7 + 1 // 1..9
+	col := (display-1)%7 + 1 // 1..7 (left → right)
+	x = displayRowDepth[row-1]
+	// col 1..7 spread across the width, kept off the touchlines (0.1 .. 0.9)
+	y = 0.1 + float64(col-1)/6.0*0.8
+	return x, y, false
+}
+
+// laneBiasY returns the lateral nudge direction for an attack lane: negative toward one touchline,
+// positive toward the other, zero for centre/unknown. Matches the l/c/r convention already used
+// for the 2D ball (SIP-0265/0266): "l"/"r" are relative to the team's own attacking direction.
+func laneBiasY(lane string) float64 {
+	switch lane {
+	case "l":
+		return -1
+	case "r":
+		return 1
+	default:
+		return 0
+	}
+}
+
+func lineBounds(line pitchLine, side string) (low, high float64) {
+	switch line {
+	case goalkeeperLine:
+		low, high = 0.08, 0.13
+	case defenseLine:
+		low, high = 0.1, 0.3
+	case midfieldLine:
+		low, high = 0.3, 0.6
+	default:
+		low, high = 0.6, 0.8
+	}
+	if side == "away" {
+		return 1 - high, 1 - low
+	}
+	return low, high
+}
+
+// midfieldFront separates the opposing midfield lines while allowing the shape to follow the ball.
+func midfieldFront(ballDepth float64) float64 {
+	return clampFloat(0.5+0.2*(ballDepth-0.5), 0.4, 0.6)
+}
+
+// SynthesizeFrame builds a cosmetic frame from line-ups and ball depth. Home attacks
+// toward x=1, away toward x=0. Formation bands and opposing lines constrain both
+// teams on every tick; the frame never changes match outcomes.
+func SynthesizeFrame(minute int, attackSide string, ballDepth float64, lane string, home, away []SlotPos) MatchFrame {
+	ballDepth = clampFloat(ballDepth, 0, 1)
+	players := make([]PlayerPos, 0, len(home)+len(away))
+
+	homeShift, awayShift := 0.0, 0.0
+	switch attackSide {
+	case "home":
+		homeShift = 0.12 * (ballDepth - 0.5) * 2
+		awayShift = -0.06
+	case "away":
+		awayShift = 0.12 * (0.5 - ballDepth) * 2
+		homeShift = 0.06
+	}
+	front := midfieldFront(ballDepth)
+	laneY := laneBiasY(lane)
+
+	place := func(s SlotPos, side string, shift, laneShift float64) PlayerPos {
+		bx, by, gk := zoneToBase(s.Zone)
+		x := bx
+		if side == "away" {
+			x = 1 - bx
+		}
+		if gk {
+			return PlayerPos{ID: s.PlayerID, Side: side, GK: true, X: x, Y: by}
+		}
+		line := lineForZone(s.Zone)
+		reach := 0.4 + 0.6*bx
+		low, high := lineBounds(line, side)
+		if line == midfieldLine {
+			if side == "home" && high > front-lineGap {
+				high = front - lineGap
+			} else if side == "away" && low < front+lineGap {
+				low = front + lineGap
+			}
+		}
+		x = clampFloat(x+shift*reach, low, high)
+		y := by
+		if laneShift != 0 {
+			y = clampFloat(by+laneShift*reach, 0.02, 0.98)
+		}
+		return PlayerPos{ID: s.PlayerID, Side: side, X: x, Y: y}
+	}
+
+	homeLaneShift, awayLaneShift := 0.0, 0.0
+	switch attackSide {
+	case "home":
+		homeLaneShift = 0.08 * laneY
+	case "away":
+		awayLaneShift = 0.08 * laneY
+	}
+	for _, s := range home {
+		players = append(players, place(s, "home", homeShift, homeLaneShift))
+	}
+	awayStart := len(players)
+	for _, s := range away {
+		players = append(players, place(s, "away", -awayShift, awayLaneShift))
+	}
+
+	// Both sides remain behind the opposing actual defenders, regardless of possession.
+	if awayLast, ok := defensiveLineX(players[awayStart:], away, "away"); ok {
+		clampAttackLine(players[:awayStart], home, awayLast, "home")
+	}
+	if homeLast, ok := defensiveLineX(players[:awayStart], home, "home"); ok {
+		clampAttackLine(players[awayStart:], away, homeLast, "away")
+	}
+
+	return MatchFrame{
+		Version: PositionFrameVersion,
+		Minute:  minute,
+		BallX:   ballDepth,
+		BallY:   0.5,
+		Players: players,
+	}
+}
+
+// defensiveLineX uses formation slots, not natural player roles or all outfield players.
+func defensiveLineX(players []PlayerPos, slots []SlotPos, side string) (x float64, ok bool) {
+	for i, slot := range slots {
+		if lineForZone(slot.Zone) != defenseLine {
+			continue
+		}
+		if !ok {
+			x, ok = players[i].X, true
+		} else if side == "home" && players[i].X > x {
+			x = players[i].X
+		} else if side == "away" && players[i].X < x {
+			x = players[i].X
+		}
+	}
+	return x, ok
+}
+
+func clampAttackLine(players []PlayerPos, slots []SlotPos, defenderX float64, side string) {
+	for i, slot := range slots {
+		if lineForZone(slot.Zone) != attackLine {
+			continue
+		}
+		low, high := lineBounds(attackLine, side)
+		if side == "home" && high > defenderX-lineGap {
+			high = defenderX - lineGap
+		} else if side == "away" && low < defenderX+lineGap {
+			low = defenderX + lineGap
+		}
+		players[i].X = clampFloat(players[i].X, low, high)
+	}
+}
+
+// ── Wiring: load the frozen XI (cached) and build the frame per tick ──────────
+
+type lineupSnapshot struct {
+	home []SlotPos
+	away []SlotPos
+}
+
+var (
+	lineupCache   = map[int]lineupSnapshot{}
+	lineupCacheMu sync.RWMutex
+)
+
+func clearLineupCache(fixtureID int) {
+	lineupCacheMu.Lock()
+	delete(lineupCache, fixtureID)
+	lineupCacheMu.Unlock()
+}
+
+// slotRow maps a formation_slot row.
+type slotRow struct {
+	Zone     int `db:"zone"`
+	PlayerID int `db:"player_id"`
+}
+
+func (e *MatchEngine) lineupFor(fixtureID, homeFormID, awayFormID int) ([]SlotPos, []SlotPos) {
+	lineupCacheMu.RLock()
+	snap, ok := lineupCache[fixtureID]
+	lineupCacheMu.RUnlock()
+	if ok {
+		return snap.home, snap.away
+	}
+
+	load := func(formID int, side string) []SlotPos {
+		if formID <= 0 {
+			return nil
+		}
+		var rows []slotRow
+		if err := e.DB.Select(&rows,
+			`SELECT fs.zone, fs.player_id FROM formation_slot fs
+			 WHERE fs.formation_id = ? AND fs.player_id IS NOT NULL
+			   AND NOT EXISTS (
+			     SELECT 1 FROM match_event me
+			     WHERE me.fixture_id = ? AND me.team_side = ? AND me.type = 'red_card'
+			       AND me.player_id = fs.player_id
+			   )`,
+			formID, fixtureID, side); err != nil {
+			return nil
+		}
+		out := make([]SlotPos, 0, len(rows))
+		for _, r := range rows {
+			out = append(out, SlotPos{PlayerID: r.PlayerID, Zone: r.Zone})
+		}
+		return out
+	}
+
+	snap = lineupSnapshot{home: load(homeFormID, "home"), away: load(awayFormID, "away")}
+	lineupCacheMu.Lock()
+	lineupCache[fixtureID] = snap
+	lineupCacheMu.Unlock()
+	return snap.home, snap.away
+}
+
+func intOr0(p *int) int {
+	if p == nil {
+		return 0
+	}
+	return *p
+}
+
+// anchorBallToPlayer keeps cosmetic possession/duel ticks at the named player's feet.
+// If the player left the pitch, the frame keeps its synthesized ball position.
+func anchorBallToPlayer(frame *MatchFrame, side string, playerID int) bool {
+	if playerID <= 0 {
+		return false
+	}
+	for _, player := range frame.Players {
+		if player.ID == playerID && player.Side == side {
+			frame.BallX, frame.BallY = player.X, player.Y
+			// Player width is team-relative; ball width is absolute for the viewer.
+			if side == "away" {
+				frame.BallY = 1 - player.Y
+			}
+			return true
+		}
+	}
+	return false
+}
+
+// positionFrame builds the SIP-0259 synthesized frame for the current tick. Purely additive: it
+// reads the frozen XI and the already-computed ball depth, and never affects the simulation.
+func (e *MatchEngine) positionFrame(fixtureID, minute int, attackSide, branch, lane string, homeFormID, awayFormID *int) MatchFrame {
+	home, away := e.lineupFor(fixtureID, intOr0(homeFormID), intOr0(awayFormID))
+	ballDepth := clampFloat(ballPositionForTick(attackSide, branch)/100.0, 0, 1)
+	return SynthesizeFrame(minute, attackSide, ballDepth, lane, home, away)
+}

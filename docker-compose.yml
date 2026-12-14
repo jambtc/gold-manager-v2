@@ -1,0 +1,337 @@
+services:
+  php:
+    build:
+      context: .
+      dockerfile: .docker/php/Dockerfile
+    container_name: gold-manager-v2-php
+    entrypoint: ['/var/www/html/.docker/php/entrypoint.sh']
+    volumes:
+      - .:/var/www/html
+    environment:
+      - DB_HOST=mariadb
+      - DB_NAME=gold_manager
+      - DB_USER=gm_user
+      - DB_PASSWORD=secret
+      - YII_DEBUG=${YII_DEBUG:-false}
+      - YII_ENV=${YII_ENV:-prod}
+      - COOKIE_VALIDATION_KEY=${COOKIE_VALIDATION_KEY:-}
+      - TZ=${TZ:-Europe/Rome}
+      - GM_TEST_TIME_TRAVEL=${GM_TEST_TIME_TRAVEL:-0}
+      - GM_ADMIN_MATCH_TOOLS=${GM_ADMIN_MATCH_TOOLS:-0}
+      - GM_TRANSFER_ALWAYS_OPEN=${GM_TRANSFER_ALWAYS_OPEN:-1}
+      - GM_LLM_ENABLED=${GM_LLM_ENABLED:-1}
+      - GM_LLM_PROVIDER=${GM_LLM_PROVIDER:-ollama}
+      - GM_LLM_ENDPOINT=${GM_LLM_ENDPOINT:-http://ollama:11434/api/generate}
+      - GM_LLM_MODEL=${GM_LLM_MODEL:-telecronista}
+      - GM_LLM_ANALYSIS_MODEL=${GM_LLM_ANALYSIS_MODEL:-}
+      - GM_LLM_NAME_MODEL=${GM_LLM_NAME_MODEL:-qwen2:1.5b}
+      - GM_LLM_TIMEOUT_MS=${GM_LLM_TIMEOUT_MS:-30000}
+      - GM_LLM_ANALYSIS_TIMEOUT_MS=${GM_LLM_ANALYSIS_TIMEOUT_MS:-300000}
+      - GM_LLM_MATCH_ENRICH_ENABLED=${GM_LLM_MATCH_ENRICH_ENABLED:-0}
+      - GM_LLM_MATCH_ANALYSIS_ENABLED=${GM_LLM_MATCH_ANALYSIS_ENABLED:-1}
+      - GM_LLM_PREMATCH_ENABLED=${GM_LLM_PREMATCH_ENABLED:-1}
+      - GM_AI_MANAGER_ENABLED=${GM_AI_MANAGER_ENABLED:-0}
+      - GM_AI_MANAGER_ENDPOINT=${GM_AI_MANAGER_ENDPOINT:-http://ollama:11434/api/chat}
+      - GM_AI_MANAGER_MODEL=${GM_AI_MANAGER_MODEL:-qwen2:1.5b}
+      - GM_AI_MANAGER_TIMEOUT=${GM_AI_MANAGER_TIMEOUT:-120000}
+      # SIP-0207 Level 3 UGC moderation (opt-in, OFF by default). Dedicated model, separate config.
+      - GM_MODERATOR_ENABLED=${GM_MODERATOR_ENABLED:-0}
+      - GM_MODERATOR_ENDPOINT=${GM_MODERATOR_ENDPOINT:-http://ollama:11434/api/chat}
+      - GM_MODERATOR_MODEL=${GM_MODERATOR_MODEL:-moderatore}
+      - GM_MODERATOR_TIMEOUT=${GM_MODERATOR_TIMEOUT:-8000}
+      - GM_MODERATOR_FIELDS=${GM_MODERATOR_FIELDS:-chat}
+      - GM_MODERATOR_BLOCK_THRESHOLD=${GM_MODERATOR_BLOCK_THRESHOLD:-0.85}
+      - GM_MODERATOR_REVIEW_THRESHOLD=${GM_MODERATOR_REVIEW_THRESHOLD:-0.60}
+      - GM_MODERATOR_FALLBACK=${GM_MODERATOR_FALLBACK:-}
+      - GM_COMMENTARY_STREAM_ENABLED=${GM_COMMENTARY_STREAM_ENABLED:-1}
+      - GM_SUSPENSE_ENABLED=${GM_SUSPENSE_ENABLED:-1}
+      - GM_SUSPENSE_DELAY_MS=${GM_SUSPENSE_DELAY_MS:-3200}
+      - GM_TEMPLATE_STREAM_CHUNK_MS=${GM_TEMPLATE_STREAM_CHUNK_MS:-150}
+      - GM_TEMPLATE_STREAM_MODE=${GM_TEMPLATE_STREAM_MODE:-clause}
+      - GM_HALF_TIME_TICKS=${GM_HALF_TIME_TICKS:-15}
+      - GM_EXTRA_TIME_PAUSE_TICKS=${GM_EXTRA_TIME_PAUSE_TICKS:-3}
+      - GM_SHOOTOUT_PAUSE_TICKS=${GM_SHOOTOUT_PAUSE_TICKS:-3}
+      - GM_MAX_FRIENDLIES_PER_WEEK=${GM_MAX_FRIENDLIES_PER_WEEK:-1000}
+      - GM_ENABLE_FRIENDLY_START_NOW=${GM_ENABLE_FRIENDLY_START_NOW:-1}
+      - GM_LEAGUE_MATCH_DAYS=${GM_LEAGUE_MATCH_DAYS:-3,6}
+      - GM_FRIENDLY_SLOT_DOW=${GM_FRIENDLY_SLOT_DOW:-4}
+      - GM_FRIENDLY_SLOT_HOUR=${GM_FRIENDLY_SLOT_HOUR:-15}
+      - GM_LOAN_FEE_PERCENT=${GM_LOAN_FEE_PERCENT:-25}
+      - GM_LOAN_MIN_DAYS=${GM_LOAN_MIN_DAYS:-7}
+      - GM_LOAN_MAX_DAYS=${GM_LOAN_MAX_DAYS:-365}
+      - GM_LISTING_DAYS=${GM_LISTING_DAYS:-3}
+      - GM_CPU_TRANSFER_OFFER_CHANCE=${GM_CPU_TRANSFER_OFFER_CHANCE:-15}
+      - GM_CPU_TRANSFER_ROSTER_MAX=${GM_CPU_TRANSFER_ROSTER_MAX:-26}
+      - GM_CPU_TRANSFER_ACTIVE_LISTING_MAX=${GM_CPU_TRANSFER_ACTIVE_LISTING_MAX:-3}
+      - GM_FRESHNESS_AGE_YOUNG_MAX=${GM_FRESHNESS_AGE_YOUNG_MAX:-21}
+      - GM_FRESHNESS_AGE_PRIME_MAX=${GM_FRESHNESS_AGE_PRIME_MAX:-28}
+      - GM_FRESHNESS_AGE_VETERAN_MAX=${GM_FRESHNESS_AGE_VETERAN_MAX:-32}
+      - GM_FRESHNESS_AGE_YOUNG_MULT=${GM_FRESHNESS_AGE_YOUNG_MULT:-0.90}
+      - GM_FRESHNESS_AGE_PRIME_MULT=${GM_FRESHNESS_AGE_PRIME_MULT:-1.00}
+      - GM_FRESHNESS_AGE_VETERAN_MULT=${GM_FRESHNESS_AGE_VETERAN_MULT:-1.07}
+      - GM_FRESHNESS_AGE_OLDER_MULT=${GM_FRESHNESS_AGE_OLDER_MULT:-1.15}
+      - GM_ORCHESTRATOR_ENABLED=${GM_ORCHESTRATOR_ENABLED:-0}
+      - GM_ORCHESTRATOR_TOKEN=${GM_ORCHESTRATOR_TOKEN:-change-me-orchestrator-token}
+      - GM_ORCHESTRATOR_HEALTH_FAILED_THRESHOLD=${GM_ORCHESTRATOR_HEALTH_FAILED_THRESHOLD:-5}
+    depends_on:
+      - mariadb
+      - redis
+    restart: unless-stopped
+    networks:
+      default:
+        aliases:
+          - php
+
+  nginx:
+    image: nginx:alpine
+    container_name: gold-manager-v2-nginx
+    expose:
+      - "80"
+    volumes:
+      - .:/var/www/html
+      - ./.docker/nginx/conf.d:/etc/nginx/conf.d
+    depends_on:
+      - php
+    restart: unless-stopped
+    networks:
+      default:
+        aliases:
+          - nginx
+
+  mariadb:
+    image: mariadb:10.11
+    container_name: gold-manager-v2-db
+    command: >
+      --wait_timeout=28800
+      --interactive_timeout=28800
+      --net_read_timeout=60
+      --net_write_timeout=60
+      --default-time-zone=Europe/Rome
+    environment:
+      - MYSQL_ROOT_PASSWORD=root_secret
+      - MYSQL_DATABASE=gold_manager
+      - MYSQL_USER=gm_user
+      - MYSQL_PASSWORD=secret
+      - TZ=${TZ:-Europe/Rome}
+    volumes:
+      - db-data:/var/lib/mysql
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: gold-manager-v2-redis
+    restart: unless-stopped
+    # The queue lives here. Without persistence a restart silently ate every queued job:
+    # the analysis row stayed `pending` for ever, and the UI hides the button when pending,
+    # so the manager could not even ask again.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+
+  web-gateway:
+    image: caddy:2-alpine
+    container_name: gold-manager-v2-web-gateway
+    volumes:
+      - ./.docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "${GOLD_BIND:-127.0.0.1}:30203:80"
+    depends_on:
+      - nginx
+      - worker-go
+      - ollama
+    restart: unless-stopped
+
+  worker-queue:
+    build:
+      context: .
+      dockerfile: .docker/php/Dockerfile
+    container_name: gold-manager-v2-queue-worker-1
+    entrypoint: ['/var/www/html/.docker/php/entrypoint.sh']
+    command: ["/bin/bash", "/var/www/html/start-queue.sh"]
+    volumes:
+      - .:/var/www/html
+    environment:
+      - DB_HOST=mariadb
+      - DB_NAME=gold_manager
+      - DB_USER=gm_user
+      - DB_PASSWORD=secret
+      - REDIS_HOST=redis
+      - GM_TRANSFER_ALWAYS_OPEN=${GM_TRANSFER_ALWAYS_OPEN:-1}
+      - GM_LLM_ENABLED=${GM_LLM_ENABLED:-1}
+      - GM_LLM_PROVIDER=${GM_LLM_PROVIDER:-ollama}
+      - GM_LLM_ENDPOINT=${GM_LLM_ENDPOINT:-http://ollama:11434/api/generate}
+      - GM_LLM_MODEL=${GM_LLM_MODEL:-telecronista}
+      - GM_LLM_ANALYSIS_MODEL=${GM_LLM_ANALYSIS_MODEL:-}
+      - GM_LLM_NAME_MODEL=${GM_LLM_NAME_MODEL:-qwen2:1.5b}
+      - GM_LLM_TIMEOUT_MS=${GM_LLM_TIMEOUT_MS:-30000}
+      - GM_LLM_ANALYSIS_TIMEOUT_MS=${GM_LLM_ANALYSIS_TIMEOUT_MS:-300000}
+      - GM_LLM_MATCH_ENRICH_ENABLED=${GM_LLM_MATCH_ENRICH_ENABLED:-0}
+      - GM_LLM_MATCH_ANALYSIS_ENABLED=${GM_LLM_MATCH_ANALYSIS_ENABLED:-1}
+      - GM_LLM_PREMATCH_ENABLED=${GM_LLM_PREMATCH_ENABLED:-1}
+      - GM_MAX_FRIENDLIES_PER_WEEK=${GM_MAX_FRIENDLIES_PER_WEEK:-1000}
+      - GM_LEAGUE_MATCH_DAYS=${GM_LEAGUE_MATCH_DAYS:-3,6}
+      - GM_FRIENDLY_SLOT_DOW=${GM_FRIENDLY_SLOT_DOW:-4}
+      - GM_FRIENDLY_SLOT_HOUR=${GM_FRIENDLY_SLOT_HOUR:-15}
+      - GM_LISTING_DAYS=${GM_LISTING_DAYS:-3}
+      - GM_CPU_TRANSFER_OFFER_CHANCE=${GM_CPU_TRANSFER_OFFER_CHANCE:-15}
+      - GM_CPU_TRANSFER_ROSTER_MAX=${GM_CPU_TRANSFER_ROSTER_MAX:-26}
+      - GM_CPU_TRANSFER_ACTIVE_LISTING_MAX=${GM_CPU_TRANSFER_ACTIVE_LISTING_MAX:-3}
+      - GM_FRESHNESS_AGE_YOUNG_MAX=${GM_FRESHNESS_AGE_YOUNG_MAX:-21}
+      - GM_FRESHNESS_AGE_PRIME_MAX=${GM_FRESHNESS_AGE_PRIME_MAX:-28}
+      - GM_FRESHNESS_AGE_VETERAN_MAX=${GM_FRESHNESS_AGE_VETERAN_MAX:-32}
+      - GM_FRESHNESS_AGE_YOUNG_MULT=${GM_FRESHNESS_AGE_YOUNG_MULT:-0.90}
+      - GM_FRESHNESS_AGE_PRIME_MULT=${GM_FRESHNESS_AGE_PRIME_MULT:-1.00}
+      - GM_FRESHNESS_AGE_VETERAN_MULT=${GM_FRESHNESS_AGE_VETERAN_MULT:-1.07}
+      - GM_FRESHNESS_AGE_OLDER_MULT=${GM_FRESHNESS_AGE_OLDER_MULT:-1.15}
+    depends_on:
+      - mariadb
+      - redis
+    restart: unless-stopped
+
+  worker-queue-2:
+    build:
+      context: .
+      dockerfile: .docker/php/Dockerfile
+    container_name: gold-manager-v2-queue-worker-2
+    entrypoint: ['/var/www/html/.docker/php/entrypoint.sh']
+    command: ["/bin/bash", "/var/www/html/start-queue.sh"]
+    volumes:
+      - .:/var/www/html
+    environment:
+      - DB_HOST=mariadb
+      - DB_NAME=gold_manager
+      - DB_USER=gm_user
+      - DB_PASSWORD=secret
+      - REDIS_HOST=redis
+      - GM_TRANSFER_ALWAYS_OPEN=${GM_TRANSFER_ALWAYS_OPEN:-1}
+      - GM_LLM_ENABLED=${GM_LLM_ENABLED:-1}
+      - GM_LLM_PROVIDER=${GM_LLM_PROVIDER:-ollama}
+      - GM_LLM_ENDPOINT=${GM_LLM_ENDPOINT:-http://ollama:11434/api/generate}
+      - GM_LLM_MODEL=${GM_LLM_MODEL:-telecronista}
+      - GM_LLM_ANALYSIS_MODEL=${GM_LLM_ANALYSIS_MODEL:-}
+      - GM_LLM_NAME_MODEL=${GM_LLM_NAME_MODEL:-qwen2:1.5b}
+      - GM_LLM_TIMEOUT_MS=${GM_LLM_TIMEOUT_MS:-30000}
+      - GM_LLM_ANALYSIS_TIMEOUT_MS=${GM_LLM_ANALYSIS_TIMEOUT_MS:-300000}
+      - GM_LLM_MATCH_ENRICH_ENABLED=${GM_LLM_MATCH_ENRICH_ENABLED:-0}
+      - GM_LLM_MATCH_ANALYSIS_ENABLED=${GM_LLM_MATCH_ANALYSIS_ENABLED:-1}
+      - GM_LLM_PREMATCH_ENABLED=${GM_LLM_PREMATCH_ENABLED:-1}
+      - GM_MAX_FRIENDLIES_PER_WEEK=${GM_MAX_FRIENDLIES_PER_WEEK:-1000}
+      - GM_LEAGUE_MATCH_DAYS=${GM_LEAGUE_MATCH_DAYS:-3,6}
+      - GM_FRIENDLY_SLOT_DOW=${GM_FRIENDLY_SLOT_DOW:-4}
+      - GM_FRIENDLY_SLOT_HOUR=${GM_FRIENDLY_SLOT_HOUR:-15}
+      - GM_LISTING_DAYS=${GM_LISTING_DAYS:-3}
+      - GM_CPU_TRANSFER_OFFER_CHANCE=${GM_CPU_TRANSFER_OFFER_CHANCE:-15}
+      - GM_CPU_TRANSFER_ROSTER_MAX=${GM_CPU_TRANSFER_ROSTER_MAX:-26}
+      - GM_CPU_TRANSFER_ACTIVE_LISTING_MAX=${GM_CPU_TRANSFER_ACTIVE_LISTING_MAX:-3}
+      - GM_FRESHNESS_AGE_YOUNG_MAX=${GM_FRESHNESS_AGE_YOUNG_MAX:-21}
+      - GM_FRESHNESS_AGE_PRIME_MAX=${GM_FRESHNESS_AGE_PRIME_MAX:-28}
+      - GM_FRESHNESS_AGE_VETERAN_MAX=${GM_FRESHNESS_AGE_VETERAN_MAX:-32}
+      - GM_FRESHNESS_AGE_YOUNG_MULT=${GM_FRESHNESS_AGE_YOUNG_MULT:-0.90}
+      - GM_FRESHNESS_AGE_PRIME_MULT=${GM_FRESHNESS_AGE_PRIME_MULT:-1.00}
+      - GM_FRESHNESS_AGE_VETERAN_MULT=${GM_FRESHNESS_AGE_VETERAN_MULT:-1.07}
+      - GM_FRESHNESS_AGE_OLDER_MULT=${GM_FRESHNESS_AGE_OLDER_MULT:-1.15}
+    depends_on:
+      - mariadb
+      - redis
+    restart: unless-stopped
+
+  worker-go:
+    build:
+      context: .
+      dockerfile: .docker/worker-go/Dockerfile
+    container_name: gold-manager-v2-worker-go
+    environment:
+      - DB_HOST=mariadb
+      - DB_NAME=gold_manager
+      - DB_USER=gm_user
+      - DB_PASSWORD=secret
+      - GM_PREMATCH_SECONDS=${GM_PREMATCH_SECONDS:-15}
+      - GM_STREAM_AUTH_URL=${GM_STREAM_AUTH_URL:-http://nginx/stream/authorize}
+      - GM_MATCH_CATCHUP_WINDOW_SECONDS=${GM_MATCH_CATCHUP_WINDOW_SECONDS:-604800}
+      - GM_MATCH_TICK_WORKERS=${GM_MATCH_TICK_WORKERS:-1}
+      - GM_LLM_ENABLED=${GM_LLM_ENABLED:-1}
+      - GM_LLM_PROVIDER=${GM_LLM_PROVIDER:-ollama}
+      - GM_LLM_ENDPOINT=${GM_LLM_ENDPOINT:-http://ollama:11434/api/generate}
+      - GM_LLM_MODEL=${GM_LLM_MODEL:-telecronista}
+      - GM_LLM_NAME_MODEL=${GM_LLM_NAME_MODEL:-qwen2:1.5b}
+      - GM_LLM_TIMEOUT_MS=${GM_LLM_TIMEOUT_MS:-30000}
+      - GM_LLM_MATCH_ENRICH_ENABLED=${GM_LLM_MATCH_ENRICH_ENABLED:-0}
+      - GM_LLM_MATCH_ANALYSIS_ENABLED=${GM_LLM_MATCH_ANALYSIS_ENABLED:-1}
+      - GM_LLM_PREMATCH_ENABLED=${GM_LLM_PREMATCH_ENABLED:-1}
+      - GM_COMMENTARY_STREAM_ENABLED=${GM_COMMENTARY_STREAM_ENABLED:-1}
+      - GM_TEMPLATE_STREAM_CHUNK_MS=${GM_TEMPLATE_STREAM_CHUNK_MS:-150}
+      - GM_TEMPLATE_STREAM_MODE=${GM_TEMPLATE_STREAM_MODE:-clause}
+      - GM_ORCHESTRATOR_ENABLED=${GM_ORCHESTRATOR_ENABLED:-0}
+      - GM_ORCHESTRATOR_POLL_MS=${GM_ORCHESTRATOR_POLL_MS:-1000}
+      - GM_ORCHESTRATOR_INTERNAL_BASE_URL=${GM_ORCHESTRATOR_INTERNAL_BASE_URL:-http://nginx}
+      - GM_ORCHESTRATOR_TOKEN=${GM_ORCHESTRATOR_TOKEN:-change-me-orchestrator-token}
+      - GM_ORCHESTRATOR_RETRY_MAX=${GM_ORCHESTRATOR_RETRY_MAX:-8}
+      - GM_ORCHESTRATOR_RETRY_BACKOFF_SEC=${GM_ORCHESTRATOR_RETRY_BACKOFF_SEC:-30}
+      - GM_ORCHESTRATOR_HTTP_TIMEOUT_SEC=${GM_ORCHESTRATOR_HTTP_TIMEOUT_SEC:-180}
+      # SIP-0215: calibrated on 1900 batch matches after the lane-matchup wiring
+      # (avg 2.67 goals, 0-0 6.7%, 6+ 5.0%). The pre-lane 1.95 now yields only 2.39.
+      - GM_GOAL_THRESHOLD=${GM_GOAL_THRESHOLD:-2.2}
+      - GM_MATCH_DIAGNOSTICS=${GM_MATCH_DIAGNOSTICS:-0}
+      - GM_HALF_TIME_TICKS=${GM_HALF_TIME_TICKS:-15}
+      - GM_EXTRA_TIME_PAUSE_TICKS=${GM_EXTRA_TIME_PAUSE_TICKS:-3}
+      - GM_SHOOTOUT_PAUSE_TICKS=${GM_SHOOTOUT_PAUSE_TICKS:-3}
+      - GM_FRESHNESS_AGE_YOUNG_MAX=${GM_FRESHNESS_AGE_YOUNG_MAX:-21}
+      - GM_FRESHNESS_AGE_PRIME_MAX=${GM_FRESHNESS_AGE_PRIME_MAX:-28}
+      - GM_FRESHNESS_AGE_VETERAN_MAX=${GM_FRESHNESS_AGE_VETERAN_MAX:-32}
+      - GM_FRESHNESS_AGE_YOUNG_MULT=${GM_FRESHNESS_AGE_YOUNG_MULT:-0.90}
+      - GM_FRESHNESS_AGE_PRIME_MULT=${GM_FRESHNESS_AGE_PRIME_MULT:-1.00}
+      - GM_FRESHNESS_AGE_VETERAN_MULT=${GM_FRESHNESS_AGE_VETERAN_MULT:-1.07}
+      - GM_FRESHNESS_AGE_OLDER_MULT=${GM_FRESHNESS_AGE_OLDER_MULT:-1.15}
+      - GM_TALENT_DRIBBLING_PER_LEVEL=${GM_TALENT_DRIBBLING_PER_LEVEL:-0.03}
+      - GM_TALENT_DRIBBLING_CAP=${GM_TALENT_DRIBBLING_CAP:-0.09}
+      - GM_TALENT_MARKING_PER_LEVEL=${GM_TALENT_MARKING_PER_LEVEL:-0.03}
+      - GM_TALENT_MARKING_CAP=${GM_TALENT_MARKING_CAP:-0.09}
+      - GM_TALENT_SPEED_PER_LEVEL=${GM_TALENT_SPEED_PER_LEVEL:-0.015}
+      - GM_TALENT_SPEED_CAP=${GM_TALENT_SPEED_CAP:-0.045}
+      - GM_TALENT_HEADING_PER_LEVEL=${GM_TALENT_HEADING_PER_LEVEL:-0.03}
+      - GM_TALENT_HEADING_CAP=${GM_TALENT_HEADING_CAP:-0.09}
+      - GM_TALENT_DECISIVE_MARGIN=${GM_TALENT_DECISIVE_MARGIN:-0.04}
+      - GM_TALENT_CREATION_MARGIN=${GM_TALENT_CREATION_MARGIN:-0.02}
+      - TZ=${TZ:-Europe/Rome}
+    depends_on:
+      - mariadb
+    expose:
+      - "8080"
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: gold-manager-v2-ollama
+    entrypoint: ["/bin/bash", "/modelfiles/entrypoint.sh"]
+    environment:
+      # 2026-12-09: un modello di analisi da 6GB+ su CPU ha fatto scattare l'OOM killer
+      # dell'host (7.8GB totali), destabilizzando la rete Docker e facendo cadere
+      # worker-go per 39 ore. mem_limit contiene il danno dentro il cgroup di Ollama;
+      # le due env sotto evitano che telecronista (commento live) e il modello di
+      # analisi restino in RAM insieme.
+      - OLLAMA_MAX_LOADED_MODELS=1
+      - OLLAMA_KEEP_ALIVE=60s
+    mem_limit: 4g
+    volumes:
+      - ollama_data:/root/.ollama
+      - ./.docker/ollama:/modelfiles:ro
+    expose:
+      - "11434"
+    restart: unless-stopped
+    # Per GPU: decommentare il blocco deploy qui sotto
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  db-data:
+  redis-data:
+  caddy_data:
+  caddy_config:
+  ollama_data:

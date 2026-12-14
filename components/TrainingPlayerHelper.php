@@ -1,0 +1,422 @@
+<?php
+
+declare(strict_types=1);
+
+namespace app\components;
+
+use app\models\Player;
+use Yii;
+
+final class TrainingPlayerHelper
+{
+    public const CAP = 100;
+    public const GYM_CAP = 100;
+
+    /** Growth only: decay remains independent from age. */
+    public static function ageGrowthModifier(int $age): float
+    {
+        if ($age <= 21) {
+            return 1.25;
+        }
+        if ($age <= 28) {
+            return 1.0;
+        }
+        return 0.75;
+    }
+
+    /** @var string[] */
+    public const GYM_FIELDS = [
+        'alloc_forma',
+        'alloc_cond',
+    ];
+
+    /** @var string[] */
+    public const TECH_FIELDS = [
+        'alloc_po',
+        'alloc_df',
+        'alloc_cn',
+        'alloc_pa',
+        'alloc_rg',
+        'alloc_cr',
+        'alloc_tc',
+        'alloc_tr',
+        'alloc_calci_piazzati',
+    ];
+
+    /** @var string[] */
+    public const FIELDS = [
+        'alloc_forma',
+        'alloc_cond',
+        'alloc_po',
+        'alloc_df',
+        'alloc_cn',
+        'alloc_pa',
+        'alloc_rg',
+        'alloc_cr',
+        'alloc_tc',
+        'alloc_tr',
+        'alloc_calci_piazzati',
+    ];
+
+    /** @var array<string,array<string,int>> */
+    private const ROLE_PRESETS = [
+        'GK' => [
+            'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 40, 'alloc_df' => 15, 'alloc_cn' => 10,
+            'alloc_pa' => 5, 'alloc_rg' => 5, 'alloc_cr' => 0, 'alloc_tc' => 15, 'alloc_tr' => 5,
+            'alloc_calci_piazzati' => 5,
+        ],
+        'DF' => [
+            'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 5, 'alloc_df' => 30, 'alloc_cn' => 25,
+            'alloc_pa' => 15, 'alloc_rg' => 5, 'alloc_cr' => 5, 'alloc_tc' => 5, 'alloc_tr' => 0,
+            'alloc_calci_piazzati' => 10,
+        ],
+        'MF' => [
+            'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 0, 'alloc_df' => 10, 'alloc_cn' => 15,
+            'alloc_pa' => 25, 'alloc_rg' => 20, 'alloc_cr' => 10, 'alloc_tc' => 10, 'alloc_tr' => 5,
+            'alloc_calci_piazzati' => 5,
+        ],
+        'WG' => [
+            'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 0, 'alloc_df' => 5, 'alloc_cn' => 10,
+            'alloc_pa' => 15, 'alloc_rg' => 10, 'alloc_cr' => 30, 'alloc_tc' => 20, 'alloc_tr' => 5,
+            'alloc_calci_piazzati' => 5,
+        ],
+        'FW' => [
+            'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 0, 'alloc_df' => 0, 'alloc_cn' => 10,
+            'alloc_pa' => 10, 'alloc_rg' => 5, 'alloc_cr' => 10, 'alloc_tc' => 10, 'alloc_tr' => 40,
+            'alloc_calci_piazzati' => 15,
+        ],
+    ];
+
+    public static function hasTable(): bool
+    {
+        try {
+            $schema = Yii::$app->db->schema->getTableSchema('{{%training_player}}', true);
+            return $schema !== null;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** @return string[] */
+    public static function fields(): array
+    {
+        return self::FIELDS;
+    }
+
+    /** @return array<string,int> Current values used by the training forecast UI. */
+    public static function currentValues(Player $player): array
+    {
+        return [
+            'alloc_forma' => (int) $player->form,
+            'alloc_cond' => (int) $player->condition,
+            'alloc_po' => (int) $player->skill_po,
+            'alloc_df' => (int) $player->skill_df,
+            'alloc_cn' => (int) $player->skill_cn,
+            'alloc_pa' => (int) $player->skill_pa,
+            'alloc_rg' => (int) $player->skill_rg,
+            'alloc_cr' => (int) $player->skill_cr,
+            'alloc_tc' => (int) $player->skill_tc,
+            'alloc_tr' => (int) $player->skill_tr,
+            'alloc_calci_piazzati' => (int) $player->skill_cp,
+        ];
+    }
+
+    /** @return string[] */
+    public static function gymFields(): array
+    {
+        return self::GYM_FIELDS;
+    }
+
+    /** @return string[] */
+    public static function techFields(): array
+    {
+        return self::TECH_FIELDS;
+    }
+
+    /** @return array<string,int> */
+    public static function defaultLegacyRow(): array
+    {
+        return [
+            'alloc_forma' => 50,
+            'alloc_cond' => 50,
+            'alloc_po' => 10,
+            'alloc_df' => 10,
+            'alloc_cn' => 10,
+            'alloc_pa' => 10,
+            'alloc_rg' => 10,
+            'alloc_cr' => 10,
+            'alloc_tc' => 10,
+            'alloc_tr' => 10,
+            'alloc_calci_piazzati' => 10,
+        ];
+    }
+
+    /**
+     * Balanced preset for per-player training UI.
+     *
+     * @return array<string,int>
+     */
+    public static function balancedPreset(): array
+    {
+        $row = [];
+        foreach (self::GYM_FIELDS as $field) {
+            $row[$field] = 50;
+        }
+        foreach (self::TECH_FIELDS as $field) {
+            $row[$field] = 10;
+        }
+        return self::normalizeRow($row);
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @return array<string,int>
+     */
+    public static function normalizeRow(array $row): array
+    {
+        $out = [];
+        foreach (self::FIELDS as $field) {
+            $out[$field] = self::normalizeValue((int) ($row[$field] ?? 0));
+        }
+        return $out;
+    }
+
+    /**
+     * @param array<string,mixed> $legacyRow
+     * @return array<string,int>
+     */
+    public static function seedFromLegacy(array $legacyRow): array
+    {
+        $base = self::defaultLegacyRow();
+        foreach (self::FIELDS as $field) {
+            if (array_key_exists($field, $legacyRow)) {
+                $base[$field] = self::normalizeValue((int) $legacyRow[$field]);
+            }
+        }
+        return $base;
+    }
+
+    /**
+     * @return array<string,int>
+     */
+    public static function rolePreset(string $position): array
+    {
+        $preset = self::ROLE_PRESETS[strtoupper($position)] ?? self::ROLE_PRESETS['MF'];
+        return self::normalizeRow($preset);
+    }
+
+    /**
+     * Automatically managed players reduce gym load while tired, then resume standard training.
+     *
+     * @return array<string,int>
+     */
+    public static function automaticRolePreset(string $position, int $freshness): array
+    {
+        $preset = self::rolePreset($position);
+        $gymAllocation = match (true) {
+            $freshness < 60 => 0,
+            $freshness < 75 => 15,
+            $freshness < 90 => 30,
+            default => 50,
+        };
+        $preset['alloc_forma'] = $gymAllocation;
+        $preset['alloc_cond'] = $gymAllocation;
+
+        return self::normalizeRow($preset);
+    }
+
+    /**
+     * @return array<string,int>
+     */
+    public static function loadEffectiveRow(int $teamId, int $season, int $playerId): array
+    {
+        $player = Player::find()
+            ->select(['position', 'is_youth'])
+            ->where(['id' => $playerId, 'team_id' => $teamId])
+            ->one();
+        if ($player && (int) $player->is_youth === 1) {
+            return self::rolePreset((string) $player->position);
+        }
+
+        $rows = self::loadTeamRows($teamId, $season);
+        if (isset($rows[$playerId])) {
+            return $rows[$playerId];
+        }
+
+        $legacy = Yii::$app->db->createCommand(
+            'SELECT * FROM {{%training_skill}} WHERE team_id=:t AND season=:s',
+            [':t' => $teamId, ':s' => $season]
+        )->queryOne();
+
+        return self::seedFromLegacy(is_array($legacy) ? $legacy : []);
+    }
+
+    /**
+     * @return array<int,array<string,int>>
+     */
+    public static function loadTeamRows(int $teamId, int $season): array
+    {
+        if (!self::hasTable()) {
+            return [];
+        }
+
+        $rows = Yii::$app->db->createCommand(
+            'SELECT * FROM {{%training_player}} WHERE team_id=:t AND season=:s',
+            [':t' => $teamId, ':s' => $season]
+        )->queryAll();
+
+        $out = [];
+        foreach ($rows as $row) {
+            $pid = (int) ($row['player_id'] ?? 0);
+            if ($pid <= 0) {
+                continue;
+            }
+            $out[$pid] = self::normalizeRow($row);
+        }
+        return $out;
+    }
+
+    /**
+     * @param Player[]|null $players
+     */
+    public static function ensureTeamRows(int $teamId, int $season, ?array $players = null): int
+    {
+        if (!self::hasTable()) {
+            return 0;
+        }
+
+        if ($players === null) {
+            $players = Player::find()
+                ->select(['id', 'position', 'team_id'])
+                ->where(['team_id' => $teamId])
+                ->all();
+        }
+        if (empty($players)) {
+            return 0;
+        }
+
+        $legacy = Yii::$app->db->createCommand(
+            'SELECT * FROM {{%training_skill}} WHERE team_id=:t AND season=:s',
+            [':t' => $teamId, ':s' => $season]
+        )->queryOne();
+        $seed = self::seedFromLegacy(is_array($legacy) ? $legacy : []);
+        $now = time();
+        $updated = 0;
+
+        $existingIds = Yii::$app->db->createCommand(
+            'SELECT player_id FROM {{%training_player}} WHERE team_id=:t AND season=:s',
+            [':t' => $teamId, ':s' => $season]
+        )->queryColumn();
+        $existingSet = array_flip($existingIds);
+
+        foreach ($players as $player) {
+            $pid = (int) ($player->id ?? 0);
+            if ($pid <= 0 || (int) ($player->is_youth ?? 0) === 1) {
+                continue;
+            }
+            if (isset($existingSet[$pid])) {
+                continue;
+            }
+            $position = (string) ($player->position ?? 'MF');
+            $row = array_merge([
+                'team_id' => $teamId,
+                'season' => $season,
+                'player_id' => $pid,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], $seed);
+            if (strtoupper($position) !== 'GK') {
+                $row['alloc_po'] = min($row['alloc_po'], 5);
+            }
+            Yii::$app->db->createCommand()->insert('{{%training_player}}', $row)->execute();
+            $updated++;
+        }
+
+        return $updated;
+    }
+
+    /**
+     * @param array<string,int> $allocs
+     */
+    public static function saveRow(int $teamId, int $season, int $playerId, array $allocs): void
+    {
+        if (!self::hasTable()) {
+            return;
+        }
+        $now = time();
+        $row = [
+            'team_id' => $teamId,
+            'season' => $season,
+            'player_id' => $playerId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+        foreach (self::FIELDS as $field) {
+            $row[$field] = self::normalizeValue((int) ($allocs[$field] ?? 0));
+        }
+        $update = $row;
+        unset($update['team_id'], $update['player_id'], $update['season'], $update['created_at']);
+        Yii::$app->db->createCommand()->upsert('{{%training_player}}', $row, $update)->execute();
+    }
+
+    /**
+     * @param array<string,int> $allocs
+     * @return int
+     */
+    public static function copyToSameRole(int $teamId, int $season, string $position, array $allocs): int
+    {
+        if (!self::hasTable()) {
+            return 0;
+        }
+        $players = Player::find()
+            ->select(['id'])
+            ->where(['team_id' => $teamId, 'position' => strtoupper($position)])
+            ->all();
+        $count = 0;
+        foreach ($players as $player) {
+            self::saveRow($teamId, $season, (int) $player->id, $allocs);
+            $count++;
+        }
+        return $count;
+    }
+
+    /**
+     * @param array<string,int> $values
+     * @return array<string,int>
+     */
+    public static function normalizeToCap(array $values, int $cap = self::CAP): array
+    {
+        $out = [];
+        $sum = 0;
+        foreach (self::FIELDS as $field) {
+            $out[$field] = self::normalizeValue((int) ($values[$field] ?? 0));
+            $sum += $out[$field];
+        }
+        if ($sum <= $cap) {
+            return $out;
+        }
+        $ratio = $cap / max(1, $sum);
+        $sum = 0;
+        foreach (self::FIELDS as $field) {
+            $out[$field] = self::normalizeValue((int) round($out[$field] * $ratio));
+            $sum += $out[$field];
+        }
+        while ($sum > $cap) {
+            foreach (self::FIELDS as $field) {
+                if ($sum <= $cap) {
+                    break;
+                }
+                if ($out[$field] >= 5) {
+                    $out[$field] -= 5;
+                    $sum -= 5;
+                }
+            }
+        }
+        return $out;
+    }
+
+    private static function normalizeValue(int $value): int
+    {
+        return max(0, min(100, (int) round($value / 5) * 5));
+    }
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe08a"/>
+      <stop offset="45%" stop-color="#f5b942"/>
+      <stop offset="100%" stop-color="#b8781f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- rounded dark tile -->
+  <rect width="500" height="500" rx="96" fill="#0f1f33"/>
+
+  <!-- bold shield, heavy stroke so it survives at 16–32px -->
+  <path d="M250 84 L392 130 L392 268 Q392 388 250 452 Q108 388 108 268 L108 130 Z"
+        fill="#0b1a2e" stroke="url(#gold)" stroke-width="20" stroke-linejoin="round"/>
+
+  <!-- GM monogram, large and centred -->
+  <text x="250" y="312" text-anchor="middle"
+        font-family="Georgia, 'Times New Roman', serif" font-weight="700"
+        font-size="168" letter-spacing="4" fill="url(#gold)">GM</text>
+</svg>

@@ -1,0 +1,2145 @@
+{
+    "version": "1.0.0",
+    "rosters": {
+        "r1home": {
+            "fixture_id": 13206,
+            "slots": [
+                {
+                    "player_role": "GK",
+                    "expected_role": "GK",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 64,
+                        "df": 53,
+                        "cn": 51,
+                        "pa": 57,
+                        "rg": 51,
+                        "cr": 56,
+                        "tc": 59,
+                        "tr": 58
+                    },
+                    "form": 74,
+                    "freshness": 65,
+                    "condition": 79
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 50,
+                        "df": 59,
+                        "cn": 58,
+                        "pa": 55,
+                        "rg": 55,
+                        "cr": 57,
+                        "tc": 61,
+                        "tr": 71
+                    },
+                    "form": 87,
+                    "freshness": 9,
+                    "condition": 83
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 53,
+                        "df": 59,
+                        "cn": 52,
+                        "pa": 55,
+                        "rg": 61,
+                        "cr": 53,
+                        "tc": 60,
+                        "tr": 55
+                    },
+                    "form": 86,
+                    "freshness": 1,
+                    "condition": 81
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 58,
+                        "df": 51,
+                        "cn": 61,
+                        "pa": 58,
+                        "rg": 56,
+                        "cr": 52,
+                        "tc": 60,
+                        "tr": 57
+                    },
+                    "form": 87,
+                    "freshness": 1,
+                    "condition": 47
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 58,
+                        "df": 59,
+                        "cn": 58,
+                        "pa": 60,
+                        "rg": 51,
+                        "cr": 57,
+                        "tc": 54,
+                        "tr": 57
+                    },
+                    "form": 75,
+                    "freshness": 13,
+                    "condition": 79
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 49,
+                        "df": 59,
+                        "cn": 59,
+                        "pa": 57,
+                        "rg": 51,
+                        "cr": 50,
+                        "tc": 51,
+                        "tr": 57
+                    },
+                    "form": 93,
+                    "freshness": 28,
+                    "condition": 91
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 50,
+                        "df": 57,
+                        "cn": 59,
+                        "pa": 56,
+                        "rg": 55,
+                        "cr": 60,
+                        "tc": 53,
+                        "tr": 53
+                    },
+                    "form": 89,
+                    "freshness": 1,
+                    "condition": 80
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 52,
+                        "df": 59,
+                        "cn": 63,
+                        "pa": 51,
+                        "rg": 53,
+                        "cr": 54,
+                        "tc": 52,
+                        "tr": 48
+                    },
+                    "form": 74,
+                    "freshness": 1,
+                    "condition": 83
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "LR",
+                    "skills": {
+                        "po": 57,
+                        "df": 63,
+                        "cn": 56,
+                        "pa": 54,
+                        "rg": 53,
+                        "cr": 56,
+                        "tc": 51,
+                        "tr": 57
+                    },
+                    "form": 82,
+                    "freshness": 1,
+                    "condition": 72
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 56,
+                        "df": 60,
+                        "cn": 65,
+                        "pa": 59,
+                        "rg": 54,
+                        "cr": 58,
+                        "tc": 56,
+                        "tr": 58
+                    },
+                    "form": 92,
+                    "freshness": 1,
+                    "condition": 68
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 50,
+                        "df": 63,
+                        "cn": 67,
+                        "pa": 59,
+                        "rg": 53,
+                        "cr": 52,
+                        "tc": 60,
+                        "tr": 51
+                    },
+                    "form": 80,
+                    "freshness": 1,
+                    "condition": 38
+                }
+            ]
+        },
+        "r1away": {
+            "fixture_id": 13206,
+            "slots": [
+                {
+                    "player_role": "GK",
+                    "expected_role": "GK",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 74,
+                        "df": 27,
+                        "cn": 18,
+                        "pa": 56,
+                        "rg": 55,
+                        "cr": 21,
+                        "tc": 36,
+                        "tr": 18
+                    },
+                    "form": 80,
+                    "freshness": 38,
+                    "condition": 83
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 29,
+                        "df": 21,
+                        "cn": 30,
+                        "pa": 59,
+                        "rg": 21,
+                        "cr": 58,
+                        "tc": 61,
+                        "tr": 77
+                    },
+                    "form": 70,
+                    "freshness": 3,
+                    "condition": 83
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 29,
+                        "df": 30,
+                        "cn": 33,
+                        "pa": 38,
+                        "rg": 18,
+                        "cr": 53,
+                        "tc": 78,
+                        "tr": 81
+                    },
+                    "form": 71,
+                    "freshness": 1,
+                    "condition": 77
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 57,
+                        "df": 57,
+                        "cn": 53,
+                        "pa": 58,
+                        "rg": 59,
+                        "cr": 59,
+                        "tc": 59,
+                        "tr": 76
+                    },
+                    "form": 56,
+                    "freshness": 78,
+                    "condition": 28
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 17,
+                        "df": 38,
+                        "cn": 50,
+                        "pa": 72,
+                        "rg": 77,
+                        "cr": 39,
+                        "tc": 41,
+                        "tr": 18
+                    },
+                    "form": 70,
+                    "freshness": 1,
+                    "condition": 61
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 24,
+                        "df": 35,
+                        "cn": 51,
+                        "pa": 71,
+                        "rg": 61,
+                        "cr": 31,
+                        "tc": 50,
+                        "tr": 32
+                    },
+                    "form": 73,
+                    "freshness": 1,
+                    "condition": 83
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 21,
+                        "df": 25,
+                        "cn": 46,
+                        "pa": 78,
+                        "rg": 60,
+                        "cr": 24,
+                        "tc": 36,
+                        "tr": 36
+                    },
+                    "form": 71,
+                    "freshness": 36,
+                    "condition": 99
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 57,
+                        "df": 52,
+                        "cn": 52,
+                        "pa": 62,
+                        "rg": 57,
+                        "cr": 57,
+                        "tc": 50,
+                        "tr": 57
+                    },
+                    "form": 64,
+                    "freshness": 1,
+                    "condition": 73
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 23,
+                        "df": 77,
+                        "cn": 64,
+                        "pa": 54,
+                        "rg": 32,
+                        "cr": 17,
+                        "tc": 47,
+                        "tr": 26
+                    },
+                    "form": 79,
+                    "freshness": 1,
+                    "condition": 82
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 24,
+                        "df": 63,
+                        "cn": 81,
+                        "pa": 59,
+                        "rg": 22,
+                        "cr": 32,
+                        "tc": 60,
+                        "tr": 35
+                    },
+                    "form": 70,
+                    "freshness": 4,
+                    "condition": 68
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 29,
+                        "df": 74,
+                        "cn": 59,
+                        "pa": 45,
+                        "rg": 19,
+                        "cr": 38,
+                        "tc": 38,
+                        "tr": 30
+                    },
+                    "form": 80,
+                    "freshness": 23,
+                    "condition": 83
+                }
+            ]
+        },
+        "r2home": {
+            "fixture_id": 13199,
+            "slots": [
+                {
+                    "player_role": "GK",
+                    "expected_role": "GK",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 68,
+                        "df": 60,
+                        "cn": 57,
+                        "pa": 55,
+                        "rg": 57,
+                        "cr": 56,
+                        "tc": 56,
+                        "tr": 50
+                    },
+                    "form": 72,
+                    "freshness": 1,
+                    "condition": 91
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 57,
+                        "df": 53,
+                        "cn": 58,
+                        "pa": 52,
+                        "rg": 60,
+                        "cr": 61,
+                        "tc": 60,
+                        "tr": 65
+                    },
+                    "form": 75,
+                    "freshness": 67,
+                    "condition": 85
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 57,
+                        "df": 53,
+                        "cn": 57,
+                        "pa": 56,
+                        "rg": 57,
+                        "cr": 62,
+                        "tc": 53,
+                        "tr": 52
+                    },
+                    "form": 77,
+                    "freshness": 1,
+                    "condition": 65
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 53,
+                        "df": 59,
+                        "cn": 56,
+                        "pa": 63,
+                        "rg": 61,
+                        "cr": 53,
+                        "tc": 61,
+                        "tr": 54
+                    },
+                    "form": 74,
+                    "freshness": 1,
+                    "condition": 49
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 57,
+                        "df": 52,
+                        "cn": 66,
+                        "pa": 66,
+                        "rg": 65,
+                        "cr": 64,
+                        "tc": 62,
+                        "tr": 55
+                    },
+                    "form": 69,
+                    "freshness": 1,
+                    "condition": 91
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 58,
+                        "df": 54,
+                        "cn": 59,
+                        "pa": 60,
+                        "rg": 58,
+                        "cr": 55,
+                        "tc": 53,
+                        "tr": 58
+                    },
+                    "form": 73,
+                    "freshness": 1,
+                    "condition": 72
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 51,
+                        "df": 61,
+                        "cn": 58,
+                        "pa": 59,
+                        "rg": 57,
+                        "cr": 56,
+                        "tc": 50,
+                        "tr": 53
+                    },
+                    "form": 68,
+                    "freshness": 22,
+                    "condition": 84
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 50,
+                        "df": 56,
+                        "cn": 64,
+                        "pa": 58,
+                        "rg": 54,
+                        "cr": 55,
+                        "tc": 54,
+                        "tr": 54
+                    },
+                    "form": 73,
+                    "freshness": 30,
+                    "condition": 97
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 60,
+                        "df": 60,
+                        "cn": 65,
+                        "pa": 55,
+                        "rg": 54,
+                        "cr": 59,
+                        "tc": 53,
+                        "tr": 55
+                    },
+                    "form": 71,
+                    "freshness": 14,
+                    "condition": 76
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 58,
+                        "df": 63,
+                        "cn": 60,
+                        "pa": 53,
+                        "rg": 54,
+                        "cr": 58,
+                        "tc": 56,
+                        "tr": 56
+                    },
+                    "form": 75,
+                    "freshness": 2,
+                    "condition": 79
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 59,
+                        "df": 66,
+                        "cn": 67,
+                        "pa": 58,
+                        "rg": 59,
+                        "cr": 54,
+                        "tc": 61,
+                        "tr": 58
+                    },
+                    "form": 68,
+                    "freshness": 1,
+                    "condition": 91
+                }
+            ]
+        },
+        "r2away": {
+            "fixture_id": 13199,
+            "slots": [
+                {
+                    "player_role": "GK",
+                    "expected_role": "GK",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 72,
+                        "df": 51,
+                        "cn": 50,
+                        "pa": 51,
+                        "rg": 55,
+                        "cr": 56,
+                        "tc": 52,
+                        "tr": 50
+                    },
+                    "form": 63,
+                    "freshness": 70,
+                    "condition": 99
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 51,
+                        "df": 49,
+                        "cn": 54,
+                        "pa": 58,
+                        "rg": 60,
+                        "cr": 54,
+                        "tc": 54,
+                        "tr": 72
+                    },
+                    "form": 78,
+                    "freshness": 41,
+                    "condition": 84
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 51,
+                        "df": 55,
+                        "cn": 54,
+                        "pa": 61,
+                        "rg": 55,
+                        "cr": 61,
+                        "tc": 62,
+                        "tr": 65
+                    },
+                    "form": 67,
+                    "freshness": 29,
+                    "condition": 82
+                },
+                {
+                    "player_role": "WG",
+                    "expected_role": "FW",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 31,
+                        "df": 27,
+                        "cn": 24,
+                        "pa": 34,
+                        "rg": 29,
+                        "cr": 64,
+                        "tc": 67,
+                        "tr": 46
+                    },
+                    "form": 92,
+                    "freshness": 41,
+                    "condition": 86
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "L",
+                    "foot": "LR",
+                    "skills": {
+                        "po": 53,
+                        "df": 54,
+                        "cn": 59,
+                        "pa": 62,
+                        "rg": 52,
+                        "cr": 62,
+                        "tc": 59,
+                        "tr": 56
+                    },
+                    "form": 63,
+                    "freshness": 77,
+                    "condition": 63
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 37,
+                        "df": 33,
+                        "cn": 50,
+                        "pa": 74,
+                        "rg": 67,
+                        "cr": 27,
+                        "tc": 39,
+                        "tr": 23
+                    },
+                    "form": 76,
+                    "freshness": 79,
+                    "condition": 99
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 52,
+                        "df": 50,
+                        "cn": 52,
+                        "pa": 59,
+                        "rg": 58,
+                        "cr": 55,
+                        "tc": 60,
+                        "tr": 57
+                    },
+                    "form": 83,
+                    "freshness": 24,
+                    "condition": 86
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 59,
+                        "df": 60,
+                        "cn": 58,
+                        "pa": 57,
+                        "rg": 55,
+                        "cr": 56,
+                        "tc": 57,
+                        "tr": 54
+                    },
+                    "form": 67,
+                    "freshness": 26,
+                    "condition": 81
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 59,
+                        "df": 68,
+                        "cn": 69,
+                        "pa": 57,
+                        "rg": 54,
+                        "cr": 57,
+                        "tc": 56,
+                        "tr": 49
+                    },
+                    "form": 68,
+                    "freshness": 27,
+                    "condition": 54
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 58,
+                        "df": 67,
+                        "cn": 65,
+                        "pa": 58,
+                        "rg": 57,
+                        "cr": 56,
+                        "tc": 59,
+                        "tr": 56
+                    },
+                    "form": 67,
+                    "freshness": 32,
+                    "condition": 59
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 57,
+                        "df": 60,
+                        "cn": 63,
+                        "pa": 62,
+                        "rg": 59,
+                        "cr": 57,
+                        "tc": 57,
+                        "tr": 53
+                    },
+                    "form": 67,
+                    "freshness": 31,
+                    "condition": 83
+                }
+            ]
+        },
+        "r3home": {
+            "fixture_id": 13191,
+            "slots": [
+                {
+                    "player_role": "GK",
+                    "expected_role": "GK",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 81,
+                        "df": 15,
+                        "cn": 26,
+                        "pa": 49,
+                        "rg": 38,
+                        "cr": 17,
+                        "tc": 39,
+                        "tr": 26
+                    },
+                    "form": 64,
+                    "freshness": 72,
+                    "condition": 60
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 25,
+                        "df": 18,
+                        "cn": 24,
+                        "pa": 57,
+                        "rg": 33,
+                        "cr": 40,
+                        "tc": 64,
+                        "tr": 83
+                    },
+                    "form": 56,
+                    "freshness": 23,
+                    "condition": 83
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 23,
+                        "df": 16,
+                        "cn": 37,
+                        "pa": 41,
+                        "rg": 40,
+                        "cr": 38,
+                        "tc": 57,
+                        "tr": 77
+                    },
+                    "form": 77,
+                    "freshness": 64,
+                    "condition": 99
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 39,
+                        "df": 36,
+                        "cn": 36,
+                        "pa": 77,
+                        "rg": 61,
+                        "cr": 31,
+                        "tc": 60,
+                        "tr": 21
+                    },
+                    "form": 70,
+                    "freshness": 56,
+                    "condition": 95
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 39,
+                        "df": 29,
+                        "cn": 52,
+                        "pa": 68,
+                        "rg": 74,
+                        "cr": 42,
+                        "tc": 58,
+                        "tr": 34
+                    },
+                    "form": 56,
+                    "freshness": 11,
+                    "condition": 68
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 25,
+                        "df": 31,
+                        "cn": 38,
+                        "pa": 80,
+                        "rg": 62,
+                        "cr": 39,
+                        "tc": 39,
+                        "tr": 37
+                    },
+                    "form": 53,
+                    "freshness": 17,
+                    "condition": 75
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 23,
+                        "df": 84,
+                        "cn": 67,
+                        "pa": 49,
+                        "rg": 18,
+                        "cr": 18,
+                        "tc": 60,
+                        "tr": 28
+                    },
+                    "form": 56,
+                    "freshness": 10,
+                    "condition": 87
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 50,
+                        "df": 65,
+                        "cn": 66,
+                        "pa": 62,
+                        "rg": 54,
+                        "cr": 52,
+                        "tc": 60,
+                        "tr": 54
+                    },
+                    "form": 56,
+                    "freshness": 12,
+                    "condition": 70
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 52,
+                        "df": 68,
+                        "cn": 63,
+                        "pa": 53,
+                        "rg": 52,
+                        "cr": 60,
+                        "tc": 52,
+                        "tr": 51
+                    },
+                    "form": 56,
+                    "freshness": 18,
+                    "condition": 83
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 31,
+                        "df": 75,
+                        "cn": 73,
+                        "pa": 38,
+                        "rg": 15,
+                        "cr": 28,
+                        "tc": 57,
+                        "tr": 35
+                    },
+                    "form": 62,
+                    "freshness": 79,
+                    "condition": 40
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 16,
+                        "df": 75,
+                        "cn": 68,
+                        "pa": 44,
+                        "rg": 19,
+                        "cr": 35,
+                        "tc": 39,
+                        "tr": 21
+                    },
+                    "form": 71,
+                    "freshness": 60,
+                    "condition": 99
+                }
+            ]
+        },
+        "r3away": {
+            "fixture_id": 13191,
+            "slots": [
+                {
+                    "player_role": "GK",
+                    "expected_role": "GK",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 81,
+                        "df": 40,
+                        "cn": 20,
+                        "pa": 47,
+                        "rg": 36,
+                        "cr": 21,
+                        "tc": 28,
+                        "tr": 25
+                    },
+                    "form": 86,
+                    "freshness": 33,
+                    "condition": 91
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "LR",
+                    "skills": {
+                        "po": 20,
+                        "df": 37,
+                        "cn": 32,
+                        "pa": 53,
+                        "rg": 37,
+                        "cr": 61,
+                        "tc": 80,
+                        "tr": 79
+                    },
+                    "form": 87,
+                    "freshness": 40,
+                    "condition": 91
+                },
+                {
+                    "player_role": "WG",
+                    "expected_role": "MF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 31,
+                        "df": 18,
+                        "cn": 39,
+                        "pa": 58,
+                        "rg": 33,
+                        "cr": 73,
+                        "tc": 60,
+                        "tr": 51
+                    },
+                    "form": 87,
+                    "freshness": 32,
+                    "condition": 91
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 32,
+                        "df": 30,
+                        "cn": 48,
+                        "pa": 71,
+                        "rg": 64,
+                        "cr": 38,
+                        "tc": 52,
+                        "tr": 33
+                    },
+                    "form": 87,
+                    "freshness": 42,
+                    "condition": 91
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 32,
+                        "df": 40,
+                        "cn": 48,
+                        "pa": 75,
+                        "rg": 77,
+                        "cr": 29,
+                        "tc": 43,
+                        "tr": 36
+                    },
+                    "form": 87,
+                    "freshness": 45,
+                    "condition": 91
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 18,
+                        "df": 28,
+                        "cn": 60,
+                        "pa": 68,
+                        "rg": 73,
+                        "cr": 23,
+                        "tc": 40,
+                        "tr": 19
+                    },
+                    "form": 85,
+                    "freshness": 79,
+                    "condition": 99
+                },
+                {
+                    "player_role": "WG",
+                    "expected_role": "MF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 37,
+                        "df": 15,
+                        "cn": 18,
+                        "pa": 55,
+                        "rg": 31,
+                        "cr": 52,
+                        "tc": 74,
+                        "tr": 40
+                    },
+                    "form": 84,
+                    "freshness": 49,
+                    "condition": 91
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 33,
+                        "df": 65,
+                        "cn": 55,
+                        "pa": 39,
+                        "rg": 21,
+                        "cr": 30,
+                        "tc": 34,
+                        "tr": 25
+                    },
+                    "form": 83,
+                    "freshness": 52,
+                    "condition": 91
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 23,
+                        "df": 61,
+                        "cn": 73,
+                        "pa": 56,
+                        "rg": 16,
+                        "cr": 30,
+                        "tc": 38,
+                        "tr": 26
+                    },
+                    "form": 87,
+                    "freshness": 42,
+                    "condition": 43
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 18,
+                        "df": 63,
+                        "cn": 61,
+                        "pa": 60,
+                        "rg": 18,
+                        "cr": 18,
+                        "tc": 44,
+                        "tr": 18
+                    },
+                    "form": 86,
+                    "freshness": 42,
+                    "condition": 91
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 16,
+                        "df": 76,
+                        "cn": 71,
+                        "pa": 57,
+                        "rg": 28,
+                        "cr": 26,
+                        "tc": 48,
+                        "tr": 18
+                    },
+                    "form": 87,
+                    "freshness": 41,
+                    "condition": 91
+                }
+            ]
+        },
+        "r4home": {
+            "fixture_id": 13181,
+            "slots": [
+                {
+                    "player_role": "GK",
+                    "expected_role": "GK",
+                    "lane": "C",
+                    "foot": "LR",
+                    "skills": {
+                        "po": 81,
+                        "df": 32,
+                        "cn": 34,
+                        "pa": 54,
+                        "rg": 57,
+                        "cr": 16,
+                        "tc": 40,
+                        "tr": 19
+                    },
+                    "form": 97,
+                    "freshness": 1,
+                    "condition": 91
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 17,
+                        "df": 19,
+                        "cn": 38,
+                        "pa": 52,
+                        "rg": 28,
+                        "cr": 48,
+                        "tc": 74,
+                        "tr": 76
+                    },
+                    "form": 97,
+                    "freshness": 14,
+                    "condition": 91
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 15,
+                        "df": 26,
+                        "cn": 25,
+                        "pa": 38,
+                        "rg": 32,
+                        "cr": 59,
+                        "tc": 71,
+                        "tr": 80
+                    },
+                    "form": 97,
+                    "freshness": 1,
+                    "condition": 90
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "LR",
+                    "skills": {
+                        "po": 39,
+                        "df": 36,
+                        "cn": 59,
+                        "pa": 72,
+                        "rg": 63,
+                        "cr": 33,
+                        "tc": 41,
+                        "tr": 26
+                    },
+                    "form": 97,
+                    "freshness": 10,
+                    "condition": 91
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 33,
+                        "df": 39,
+                        "cn": 54,
+                        "pa": 78,
+                        "rg": 76,
+                        "cr": 32,
+                        "tc": 46,
+                        "tr": 36
+                    },
+                    "form": 97,
+                    "freshness": 1,
+                    "condition": 91
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 24,
+                        "df": 40,
+                        "cn": 58,
+                        "pa": 74,
+                        "rg": 58,
+                        "cr": 39,
+                        "tc": 41,
+                        "tr": 23
+                    },
+                    "form": 97,
+                    "freshness": 10,
+                    "condition": 91
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 25,
+                        "df": 34,
+                        "cn": 51,
+                        "pa": 69,
+                        "rg": 64,
+                        "cr": 24,
+                        "tc": 38,
+                        "tr": 24
+                    },
+                    "form": 97,
+                    "freshness": 1,
+                    "condition": 90
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 30,
+                        "df": 29,
+                        "cn": 54,
+                        "pa": 62,
+                        "rg": 60,
+                        "cr": 30,
+                        "tc": 40,
+                        "tr": 21
+                    },
+                    "form": 78,
+                    "freshness": 45,
+                    "condition": 95
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 20,
+                        "df": 78,
+                        "cn": 70,
+                        "pa": 46,
+                        "rg": 16,
+                        "cr": 38,
+                        "tc": 42,
+                        "tr": 36
+                    },
+                    "form": 91,
+                    "freshness": 6,
+                    "condition": 91
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 31,
+                        "df": 71,
+                        "cn": 70,
+                        "pa": 59,
+                        "rg": 20,
+                        "cr": 39,
+                        "tc": 52,
+                        "tr": 34
+                    },
+                    "form": 94,
+                    "freshness": 28,
+                    "condition": 91
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 29,
+                        "df": 82,
+                        "cn": 75,
+                        "pa": 52,
+                        "rg": 28,
+                        "cr": 37,
+                        "tc": 42,
+                        "tr": 27
+                    },
+                    "form": 97,
+                    "freshness": 1,
+                    "condition": 95
+                }
+            ]
+        },
+        "r4away": {
+            "fixture_id": 13181,
+            "slots": [
+                {
+                    "player_role": "GK",
+                    "expected_role": "GK",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 74,
+                        "df": 51,
+                        "cn": 51,
+                        "pa": 58,
+                        "rg": 53,
+                        "cr": 59,
+                        "tc": 51,
+                        "tr": 55
+                    },
+                    "form": 87,
+                    "freshness": 1,
+                    "condition": 35
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 50,
+                        "df": 59,
+                        "cn": 56,
+                        "pa": 51,
+                        "rg": 54,
+                        "cr": 59,
+                        "tc": 57,
+                        "tr": 69
+                    },
+                    "form": 88,
+                    "freshness": 1,
+                    "condition": 67
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "LR",
+                    "skills": {
+                        "po": 30,
+                        "df": 28,
+                        "cn": 28,
+                        "pa": 47,
+                        "rg": 29,
+                        "cr": 56,
+                        "tc": 55,
+                        "tr": 73
+                    },
+                    "form": 97,
+                    "freshness": 6,
+                    "condition": 46
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 55,
+                        "df": 60,
+                        "cn": 54,
+                        "pa": 63,
+                        "rg": 51,
+                        "cr": 51,
+                        "tc": 57,
+                        "tr": 58
+                    },
+                    "form": 94,
+                    "freshness": 1,
+                    "condition": 67
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 50,
+                        "df": 58,
+                        "cn": 62,
+                        "pa": 64,
+                        "rg": 55,
+                        "cr": 53,
+                        "tc": 53,
+                        "tr": 55
+                    },
+                    "form": 86,
+                    "freshness": 1,
+                    "condition": 67
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 53,
+                        "df": 52,
+                        "cn": 60,
+                        "pa": 62,
+                        "rg": 60,
+                        "cr": 64,
+                        "tc": 60,
+                        "tr": 59
+                    },
+                    "form": 89,
+                    "freshness": 1,
+                    "condition": 17
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 25,
+                        "df": 28,
+                        "cn": 52,
+                        "pa": 71,
+                        "rg": 69,
+                        "cr": 12,
+                        "tc": 45,
+                        "tr": 33
+                    },
+                    "form": 100,
+                    "freshness": 1,
+                    "condition": 67
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 53,
+                        "df": 60,
+                        "cn": 60,
+                        "pa": 63,
+                        "rg": 55,
+                        "cr": 56,
+                        "tc": 59,
+                        "tr": 51
+                    },
+                    "form": 100,
+                    "freshness": 1,
+                    "condition": 41
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 54,
+                        "df": 58,
+                        "cn": 63,
+                        "pa": 54,
+                        "rg": 57,
+                        "cr": 52,
+                        "tc": 51,
+                        "tr": 57
+                    },
+                    "form": 81,
+                    "freshness": 5,
+                    "condition": 68
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 59,
+                        "df": 70,
+                        "cn": 64,
+                        "pa": 55,
+                        "rg": 58,
+                        "cr": 58,
+                        "tc": 60,
+                        "tr": 51
+                    },
+                    "form": 88,
+                    "freshness": 1,
+                    "condition": 47
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 56,
+                        "df": 64,
+                        "cn": 64,
+                        "pa": 55,
+                        "rg": 56,
+                        "cr": 50,
+                        "tc": 53,
+                        "tr": 54
+                    },
+                    "form": 88,
+                    "freshness": 1,
+                    "condition": 65
+                }
+            ]
+        },
+        "r5home": {
+            "fixture_id": 13167,
+            "slots": [
+                {
+                    "player_role": "GK",
+                    "expected_role": "GK",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 71,
+                        "df": 54,
+                        "cn": 53,
+                        "pa": 58,
+                        "rg": 53,
+                        "cr": 50,
+                        "tc": 61,
+                        "tr": 58
+                    },
+                    "form": 57,
+                    "freshness": 1,
+                    "condition": 39
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 55,
+                        "df": 54,
+                        "cn": 55,
+                        "pa": 60,
+                        "rg": 60,
+                        "cr": 54,
+                        "tc": 56,
+                        "tr": 70
+                    },
+                    "form": 56,
+                    "freshness": 35,
+                    "condition": 91
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 55,
+                        "df": 55,
+                        "cn": 60,
+                        "pa": 60,
+                        "rg": 59,
+                        "cr": 59,
+                        "tc": 51,
+                        "tr": 70
+                    },
+                    "form": 64,
+                    "freshness": 54,
+                    "condition": 62
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 50,
+                        "df": 56,
+                        "cn": 62,
+                        "pa": 60,
+                        "rg": 58,
+                        "cr": 55,
+                        "tc": 50,
+                        "tr": 52
+                    },
+                    "form": 57,
+                    "freshness": 1,
+                    "condition": 58
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 50,
+                        "df": 58,
+                        "cn": 61,
+                        "pa": 61,
+                        "rg": 63,
+                        "cr": 55,
+                        "tc": 60,
+                        "tr": 57
+                    },
+                    "form": 56,
+                    "freshness": 1,
+                    "condition": 31
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 51,
+                        "df": 53,
+                        "cn": 53,
+                        "pa": 55,
+                        "rg": 52,
+                        "cr": 56,
+                        "tc": 52,
+                        "tr": 59
+                    },
+                    "form": 57,
+                    "freshness": 31,
+                    "condition": 50
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 55,
+                        "df": 50,
+                        "cn": 58,
+                        "pa": 53,
+                        "rg": 56,
+                        "cr": 53,
+                        "tc": 56,
+                        "tr": 52
+                    },
+                    "form": 77,
+                    "freshness": 1,
+                    "condition": 48
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 59,
+                        "df": 60,
+                        "cn": 57,
+                        "pa": 64,
+                        "rg": 54,
+                        "cr": 58,
+                        "tc": 60,
+                        "tr": 52
+                    },
+                    "form": 56,
+                    "freshness": 1,
+                    "condition": 40
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 16,
+                        "df": 62,
+                        "cn": 70,
+                        "pa": 56,
+                        "rg": 35,
+                        "cr": 14,
+                        "tc": 40,
+                        "tr": 30
+                    },
+                    "form": 61,
+                    "freshness": 1,
+                    "condition": 89
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 60,
+                        "df": 69,
+                        "cn": 65,
+                        "pa": 58,
+                        "rg": 55,
+                        "cr": 52,
+                        "tc": 55,
+                        "tr": 57
+                    },
+                    "form": 54,
+                    "freshness": 1,
+                    "condition": 26
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 58,
+                        "df": 67,
+                        "cn": 67,
+                        "pa": 53,
+                        "rg": 54,
+                        "cr": 56,
+                        "tc": 50,
+                        "tr": 54
+                    },
+                    "form": 60,
+                    "freshness": 1,
+                    "condition": 58
+                }
+            ]
+        },
+        "r5away": {
+            "fixture_id": 13167,
+            "slots": [
+                {
+                    "player_role": "GK",
+                    "expected_role": "GK",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 82,
+                        "df": 34,
+                        "cn": 30,
+                        "pa": 42,
+                        "rg": 53,
+                        "cr": 21,
+                        "tc": 38,
+                        "tr": 34
+                    },
+                    "form": 77,
+                    "freshness": 8,
+                    "condition": 63
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 31,
+                        "df": 28,
+                        "cn": 25,
+                        "pa": 51,
+                        "rg": 32,
+                        "cr": 41,
+                        "tc": 55,
+                        "tr": 76
+                    },
+                    "form": 73,
+                    "freshness": 1,
+                    "condition": 91
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 21,
+                        "df": 20,
+                        "cn": 21,
+                        "pa": 35,
+                        "rg": 26,
+                        "cr": 51,
+                        "tc": 67,
+                        "tr": 68
+                    },
+                    "form": 64,
+                    "freshness": 1,
+                    "condition": 95
+                },
+                {
+                    "player_role": "FW",
+                    "expected_role": "FW",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 18,
+                        "df": 25,
+                        "cn": 16,
+                        "pa": 53,
+                        "rg": 26,
+                        "cr": 46,
+                        "tc": 76,
+                        "tr": 73
+                    },
+                    "form": 74,
+                    "freshness": 1,
+                    "condition": 61
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 16,
+                        "df": 37,
+                        "cn": 56,
+                        "pa": 73,
+                        "rg": 58,
+                        "cr": 42,
+                        "tc": 47,
+                        "tr": 38
+                    },
+                    "form": 76,
+                    "freshness": 44,
+                    "condition": 78
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "C",
+                    "foot": "LR",
+                    "skills": {
+                        "po": 25,
+                        "df": 28,
+                        "cn": 51,
+                        "pa": 72,
+                        "rg": 80,
+                        "cr": 22,
+                        "tc": 50,
+                        "tr": 29
+                    },
+                    "form": 81,
+                    "freshness": 1,
+                    "condition": 71
+                },
+                {
+                    "player_role": "MF",
+                    "expected_role": "MF",
+                    "lane": "R",
+                    "foot": "R",
+                    "skills": {
+                        "po": 16,
+                        "df": 20,
+                        "cn": 55,
+                        "pa": 59,
+                        "rg": 78,
+                        "cr": 26,
+                        "tc": 50,
+                        "tr": 15
+                    },
+                    "form": 72,
+                    "freshness": 34,
+                    "condition": 99
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "L",
+                    "foot": "L",
+                    "skills": {
+                        "po": 17,
+                        "df": 71,
+                        "cn": 79,
+                        "pa": 57,
+                        "rg": 18,
+                        "cr": 29,
+                        "tc": 57,
+                        "tr": 29
+                    },
+                    "form": 76,
+                    "freshness": 1,
+                    "condition": 77
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "L",
+                    "skills": {
+                        "po": 39,
+                        "df": 71,
+                        "cn": 72,
+                        "pa": 46,
+                        "rg": 25,
+                        "cr": 27,
+                        "tc": 40,
+                        "tr": 30
+                    },
+                    "form": 72,
+                    "freshness": 1,
+                    "condition": 85
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "C",
+                    "foot": "R",
+                    "skills": {
+                        "po": 34,
+                        "df": 74,
+                        "cn": 64,
+                        "pa": 41,
+                        "rg": 34,
+                        "cr": 32,
+                        "tc": 58,
+                        "tr": 28
+                    },
+                    "form": 70,
+                    "freshness": 24,
+                    "condition": 91
+                },
+                {
+                    "player_role": "DF",
+                    "expected_role": "DF",
+                    "lane": "R",
+                    "foot": "LR",
+                    "skills": {
+                        "po": 19,
+                        "df": 83,
+                        "cn": 61,
+                        "pa": 49,
+                        "rg": 33,
+                        "cr": 37,
+                        "tc": 38,
+                        "tr": 21
+                    },
+                    "form": 79,
+                    "freshness": 5,
+                    "condition": 54
+                }
+            ]
+        }
+    }
+}

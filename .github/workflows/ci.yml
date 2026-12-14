@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main", "gold-manager-v2" ]
+  pull_request:
+    branches: [ "main", "gold-manager-v2" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.3'
+        extensions: mbstring, intl, pdo_mysql, gd, zip
+        coverage: none
+
+    - name: Validate composer.json and composer.lock
+      run: composer validate --strict
+
+    - name: Cache Composer packages
+      id: composer-cache
+      uses: actions/cache@v4
+      with:
+        path: vendor
+        key: ${{ runner.os }}-php-${{ hashFiles('**/composer.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-php-
+
+    - name: Install dependencies
+      run: composer install --prefer-dist --no-progress
+
+    - name: Check PHP Syntax
+      run: find . -name \*.php -not -path "./vendor/*" -exec php -l {} \; | grep -v "No syntax errors" || true
+
+    - name: Run Go tests
+      run: |
+        if [ -d worker-go ]; then
+          cd worker-go
+          go test ./...
+        fi
+
+    # Uncomment when database-backed tests are ready in CI
+    # - name: Run tests with Codeception
+    #   run: vendor/bin/codecept run

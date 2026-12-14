@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#1e3a5f"/>
+      <stop offset="55%" stop-color="#0f1f33"/>
+      <stop offset="100%" stop-color="#070d16"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe08a"/>
+      <stop offset="45%" stop-color="#f5b942"/>
+      <stop offset="100%" stop-color="#b8781f"/>
+    </linearGradient>
+    <linearGradient id="goldSoft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97e0c"/>
+    </linearGradient>
+    <linearGradient id="emerald" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d5c3f"/>
+      <stop offset="50%" stop-color="#12744f"/>
+      <stop offset="100%" stop-color="#0d5c3f"/>
+    </linearGradient>
+    <radialGradient id="starGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff6d8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#fff6d8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="shadowBlur"/>
+      <feOffset in="shadowBlur" dx="0" dy="3" result="shadowOffset"/>
+      <feFlood flood-color="#000000" flood-opacity="0.45" result="shadowColor"/>
+      <feComposite in="shadowColor" in2="shadowOffset" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+
+  <!-- ambient particles -->
+  <g fill="#f5b942" opacity="0.35">
+    <circle cx="95" cy="120" r="2"/>
+    <circle cx="410" cy="150" r="1.6"/>
+    <circle cx="70" cy="330" r="1.8"/>
+    <circle cx="430" cy="340" r="2.2"/>
+    <circle cx="250" cy="60" r="1.6"/>
+  </g>
+
+  <!-- crest shield -->
+  <g>
+    <path d="M250 118 L352 152 L352 258 Q352 366 250 414 Q148 366 148 258 L148 152 Z"
+          fill="#0f1f33" stroke="url(#gold)" stroke-width="6"/>
+    <path d="M250 132 L338 161 L338 256 Q338 352 250 396 Q162 352 162 256 L162 161 Z"
+          fill="none" stroke="url(#goldSoft)" stroke-width="1.5" opacity="0.6"/>
+
+    <!-- cloth ribbon wrapping the shield -->
+    <g>
+      <!-- left tail, folding out from behind the shield -->
+      <path d="M118 233 L148 233 L148 271 L118 271 L131 252 Z" fill="url(#emerald)" stroke="#08331f" stroke-width="1"/>
+      <!-- right tail -->
+      <path d="M382 233 L352 233 L352 271 L382 271 L369 252 Z" fill="url(#emerald)" stroke="#08331f" stroke-width="1"/>
+      <!-- main band across the front of the shield -->
+      <path d="M148 233 L352 233 L352 271 L148 271 Z" fill="url(#emerald)" stroke="#08331f" stroke-width="1"/>
+      <!-- fold creases where the ribbon wraps behind the shield -->
+      <path d="M148 233 L148 271 L160 252 Z" fill="#062a1a" opacity="0.55"/>
+      <path d="M352 233 L352 271 L340 252 Z" fill="#062a1a" opacity="0.55"/>
+      <!-- soft cloth highlight -->
+      <path d="M118 240 L382 240" stroke="#3fa87c" stroke-width="1.4" opacity="0.5"/>
+      <!-- parallel gold trim lines -->
+      <path d="M118 236 L382 236" stroke="url(#gold)" stroke-width="2"/>
+      <path d="M118 268 L382 268" stroke="url(#gold)" stroke-width="2"/>
+    </g>
+
+    <!-- GM monogram, upper field -->
+    <g transform="translate(250,198)" font-family="Georgia, 'Times New Roman', serif" font-weight="700"
+       text-anchor="middle" fill="url(#gold)" stroke="#5c3a0a" stroke-width="0.8">
+      <text x="-30" y="16" font-size="58">G</text>
+      <text x="30" y="16" font-size="58">M</text>
+    </g>
+
+    <!-- lower field: star medallion -->
+    <g transform="translate(250,335)">
+      <circle r="30" fill="#0f1f33" stroke="url(#gold)" stroke-width="3"/>
+      <circle r="24" fill="url(#starGlow)"/>
+      <path d="M0 -19 L5.6 -6.6 L19 -5.9 L8.6 3.1 L12 16.3 L0 8.9 L-12 16.3 L-8.6 3.1 L-19 -5.9 L-5.6 -6.6 Z"
+            fill="url(#gold)" stroke="#5c3a0a" stroke-width="0.8"/>
+      <path d="M-30 0 A30 30 0 0 1 -22 -20" fill="none" stroke="url(#goldSoft)" stroke-width="2" opacity="0.55"/>
+      <path d="M30 0 A30 30 0 0 0 22 -20" fill="none" stroke="url(#goldSoft)" stroke-width="2" opacity="0.55"/>
+    </g>
+  </g>
+
+  <!-- bottom banner -->
+  <g transform="translate(250,432)">
+    <path d="M-108 0 L108 0 L92 22 L-92 22 Z" fill="url(#emerald)" stroke="url(#gold)" stroke-width="1.5"/>
+    <text x="0" y="16" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700"
+          font-size="13" letter-spacing="2" fill="#f4e4b8">GOLD MANAGER</text>
+  </g>
+</svg>

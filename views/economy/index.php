@@ -1,0 +1,213 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var yii\web\View $this */
+/** @var app\models\Team $team */
+/** @var int $playerWages */
+/** @var int $staffWages */
+/** @var float $weeklyStadiumIncome */
+/** @var float $weeklySponsorIncome */
+/** @var int $weeklyAmenityIncome */
+/** @var int $stadiumMaintenance */
+/** @var int $infrastructureMaintenance */
+/** @var int $seasonDays */
+/** @var int $actualIncome */
+/** @var int $actualExpenses */
+
+use yii\helpers\Html;
+
+$this->title = Yii::t('app', 'Financial Balance');
+$this->params['breadcrumbs'][] = $this->title;
+
+// SIP-0157: Contract::salary/Staff::salary are per-season figures (1 season ==
+// seasonDays() real days). Weekly projection = daily rate * 7.
+$weeklyWageBill = ($playerWages + $staffWages) / $seasonDays * 7;
+// SIP-0172: weekly maintenance (stadium + infrastructures) is part of fixed expenses.
+$totalExpenses = $weeklyWageBill + $stadiumMaintenance + $infrastructureMaintenance;
+$totalIncome = $weeklyStadiumIncome + $weeklySponsorIncome + ($weeklyTvRights ?? 0) + ($weeklyAmenityIncome ?? 0);
+$netBalance = $totalIncome - $totalExpenses;
+$cashBalance = (int) $team->budget;
+$academyBudget = (int) $team->academy_budget;
+$debtWarning = $cashBalance < 0;
+$actualNet = $actualIncome - $actualExpenses;
+?>
+
+<div class="economy-index">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h1 class="mb-0"><?= Html::encode($this->title) ?></h1>
+            <p class="text-muted-gm"><?= Yii::t('app', 'Cash flow analysis and weekly projections. Cash balance, academy budget and weekly flow are separate.') ?></p>
+        </div>
+        <div class="text-end text-gold">
+            <small class="d-block text-muted-gm"><?= Yii::t('app', 'Cash balance') ?></small>
+            <span class="h2 fw-bold <?= $cashBalance < 0 ? 'text-danger' : '' ?>">€<?= number_format($cashBalance, 0, ',', '.') ?></span>
+            <div class="text-muted-gm small mt-1">
+                <?= Yii::t('app', 'Academy budget') ?>:
+                <span class="text-white">€<?= number_format($academyBudget, 0, ',', '.') ?></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="gm-card h-100">
+                        <div class="text-muted-gm small mb-1"><?= Yii::t('app', 'Cash balance') ?></div>
+                        <div class="h3 mb-0 <?= $cashBalance < 0 ? 'text-danger' : 'text-success' ?>">€<?= number_format($cashBalance, 0, ',', '.') ?></div>
+                        <div class="text-muted-gm small mt-2"><?= Yii::t('app', 'Real club cash. Separate from weekly cash flow.') ?></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="gm-card h-100">
+                        <div class="text-muted-gm small mb-1"><?= Yii::t('app', 'Weekly cash flow') ?></div>
+                        <div class="h3 mb-0 <?= $netBalance >= 0 ? 'text-success' : 'text-danger' ?>">
+                            <?= $netBalance >= 0 ? '+' : '' ?>€<?= number_format($netBalance, 0, ',', '.') ?>
+                        </div>
+                        <div class="text-muted-gm small mt-2"><?= Yii::t('app', 'Estimated income minus weekly expenses.') ?></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="gm-card h-100">
+                        <div class="text-muted-gm small mb-1"><?= Yii::t('app', 'Debt warning') ?></div>
+                        <div class="h3 mb-0 <?= $debtWarning ? 'text-danger' : 'text-success' ?>">
+                            <?= $debtWarning ? Yii::t('app', 'Active') : Yii::t('app', 'Clear') ?>
+                        </div>
+                        <div class="text-muted-gm small mt-2">
+                            <?= $debtWarning
+                                ? Yii::t('app', 'Club cash is below zero. Fix liquidity before spending more.')
+                                : Yii::t('app', 'No debt warning on current cash balance.') ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Card -->
+        <div class="col-12">
+<?php /* SIP-0236: keep the card on the theme surface (no grey gradient override). */ ?>
+            <div class="gm-card">
+                <div class="row text-center align-items-center">
+                    <div class="col-md-4 border-end border-secondary">
+                        <div class="text-muted-gm small mb-1"><?= Yii::t('app', 'WEEKLY PROJECTION') ?></div>
+                        <div class="h3 mb-0 <?= $netBalance >= 0 ? 'text-success' : 'text-danger' ?>">
+                            <?= $netBalance >= 0 ? '+' : '' ?>€<?= number_format($netBalance, 0, ',', '.') ?>
+                        </div>
+                    </div>
+                    <div class="col-md-8 text-md-start ps-md-5">
+                        <p class="text-muted-gm small mb-0">
+                            <?= Yii::t('app', 'Based on current wages and estimated revenues (stadium at 70% and active sponsor), weekly cash flow is') ?> <?= $netBalance >= 0 ? '<span class="text-success fw-bold">' . Yii::t('app', 'Positive') . '</span>' : '<span class="text-danger fw-bold">' . Yii::t('app', 'Negative') . '</span>' ?>.
+                            <?= Yii::t('app', 'Cash balance and academy budget are separate ledgers.') ?>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actual (last 7 days), from the real budget ledger -->
+        <div class="col-12">
+            <div class="gm-card">
+                <div class="row text-center align-items-center">
+                    <div class="col-md-4 border-end border-secondary">
+                        <div class="text-muted-gm small mb-1"><?= Yii::t('app', 'ACTUAL (LAST 7 DAYS)') ?></div>
+                        <div class="h3 mb-0 <?= $actualNet >= 0 ? 'text-success' : 'text-danger' ?>">
+                            <?= $actualNet >= 0 ? '+' : '' ?>€<?= number_format($actualNet, 0, ',', '.') ?>
+                        </div>
+                    </div>
+                    <div class="col-md-8 text-md-start ps-md-5">
+                        <p class="text-muted-gm small mb-1">
+                            <?= Yii::t('app', 'Real ledger movements on the budget wallet over the last 7 days') ?>:
+                            <span class="text-success fw-bold"><?= Yii::t('app', 'Income') ?> €<?= number_format($actualIncome, 0, ',', '.') ?></span>
+                            · <span class="text-danger fw-bold"><?= Yii::t('app', 'Expenses') ?> €<?= number_format($actualExpenses, 0, ',', '.') ?></span>
+                        </p>
+                        <p class="text-muted-gm small mb-0">
+                            <?= Yii::t('app', 'This is the actual cash flow recorded in') ?> <a href="<?= \yii\helpers\Url::to(['/economy/movements']) ?>"><?= Yii::t('app', 'movements') ?></a>,
+                            <?= Yii::t('app', 'compare it with the weekly projection above.') ?>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Income -->
+        <div class="col-md-6">
+            <div class="gm-card h-100">
+                <h3 class="h5 mb-4 text-white"><i class="bi bi-arrow-down-left text-success"></i> <?= Yii::t('app', 'Estimated Revenue (Week)') ?></h3>
+                <ul class="attribute-list">
+                    <li>
+                        <span class="text-muted-gm"><?= Yii::t('app', 'Stadium Revenue (Est.)') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($weeklyStadiumIncome, 0, ',', '.') ?></span>
+                    </li>
+                    <li>
+                        <span class="text-muted-gm"><?= Yii::t('app', 'Official Sponsor') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($weeklySponsorIncome, 0, ',', '.') ?></span>
+                    </li>
+                    <li>
+                        <span class="text-muted-gm">📺 <?= Yii::t('app', 'TV Rights') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($weeklyTvRights ?? 0, 0, ',', '.') ?></span>
+                    </li>
+                    <li>
+                        <span class="text-muted-gm"><?= Yii::t('app', 'Stadium Amenities') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($weeklyAmenityIncome ?? 0, 0, ',', '.') ?></span>
+                    </li>
+                    <li class="border-top border-secondary mt-3 pt-3">
+                        <span class="text-white fw-bold"><?= Yii::t('app', 'Total Revenue') ?></span>
+                        <span class="text-success h5 mb-0">€<?= number_format($totalIncome, 0, ',', '.') ?></span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Expenses -->
+        <div class="col-md-6">
+            <div class="gm-card h-100">
+                <h3 class="h5 mb-4 text-white"><i class="bi bi-arrow-up-right text-danger"></i> <?= Yii::t('app', 'Fixed Expenses (Week)') ?></h3>
+                <ul class="attribute-list">
+                    <li>
+                        <span class="text-muted-gm"><?= Yii::t('app', 'Player Wages') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($playerWages / $seasonDays * 7, 0, ',', '.') ?></span>
+                    </li>
+                    <li>
+                        <span class="text-muted-gm"><?= Yii::t('app', 'Staff Wages') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($staffWages / $seasonDays * 7, 0, ',', '.') ?></span>
+                    </li>
+                    <li>
+                        <span class="text-muted-gm"><?= Yii::t('app', 'Stadium Maintenance') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($stadiumMaintenance, 0, ',', '.') ?></span>
+                    </li>
+                    <li>
+                        <span class="text-muted-gm"><?= Yii::t('app', 'Infrastructure Maintenance') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($infrastructureMaintenance, 0, ',', '.') ?></span>
+                    </li>
+                    <li class="border-top border-secondary mt-3 pt-3">
+                        <span class="text-white fw-bold"><?= Yii::t('app', 'Total Expenses') ?></span>
+                        <span class="text-danger h5 mb-0">€<?= number_format($totalExpenses, 0, ',', '.') ?></span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Health Check -->
+    <div class="gm-card mt-4 border-<?= $netBalance >= 0 ? 'success' : 'warning' ?>">
+        <h4 class="h6 text-<?= $netBalance >= 0 ? 'success' : 'warning' ?> mb-3"><?= Yii::t('app', 'Financial Health Check') ?></h4>
+        <?php
+        // Bug fix 2026-12-10: the red segment used to be a fixed 50% width
+        // whenever there were any expenses, regardless of the ratio, so the
+        // bar looked almost full red even at a ratio of 0.03. A single bar
+        // now scales with the ratio (1.0 == healthy == half-full) and its
+        // color reflects whether the club is above or below that threshold.
+        $healthRatio = $totalExpenses > 0 ? $totalIncome / $totalExpenses : 0;
+        $healthBarWidth = min(100, $healthRatio * 50);
+        $healthBarColor = $healthRatio >= 1.0 ? 'bg-success' : 'bg-danger';
+        ?>
+        <div class="progress bg-dark mb-3" style="height: 10px;">
+            <div class="progress-bar <?= $healthBarColor ?>" style="width: <?= $healthBarWidth ?>%"></div>
+        </div>
+        <p class="small text-muted-gm mb-0">
+            <?= Yii::t('app', 'The ratio of income to expenses is') ?> <?= round($healthRatio, 2) ?>.
+            <?= Yii::t('app', 'A value above 1.0 indicates a financially sustainable club.') ?>
+        </p>
+    </div>
+</div>

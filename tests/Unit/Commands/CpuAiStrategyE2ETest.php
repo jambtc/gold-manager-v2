@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace app\tests\Unit\Commands;
+
+use app\commands\EconomyController;
+use app\components\CpuAiClientInterface;
+use app\models\CpuAiDecision;
+use Yii;
+
+/**
+ * SIP-0225 Phase 1: end-to-end smoke of the CPU AI strategy flow with an injected fake client
+ * (no real LLM HTTP): context -> client -> parser -> persisted cpu_ai_decision row. Also the
+ * disabled-manager path must skip, not fail.
+ */
+final class CpuAiStrategyE2ETest extends \Codeception\Test\Unit
+{
+    private const TEAM_ID = 99901;
+
+    protected function _before(): void
+    {
+        $this->cleanup();
+        $now = time();
+        Yii::$app->db->createCommand()->insert('{{%team}}', [
+            'id' => self::TEAM_ID, 'user_id' => null, 'is_cpu' => 1, 'name' => '_cpu_ai_e2e',
+            'budget' => 1000000, 'created_at' => $now, 'updated_at' => $now,
+        ])->execute();
+    }
+
+    protected function _after(): void
+    {
+        putenv('GM_AI_MANAGER_ENABLED');
+        $this->cleanup();
+    }
+
+    private function cleanup(): void
+    {
+        $db = Yii::$app->db;
+        $db->createCommand()->delete('{{%cpu_ai_decision}}', ['team_id' => self::TEAM_ID])->execute();
+        $db->createCommand()->delete('{{%training_skill}}', ['team_id' => self::TEAM_ID])->execute();
+        $db->createCommand()->delete('{{%team}}', ['id' => self::TEAM_ID])->execute();
+    }
+
+    private function fakeClient(): CpuAiClientInterface
+    {
+        return new class implements CpuAiClientInterface {
+            public function chat(array $context): string
+            {
+                return json_encode([
+                    'summary'   => 'test plan',
+                    'decisions' => [
+                        ['type' => 'training', 'payload' => ['alloc_po' => 25], 'rationale' => 'goalkeeper focus'],
+                    ],
+                ]);
+            }
+        };
+    }
+
+    public function testInjectedClientPersistsAndAppliesDecision(): void
+    {
+        putenv('GM_AI_MANAGER_ENABLED=1');
+        $controller = new EconomyController('economy', Yii::$app);
+        $controller->cpuAiClient = $this->fakeClient();
+
+        $res = $controller->actionCpuAiStrategy(self::TEAM_ID);
+
+        verify($res['ok'])->true();
+        verify((int) ($res['inserted'] ?? 0))->equals(1);
+
+        $row = CpuAiDecision::find()->where(['team_id' => self::TEAM_ID])->one();
+        verify($row)->notNull();
+        verify($row->decision_type)->equals('training');
+        verify($row->executed_at)->null();
+        verify($row->apply_status)->equals(CpuAiDecision::STATUS_PENDING);
+
+        $stats = $controller->applyPendingCpuAiDecisions(time());
+        verify($stats['applied'])->equals(1);
+
+        $row->refresh();
+        verify($row->apply_status)->equals(CpuAiDecision::STATUS_APPLIED);
+        verify($row->executed_at)->notNull();
+        verify((int) Yii::$app->db->createCommand(
+            'SELECT alloc_po FROM {{%training_skill}} WHERE team_id=:t',
+            [':t' => self::TEAM_ID]
+        )->queryScalar())->equals(25);
+    }
+
+    public function testDisabledManagerSkipsWithoutInsertingOrFailing(): void
+    {
+        putenv('GM_AI_MANAGER_ENABLED=0');
+        $controller = new EconomyController('economy', Yii::$app);
+        $controller->cpuAiClient = $this->fakeClient();
+
+        $res = $controller->actionCpuAiStrategy(self::TEAM_ID);
+
+        verify($res['ok'])->true();
+        verify($res['skipped'] ?? false)->true();
+        verify((int) CpuAiDecision::find()->where(['team_id' => self::TEAM_ID])->count())->equals(0);
+    }
+}

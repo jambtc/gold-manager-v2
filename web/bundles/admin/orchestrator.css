@@ -1,0 +1,130 @@
+.orch-health-band {
+    border: 1px solid var(--border);
+    border-left: 4px solid #22c55e;
+    background: var(--card-bg);
+    padding: 1rem 1.1rem;
+    margin-bottom: 1rem;
+}
+
+.orch-health-band.is-warning {
+    border-left-color: #f59e0b;
+}
+
+.orch-health-band.is-critical {
+    border-left-color: #ef4444;
+}
+
+.orch-health-title {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    color: #fff;
+    font-weight: 800;
+}
+
+.orch-health-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .65rem;
+    margin-top: .85rem;
+}
+
+.orch-health-metric {
+    border-left: 1px solid var(--border);
+    padding-left: .7rem;
+    min-width: 0;
+}
+
+.orch-health-metric:first-child {
+    border-left: 0;
+    padding-left: 0;
+}
+
+.orch-health-metric strong {
+    display: block;
+    color: #fff;
+    font-size: 1.05rem;
+}
+
+.orch-health-metric span {
+    display: block;
+    color: var(--text-secondary);
+    font-size: .68rem;
+}
+
+.orch-alert-list {
+    border: 1px solid rgba(239, 68, 68, .25);
+    margin-bottom: 1rem;
+}
+
+.orch-alert-row {
+    display: grid;
+    grid-template-columns: 1.3rem minmax(10rem, .65fr) minmax(15rem, 1.35fr) auto;
+    gap: .65rem;
+    align-items: center;
+    padding: .65rem .8rem;
+    border-bottom: 1px solid var(--border);
+    font-size: .76rem;
+}
+
+.orch-alert-row:last-child {
+    border-bottom: 0;
+}
+
+.orch-alert-row.is-warning i {
+    color: #f59e0b;
+}
+
+.orch-alert-row.is-critical i {
+    color: #ef4444;
+}
+
+.orch-health-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .28rem;
+    padding: .18rem .42rem;
+    border-radius: .3rem;
+    font-size: .66rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.orch-health-badge.is-ok {
+    color: #22c55e;
+    background: rgba(34, 197, 94, .13);
+}
+
+.orch-health-badge.is-warning {
+    color: #f59e0b;
+    background: rgba(245, 158, 11, .13);
+}
+
+.orch-health-badge.is-critical {
+    color: #f87171;
+    background: rgba(239, 68, 68, .13);
+}
+
+.orch-health-badge.is-disabled {
+    color: var(--text-secondary);
+    background: rgba(148, 163, 184, .1);
+}
+
+@media (max-width: 767px) {
+    .orch-health-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .orch-health-metric:nth-child(3) {
+        border-left: 0;
+        padding-left: 0;
+    }
+
+    .orch-alert-row {
+        grid-template-columns: 1.3rem 1fr auto;
+    }
+
+    .orch-alert-detail {
+        grid-column: 2 / -1;
+    }
+}
