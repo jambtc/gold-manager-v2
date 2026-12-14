@@ -200,6 +200,15 @@ $projection = $metrics['projection'] ?? [];
                 <div class="modal-body pt-3">
                     <div class="row g-3">
 
+                        <!-- Enabled -->
+                        <div class="col-12">
+                            <input type="hidden" name="enabled" value="0">
+                            <div class="form-check form-switch">
+                                <input type="checkbox" name="enabled" value="1" id="orch_enabled" class="form-check-input" role="switch">
+                                <label for="orch_enabled" class="form-check-label text-white"><?= Yii::t('app', 'Active') ?></label>
+                            </div>
+                        </div>
+
                         <!-- Schedule type -->
                         <div class="col-12">
                             <label class="text-muted-gm small mb-1"><?= Yii::t('app', 'Schedule type') ?></label>
