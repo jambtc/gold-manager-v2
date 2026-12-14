@@ -89,13 +89,24 @@ class AccountRetentionService
                 continue;
             }
 
+            // SIP-0299 (option A): without an email the notice cannot be sent,
+            // so no deletion is scheduled until the manager adds one.
+            if (trim((string) $user->email) === '') {
+                $skipped++;
+                continue;
+            }
+
             $effective = self::effectiveLastSeenAt($user);
             if ($effective >= $noticeThreshold) {
                 // Recent activity (SIP-0161): not actually inactive.
                 continue;
             }
 
-            $deletionAt = $effective + self::retentionDays() * 86400;
+            // SIP-0299: long-inactive accounts still get the full notice period.
+            $deletionAt = max(
+                $effective + self::retentionDays() * 86400,
+                time() + self::noticeDays() * 86400
+            );
 
             if (!$dryRun) {
                 $user->deletion_notice_sent_at = time();

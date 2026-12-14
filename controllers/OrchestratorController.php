@@ -55,6 +55,9 @@ class OrchestratorController extends Controller
             'apply-cpu-ai-decisions',
             'cpu-economy-tick',
             'apply-match-rewards',
+            'retention-scan',
+            'retention-delete',
+            'prune-access-logs',
         ];
 
         return [
@@ -318,6 +321,23 @@ class OrchestratorController extends Controller
         }
     }
 
+    // ── Account retention (SIP-0299) ──────────────────────────────────────────
+
+    public function actionRetentionScan(): Response
+    {
+        return $this->job(fn() => OrchestratorTaskBridge::retentionScan());
+    }
+
+    public function actionRetentionDelete(): Response
+    {
+        return $this->job(fn() => OrchestratorTaskBridge::retentionDelete());
+    }
+
+    public function actionPruneAccessLogs(): Response
+    {
+        return $this->job(fn() => OrchestratorTaskBridge::pruneAccessLogs());
+    }
+
     private function job(\Closure $fn): Response
     {
         if (!$this->isAuthorized()) {
@@ -327,7 +347,7 @@ class OrchestratorController extends Controller
             $result = $fn();
             return $this->asJson(['ok' => true, 'result' => $result]);
         } catch (\Throwable $e) {
-            $action = Yii::$app->requestedAction?->id ?? 'unknown';
+            $action = Yii::$app->requestedAction->id ?? 'unknown';
             Yii::warning("orchestrator {$action} failed: " . $e->getMessage(), 'orchestrator');
             return $this->asJson(['ok' => false, 'error' => $e->getMessage()])->setStatusCode(500);
         }

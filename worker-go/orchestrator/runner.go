@@ -342,6 +342,10 @@ var jobEndpoint = map[string]string{
 	"scouting.recommend":       "/orchestrator/scouting-recommend",
 	// academy
 	"economy.academy_develop": "/orchestrator/academy-develop",
+	// account retention (SIP-0299)
+	"account.retention_scan":    "/orchestrator/retention-scan",
+	"account.retention_delete":  "/orchestrator/retention-delete",
+	"account.prune_access_logs": "/orchestrator/prune-access-logs",
 }
 
 func (r *Runner) execScheduleJob(row scheduleRow) (map[string]any, error) {
