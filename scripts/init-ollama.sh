@@ -12,7 +12,7 @@ MODELFILE_DIR="$(cd "$(dirname "$0")/../.docker/ollama" && pwd)"
 # Modelli da scaricare dal registry Ollama
 PULL_MODELS=(
   "qwen2:1.5b"
-  "gemma4:latest"
+  "gemma4:e2b-it-qat"
 )
 
 # Modelli custom da creare con Modelfile locale

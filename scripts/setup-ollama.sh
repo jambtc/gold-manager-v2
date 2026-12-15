@@ -54,7 +54,7 @@ echo "3) Selecting analysis model for available RAM..."
 # Model RAM requirements (approximate):
 #   gemma4       ~9.8 GB  (best quality)
 #   gemma3:12b   ~7.5 GB
-#   gemma3:4b    ~2.9 GB  (good balance)
+#   gemma4:e2b-it-qat ~4 GB (good balance)
 #   qwen2:7b     ~4.7 GB
 #   qwen2:1.5b   ~0.9 GB  (fallback)
 
@@ -64,9 +64,9 @@ if [ "$AVAIL_RAM_MB" -ge 12000 ]; then
 elif [ "$AVAIL_RAM_MB" -ge 8000 ]; then
     ANALYSIS_MODEL="gemma3:12b"
     info "RAM >= 8 GB → using gemma3:12b"
-elif [ "$AVAIL_RAM_MB" -ge 4000 ]; then
-    ANALYSIS_MODEL="gemma3:4b"
-    info "RAM >= 4 GB → using gemma3:4b (recommended)"
+elif [ "$AVAIL_RAM_MB" -ge 6000 ]; then
+    ANALYSIS_MODEL="gemma4:e2b-it-qat"
+    info "RAM >= 6 GB → using gemma4:e2b-it-qat (recommended)"
 elif [ "$AVAIL_RAM_MB" -ge 2000 ]; then
     ANALYSIS_MODEL="qwen2:1.5b"
     info "RAM >= 2 GB → using qwen2:1.5b (lightweight)"
@@ -93,8 +93,7 @@ fi
 
 for model in "${MODELS_TO_PULL[@]}"; do
     INSTALLED=$(docker exec "$CONTAINER" ollama list 2>/dev/null || echo "")
-    base="${model%%:*}"
-    if echo "$INSTALLED" | grep -qi "^${base}"; then
+    if echo "$INSTALLED" | grep -qi "^${model}"; then
         ok "${model} — already installed"
     else
         info "${model} — pulling..."

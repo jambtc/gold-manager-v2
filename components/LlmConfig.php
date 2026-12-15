@@ -44,10 +44,39 @@ final class LlmConfig
     }
 
     /**
-     * Timeout in ms for analysis calls — gemma4 needs far more time than the commentary model.
+     * Endpoint for analysis calls. A report keeps the CPU busy for minutes, so it can be served
+     * by a separate low-priority Ollama; by default it shares the commentary endpoint.
+     */
+    public static function analysisEndpoint(): string
+    {
+        return self::envString('GM_LLM_ANALYSIS_ENDPOINT', self::endpoint());
+    }
+
+    /**
+     * Request body shared by the analysis calls (JSON answer, no streaming).
      *
-     * On CPU it reads a ~2900-token prompt at ~17 tok/s and writes at ~4.4 tok/s, so a full
-     * opponent report needs minutes, not seconds. The old 600s ceiling silently capped what
+     * `think` is off because a reasoning model spends the `num_predict` budget on its hidden
+     * reasoning and returns a truncated, unparsable report. Other models ignore the flag.
+     *
+     * @param array<string, int|float> $options
+     * @return array<string, mixed>
+     */
+    public static function analysisRequest(string $prompt, array $options): array
+    {
+        return [
+            'model' => self::analysisModel(),
+            'prompt' => $prompt,
+            'stream' => false,
+            'format' => 'json',
+            'think' => false,
+            'options' => $options,
+        ];
+    }
+
+    /**
+     * Timeout in ms for analysis calls — they need far more time than the commentary model.
+     *
+     * On CPU a full opponent report needs minutes, not seconds. The old 600s ceiling silently capped what
      * `.env` could ask for; the ceiling is now 4h, which is a limit against a HUNG Ollama
      * rather than a slow one. Whatever is set here, `OpponentAnalysisJob::getTtr()` keeps the
      * queue reservation longer, or a second worker would start the same job over.

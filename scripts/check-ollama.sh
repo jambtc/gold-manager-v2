@@ -8,9 +8,11 @@ set -euo pipefail
 CONTAINER="gold-manager-v2-ollama"
 PHP_CONTAINER="gold-manager-v2-php"
 
+ANALYSIS_MODEL="gemma4:e2b-it-qat"
+
 # Models required by Gold Manager
 REQUIRED_MODELS=(
-    "gemma4"            # OpponentAnalysisService (tactical analysis)
+    "$ANALYSIS_MODEL"   # OpponentAnalysisService (tactical analysis)
     "telecronista"      # CommentaryTemplateService (match commentary IT)
     "qwen2:1.5b"        # ScoutingAiService + name generation
 )
@@ -54,9 +56,8 @@ echo ""
 echo "3) Required models check"
 MISSING=0
 for model in "${REQUIRED_MODELS[@]}"; do
-    # Check if model name appears in the list (handle :latest suffix)
-    base="${model%%:*}"
-    if echo "$INSTALLED" | grep -qi "^${base}"; then
+    # Prefix match: an untagged name also matches its :latest entry
+    if echo "$INSTALLED" | grep -qi "^${model}"; then
         ok "${model} — installed"
     else
         warn "${model} — MISSING, pulling..."
@@ -76,20 +77,20 @@ else
     echo "   Response: ${RESPONSE:0:200}"
 fi
 
-# 5. Quick model test (gemma4)
+# 5. Quick model test
 echo ""
-echo "5) Model response test (gemma4)"
+echo "5) Model response test (${ANALYSIS_MODEL})"
 TEST_RESPONSE=$(docker exec "$PHP_CONTAINER" curl -s --max-time 60 \
     http://ollama:11434/api/generate \
-    -d '{"model":"gemma4","prompt":"Say OK","stream":false,"options":{"num_predict":5}}' 2>&1 || echo "TIMEOUT")
+    -d "{\"model\":\"${ANALYSIS_MODEL}\",\"prompt\":\"Say OK\",\"stream\":false,\"think\":false,\"options\":{\"num_predict\":5}}" 2>&1 || echo "TIMEOUT")
 if echo "$TEST_RESPONSE" | grep -q '"done":true'; then
     RESP_TEXT=$(echo "$TEST_RESPONSE" | grep -o '"response":"[^"]*"' | head -1)
-    ok "gemma4 responds: ${RESP_TEXT}"
+    ok "${ANALYSIS_MODEL} responds: ${RESP_TEXT}"
 else
-    fail "gemma4 did not respond in time"
+    fail "${ANALYSIS_MODEL} did not respond in time"
     echo "   Response: ${TEST_RESPONSE:0:200}"
     echo ""
-    echo "   This may be a cold-start issue. First call loads the model into RAM (~10GB)."
+    echo "   This may be a cold-start issue. First call loads the model into RAM."
     echo "   Try running this script again — second call should be faster."
 fi
 

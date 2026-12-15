@@ -81,7 +81,7 @@ jobs:
           fi
 
           echo "Starting persistent data services"
-          docker compose up -d mariadb redis ollama
+          docker compose up -d mariadb redis
 
           echo "Building application images with fresh base images"
           # --pull re-downloads base images (php:8.3-fpm, Go) so security patches ship with every deploy;
@@ -89,7 +89,7 @@ jobs:
           docker compose build --pull php worker-queue worker-queue-2 worker-go
 
           echo "Building and force-recreating application containers"
-          # Keep database/cache/model containers and their volumes untouched.
+          # Keep database/cache containers and their volumes untouched.
           # Go binaries are copied into their image, so an explicit recreate
           # guarantees that the running process uses the image built by this deploy.
           docker compose up -d --build --force-recreate --no-deps --remove-orphans \
@@ -105,9 +105,6 @@ jobs:
             echo "Installing PHP dependencies inside php container"
             docker compose exec -T php composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader < /dev/null
           fi
-
-          echo "Initialising Ollama models (skips models already present)"
-          bash "${APP_ROOT}/scripts/init-ollama.sh" gold-manager-v2-ollama
 
           echo "Running database migrations"
           docker compose exec -T php ./yii migrate --interactive=0 < /dev/null

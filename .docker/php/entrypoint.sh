@@ -55,10 +55,12 @@ enrich_names_async() {
   if [ "${GM_DISABLE_NAME_ENRICHMENT:-0}" = "1" ]; then
     return
   fi
-  local ollama_host="${GM_OLLAMA_HOST:-ollama}"
-  local ollama_port="${GM_OLLAMA_PORT:-11434}"
-  # Check Ollama reachable
-  if ! php -r "exit(@fsockopen('${ollama_host}', ${ollama_port}) ? 0 : 1);" >/dev/null 2>&1; then
+  # Check the configured Ollama is reachable; the short timeout keeps a remote outage from delaying startup.
+  if ! php -r '
+    $url = parse_url(getenv("GM_LLM_ENDPOINT") ?: "http://ollama:11434");
+    $port = $url["port"] ?? ((($url["scheme"] ?? "") === "https") ? 443 : 80);
+    exit(@fsockopen($url["host"] ?? "", $port, $code, $message, 5) ? 0 : 1);
+  ' >/dev/null 2>&1; then
     echo "[entrypoint] Ollama not reachable — skipping name enrichment."
     return
   fi
