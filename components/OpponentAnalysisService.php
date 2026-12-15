@@ -859,6 +859,10 @@ final class OpponentAnalysisService
      */
     private static function buildPrompt(array $payload): string
     {
+        // Per-player scores are keyed by a bare id that the model cannot match to the lineup
+        // names. They are about a quarter of the prompt and push it towards the context limit.
+        unset($payload['strength']['players']);
+
         $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $tier = (int) ($payload['detail_tier'] ?? 0);
         $lang = self::normalizeLanguage((string) ($payload['language'] ?? (Yii::$app->language ?? 'it-IT')));
@@ -957,21 +961,15 @@ PROMPT;
 
     private static function callModel(string $prompt): string
     {
-        $payload = json_encode([
-            'model' => LlmConfig::analysisModel(),
-            'prompt' => $prompt,
-            'stream' => false,
-            'format' => 'json',
-            'options' => [
-                'temperature' => 0.2,
-                'top_p' => 0.8,
-                // Richer report + one rationale per suggested formation (SIP-0216):
-                // 400 truncated the JSON, and a truncated object parses as a failure.
-                'num_predict' => 800,
-            ],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $payload = json_encode(LlmConfig::analysisRequest($prompt, [
+            'temperature' => 0.2,
+            'top_p' => 0.8,
+            // Richer report + one rationale per suggested formation (SIP-0216):
+            // 400 truncated the JSON, and a truncated object parses as a failure.
+            'num_predict' => 800,
+        ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-        $handle = curl_init(LlmConfig::endpoint());
+        $handle = curl_init(LlmConfig::analysisEndpoint());
         curl_setopt_array($handle, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $payload,

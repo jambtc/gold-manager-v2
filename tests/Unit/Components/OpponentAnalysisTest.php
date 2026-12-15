@@ -136,6 +136,22 @@ final class OpponentAnalysisTest extends \Codeception\Test\Unit
         $this->assertStringContainsString('never claim it proves what they will use next', $prompt);
     }
 
+    public function testPromptLeavesOutPlayerScoresKeyedById(): void
+    {
+        $prompt = $this->invoke('buildPrompt', [[
+            'detail_tier' => 3,
+            'language' => 'en-US',
+            'suggested_lineups' => [],
+            'strength' => [
+                'dept' => ['DF' => 61],
+                'players' => [721 => ['score' => 62, 'staff_multiplier' => 1.0192]],
+            ],
+        ]]);
+
+        $this->assertStringContainsString('"dept":{"DF":61}', $prompt);
+        $this->assertStringNotContainsString('staff_multiplier', $prompt);
+    }
+
     public function testNonArrayPayloadIsTolerated(): void
     {
         $this->assertSame([], $this->invoke('sanitizeLineupRationale', [null, $this->suggested()]));

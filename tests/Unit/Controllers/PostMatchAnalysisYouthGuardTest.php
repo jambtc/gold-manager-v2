@@ -47,7 +47,7 @@ final class PostMatchAnalysisYouthGuardTest extends \Codeception\Test\Unit
         $db->createCommand()->insert('{{%fixture}}', [
             'id' => self::YOUTH_FIXTURE_ID, 'competition_id' => self::YOUTH_COMP_ID,
             'home_team_id' => self::TEAM_ID, 'away_team_id' => self::AWAY_TEAM_ID,
-            'match_date' => $now, 'status' => Fixture::STATUS_FINISHED,
+            'season' => 1, 'match_date' => $now, 'status' => Fixture::STATUS_FINISHED,
             'home_score' => 1, 'away_score' => 0,
             'created_at' => $now, 'updated_at' => $now,
         ])->execute();

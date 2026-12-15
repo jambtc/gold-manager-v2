@@ -32,7 +32,8 @@ final class ScoutingMarketReworkTest extends \Codeception\Test\Unit
             'created_at' => $now,
             'updated_at' => $now,
         ])->execute();
-        $db->createCommand()->batchInsert('{{%team}}',
+        $db->createCommand()->batchInsert(
+            '{{%team}}',
             ['id', 'user_id', 'is_cpu', 'name', 'created_at', 'updated_at'],
             [
                 [self::OWN_TEAM_ID, self::USER_ID, 0, '_scouting_own_', $now, $now],
@@ -117,6 +118,7 @@ final class ScoutingMarketReworkTest extends \Codeception\Test\Unit
             'id' => $id,
             'team_id' => $teamId,
             'name' => $name,
+            'number' => null,
             'position' => $position,
             'foot' => 'LR',
             'age' => 24,

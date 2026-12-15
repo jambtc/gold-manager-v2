@@ -68,7 +68,7 @@ final class MatchRewardServiceTest extends \Codeception\Test\Unit
         $db->createCommand()->insert('{{%fixture}}', [
             'id' => self::FIXTURE_ID, 'competition_id' => self::LEAGUE_COMP_ID,
             'home_team_id' => self::HUMAN_TEAM_ID, 'away_team_id' => self::CPU_TEAM_ID,
-            'match_date' => $now, 'status' => Fixture::STATUS_FINISHED,
+            'season' => 1, 'match_date' => $now, 'status' => Fixture::STATUS_FINISHED,
             'home_score' => 2, 'away_score' => 0, 'rewards_applied' => 0,
             'created_at' => $now, 'updated_at' => $now,
         ])->execute();
@@ -77,6 +77,7 @@ final class MatchRewardServiceTest extends \Codeception\Test\Unit
             'id' => self::YOUNG_PLAYER_ID,
             'team_id' => self::HUMAN_TEAM_ID,
             'name' => '_test_young_player_',
+            'number' => null,
             'position' => 'MF',
             'is_youth' => 0,
             'age' => 20,
@@ -87,7 +88,7 @@ final class MatchRewardServiceTest extends \Codeception\Test\Unit
         $db->createCommand()->insert('{{%fixture}}', [
             'id' => self::FRIENDLY_FIXTURE_ID, 'competition_id' => self::FRIENDLY_COMP_ID,
             'home_team_id' => self::HUMAN_TEAM_ID, 'away_team_id' => self::CPU_TEAM_ID,
-            'match_date' => $now, 'status' => Fixture::STATUS_FINISHED,
+            'season' => 1, 'match_date' => $now, 'status' => Fixture::STATUS_FINISHED,
             'home_score' => 3, 'away_score' => 0, 'rewards_applied' => 0,
             'created_at' => $now, 'updated_at' => $now,
         ])->execute();
@@ -101,7 +102,7 @@ final class MatchRewardServiceTest extends \Codeception\Test\Unit
         $db->createCommand()->insert('{{%fixture}}', [
             'id' => self::CPU_ONLY_FIXTURE_ID, 'competition_id' => self::LEAGUE_COMP_ID,
             'home_team_id' => self::CPU_TEAM_ID, 'away_team_id' => self::CPU_TEAM_2_ID,
-            'match_date' => $now, 'status' => Fixture::STATUS_FINISHED,
+            'season' => 1, 'match_date' => $now, 'status' => Fixture::STATUS_FINISHED,
             'home_score' => 1, 'away_score' => 0, 'rewards_applied' => 0,
             'created_at' => $now, 'updated_at' => $now,
         ])->execute();
@@ -228,6 +229,7 @@ final class MatchRewardServiceTest extends \Codeception\Test\Unit
             'competition_id' => self::LEAGUE_COMP_ID,
             'home_team_id' => self::CPU_TEAM_ID,
             'away_team_id' => self::HUMAN_TEAM_ID,
+            'season' => 1,
             'match_date' => $now,
             'status' => Fixture::STATUS_FINISHED,
             'home_score' => 1,

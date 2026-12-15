@@ -71,9 +71,11 @@ class PostMatchAnalysisService
             if (!$setPiece && in_array($type, ['possession_control', 'midfield_duel', 'attack_attempt', 'goal', 'gk_save', 'near_miss', 'shot_on_goal'], true)) {
                 $missingStats = true;
             }
-            if (in_array($type, ['goal', 'gk_save', 'near_miss', 'shot_on_goal'], true)
+            if (
+                in_array($type, ['goal', 'gk_save', 'near_miss', 'shot_on_goal'], true)
                 || ($type === 'attack_attempt' && (($detail['attack_lane_source'] ?? '') === 'selected'
-                    || $setPiece))) {
+                    || $setPiece))
+            ) {
                 $attacks[$side]++;
             }
         }
@@ -204,7 +206,7 @@ class PostMatchAnalysisService
             'goals_against'  => $goalsAgainst,
             'possession'     => $possession,
             'shots'          => $mineShots['total'],
-            'shots_on_target'=> $mineShots['on_target'],
+            'shots_on_target' => $mineShots['on_target'],
             'near_misses'    => $mineShots['near_misses'],
             'saves_made'     => $oppShots['saved'],
             'saves_conceded' => $mineShots['saved'],
@@ -403,16 +405,14 @@ PROMPT;
 
     private static function callModel(string $prompt): string
     {
-        $payload = json_encode([
-            'model' => LlmConfig::analysisModel(),
-            'prompt' => $prompt,
-            'stream' => false,
-            'format' => 'json',
+        $payload = json_encode(LlmConfig::analysisRequest($prompt, [
+            'temperature' => 0.3,
+            'top_p' => 0.85,
             // 320 was enough for the old 2-3 sentence read, not for a tier-4 debrief.
-            'options' => ['temperature' => 0.3, 'top_p' => 0.85, 'num_predict' => 600],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            'num_predict' => 600,
+        ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-        $handle = curl_init(LlmConfig::endpoint());
+        $handle = curl_init(LlmConfig::analysisEndpoint());
         curl_setopt_array($handle, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $payload,

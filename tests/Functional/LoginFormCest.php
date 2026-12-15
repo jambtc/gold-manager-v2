@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace app\tests\Functional;
 
 use app\tests\Support\FunctionalTester;
+use app\tests\Support\TestUserSeeder;
 
 final class LoginFormCest
 {
     public function _before(FunctionalTester $I)
     {
+        TestUserSeeder::seed();
         $I->amOnRoute('site/login');
     }
 
     public function openLoginPage(FunctionalTester $I)
     {
-        $I->see('Login', 'h1');
+        $I->seeInTitle('Login');
+        $I->see('Login', '#login-form button');
     }
 
     // demonstrates `amLoggedInAs` method
@@ -23,7 +26,7 @@ final class LoginFormCest
     {
         $I->amLoggedInAs(100);
         $I->amOnPage('/');
-        $I->see('Logout (admin)');
+        $I->see('Logout');
     }
 
     // demonstrates `amLoggedInAs` method
@@ -31,7 +34,7 @@ final class LoginFormCest
     {
         $I->amLoggedInAs(\app\models\User::findByUsername('admin'));
         $I->amOnPage('/');
-        $I->see('Logout (admin)');
+        $I->see('Logout');
     }
 
     public function loginWithEmptyCredentials(FunctionalTester $I)
@@ -49,16 +52,16 @@ final class LoginFormCest
             'LoginForm[password]' => 'wrong',
         ]);
         $I->expectTo('see validations errors');
-        $I->see('Incorrect username or password.');
+        $I->see('Incorrect email or password.');
     }
 
     public function loginSuccessfully(FunctionalTester $I)
     {
         $I->submitForm('#login-form', [
             'LoginForm[username]' => 'admin',
-            'LoginForm[password]' => 'admin',
+            'LoginForm[password]' => 'demo',
         ]);
-        $I->see('Logout (admin)');
+        $I->see('Logout');
         $I->dontSeeElement('form#login-form');
     }
 }

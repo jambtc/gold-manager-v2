@@ -50,6 +50,7 @@ final class CpuFormationServiceTest extends Unit
                 'id' => 999560 + $index + 1,
                 'team_id' => self::TEAM_ID,
                 'name' => sprintf('CPU %s %d', $position, $index),
+                'number' => null,
                 'position' => $position,
                 'is_youth' => 0,
                 'general_skill' => $skill,

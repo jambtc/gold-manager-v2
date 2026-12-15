@@ -29,7 +29,7 @@ final class FormationPresetServiceTest extends \Codeception\Test\Unit
                 'is_active' => $id === self::ID ? 1 : 0, 'is_snapshot' => $id === self::ID ? 0 : 1])->execute();
         }
         $db->createCommand()->insert('player', $time + ['id' => self::ID * 10 + 12, 'team_id' => self::ID,
-            'name' => 'Bench', 'position' => 'MF', 'is_youth' => 0])->execute();
+            'name' => 'Bench', 'number' => null, 'position' => 'MF', 'is_youth' => 0])->execute();
         foreach (FormationAutoHelper::moduleLayout('4-4-2') as $index => $entry) {
             $id = self::ID * 10 + $index + 1;
             $db->createCommand()->insert('player', $time + ['id' => $id, 'team_id' => self::ID, 'name' => 'Player ' . $index,
@@ -170,7 +170,7 @@ final class FormationPresetServiceTest extends \Codeception\Test\Unit
         $db->createCommand()->insert('competition', $time + ['id' => self::ID, 'name' => 'Preset test', 'season' => 1, 'type' => 'friendly'])->execute();
         foreach ([0, 1] as $status) {
             $db->createCommand()->insert('fixture', $time + ['id' => self::ID + $status, 'competition_id' => self::ID,
-                'home_team_id' => self::ID, 'away_team_id' => self::ID, 'match_date' => time() + 3600, 'status' => $status])->execute();
+                'home_team_id' => self::ID, 'away_team_id' => self::ID, 'season' => 1, 'match_date' => time() + 3600, 'status' => $status])->execute();
             $db->createCommand()->insert('man_marking', ['fixture_id' => self::ID + $status, 'team_id' => self::ID,
                 'marker_id' => self::ID * 10 + 1, 'marked_id' => self::ID * 10 + 2, 'created_at' => time()])->execute();
         }

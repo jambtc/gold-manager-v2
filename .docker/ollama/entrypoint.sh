@@ -30,7 +30,7 @@ if [ "$AVAIL_MB" -ge 16000 ]; then
 elif [ "$AVAIL_MB" -ge 12000 ]; then
     ANALYSIS_MODEL="gemma3:12b"
 elif [ "$AVAIL_MB" -ge 10000 ]; then
-    ANALYSIS_MODEL="gemma3:4b"
+    ANALYSIS_MODEL="gemma4:e2b-it-qat"
 else
     ANALYSIS_MODEL="qwen2:1.5b"
 fi
@@ -38,8 +38,7 @@ echo "[ollama-init] Analysis model: ${ANALYSIS_MODEL}"
 
 # Pull base models
 for model in "qwen2:1.5b" "$ANALYSIS_MODEL"; do
-    base="${model%%:*}"
-    if ollama list 2>/dev/null | grep -qi "^${base}"; then
+    if ollama list 2>/dev/null | grep -qi "^${model}"; then
         echo "[ollama-init] ${model} already installed"
     else
         echo "[ollama-init] Pulling ${model}..."

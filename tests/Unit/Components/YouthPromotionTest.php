@@ -33,7 +33,7 @@ final class YouthPromotionTest extends \Codeception\Test\Unit
         $mk = function (int $id, int $age, int $ovr) use ($db, $now) {
             $db->createCommand()->insert('{{%player}}', [
                 'id' => $id, 'team_id' => self::TEAM_ID, 'name' => "Youth $id",
-                'position' => 'MF', 'is_youth' => 1, 'age' => $age, 'general_skill' => $ovr,
+                'number' => null, 'position' => 'MF', 'is_youth' => 1, 'age' => $age, 'general_skill' => $ovr,
                 'skill_tr' => $ovr, 'skill_tc' => $ovr, 'skill_cr' => $ovr, 'skill_pa' => $ovr,
                 'skill_rg' => $ovr, 'skill_cn' => $ovr, 'skill_df' => $ovr, 'skill_po' => $ovr,
                 'created_at' => $now, 'updated_at' => $now,

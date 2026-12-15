@@ -27,7 +27,7 @@ final class YouthGrowthTest extends \Codeception\Test\Unit
         ])->execute();
         $db->createCommand()->insert('{{%player}}', [
             'id' => self::PLAYER_ID, 'team_id' => self::TEAM_ID, 'name' => 'Prospect',
-            'position' => 'MF', 'is_youth' => 1, 'age' => 15, 'general_skill' => 40, 'potential' => 90,
+            'number' => null, 'position' => 'MF', 'is_youth' => 1, 'age' => 15, 'general_skill' => 40, 'potential' => 90,
             'growth_rate' => 1.2,
             'skill_tr' => 40, 'skill_tc' => 40, 'skill_cr' => 40, 'skill_pa' => 40,
             'skill_rg' => 40, 'skill_cn' => 40, 'skill_df' => 40, 'skill_po' => 40,

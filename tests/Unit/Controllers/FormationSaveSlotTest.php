@@ -94,6 +94,7 @@ final class FormationSaveSlotTest extends \Codeception\Test\Unit
             'competition_id' => self::COMPETITION_ID,
             'home_team_id' => self::TEAM_ID,
             'away_team_id' => self::TEAM_ID,
+            'season' => 1,
             'match_date' => $now + 3600,
             'status' => 0,
             'home_score' => 0,
@@ -102,14 +103,17 @@ final class FormationSaveSlotTest extends \Codeception\Test\Unit
             'updated_at' => $now,
         ])->execute();
 
-        foreach ([
+        foreach (
+            [
             [self::MOVING_PLAYER_ID, 'MF'],
             [self::OTHER_PLAYER_ID, 'DF'],
-        ] as [$id, $pos]) {
+            ] as [$id, $pos]
+        ) {
             $db->createCommand()->insert('{{%player}}', [
                 'id' => $id,
                 'team_id' => self::TEAM_ID,
                 'name' => "Test Player $id",
+                'number' => null,
                 'position' => $pos,
                 'is_youth' => 0,
                 'general_skill' => 50,
@@ -360,7 +364,7 @@ final class FormationSaveSlotTest extends \Codeception\Test\Unit
         foreach (['GK', 'DF', 'DF', 'DF', 'MF', 'MF', 'MF', 'FW', 'FW'] as $index => $position) {
             Yii::$app->db->createCommand()->insert('{{%player}}', [
                 'id' => 999620 + $index, 'team_id' => self::TEAM_ID,
-                'name' => "Auto test $position $index", 'position' => $position,
+                'name' => "Auto test $position $index", 'number' => null, 'position' => $position,
                 'is_youth' => 0, 'general_skill' => 50,
                 'skill_tr' => 50, 'skill_tc' => 50, 'skill_cr' => 50,
                 'skill_pa' => 50, 'skill_rg' => 50, 'skill_cn' => 50,

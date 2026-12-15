@@ -59,6 +59,7 @@ final class ScoutingPageSimplificationCest
         Yii::$app->db->createCommand()->insert('{{%player}}', [
             'team_id' => null,
             'name' => 'Scouted Prospect',
+            'number' => null,
             'position' => 'MF',
             'foot' => 'LR',
             'age' => 22,

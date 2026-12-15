@@ -39,11 +39,13 @@ final class TransferListingTest extends \Codeception\Test\Unit
         $now = time();
         $db = Yii::$app->db;
 
-        foreach ([
+        foreach (
+            [
             [self::SELLER_USER_ID, '_test_listing_seller_', User::ROLE_ADMIN],
             [self::BUYER_USER_ID, '_test_listing_buyer_', User::ROLE_MANAGER],
             [self::LOSER_USER_ID, '_test_listing_loser_', User::ROLE_MANAGER],
-        ] as [$id, $username, $role]) {
+            ] as [$id, $username, $role]
+        ) {
             $db->createCommand()->insert('{{%user}}', [
                 'id' => $id,
                 'username' => $username,
@@ -57,11 +59,13 @@ final class TransferListingTest extends \Codeception\Test\Unit
             ])->execute();
         }
 
-        foreach ([
+        foreach (
+            [
             [self::SELLER_TEAM_ID, self::SELLER_USER_ID, '_test_listing_seller_', 1_000_000],
             [self::BUYER_TEAM_ID, self::BUYER_USER_ID, '_test_listing_buyer_', 1_000_000],
             [self::LOSER_TEAM_ID, self::LOSER_USER_ID, '_test_listing_loser_', 1_200_000],
-        ] as [$id, $userId, $name, $budget]) {
+            ] as [$id, $userId, $name, $budget]
+        ) {
             $db->createCommand()->insert('{{%team}}', [
                 'id' => $id,
                 'user_id' => $userId,
@@ -92,6 +96,7 @@ final class TransferListingTest extends \Codeception\Test\Unit
             'id' => self::PLAYER_ID,
             'team_id' => self::SELLER_TEAM_ID,
             'name' => 'Aldo Test Ferri',
+            'number' => null,
             'position' => 'FW',
             'age' => 26,
             'general_skill' => 56,
@@ -136,10 +141,12 @@ final class TransferListingTest extends \Codeception\Test\Unit
             'updated_at' => $now,
         ])->execute();
 
-        foreach ([
+        foreach (
+            [
             [self::OFFER_ID, self::BUYER_TEAM_ID, 300_000],
             [self::LOSING_OFFER_ID, self::LOSER_TEAM_ID, 320_000],
-        ] as [$id, $buyerId, $fee]) {
+            ] as [$id, $buyerId, $fee]
+        ) {
             $db->createCommand()->insert('{{%transfer_offer}}', [
                 'id' => $id,
                 'transfer_id' => self::TRANSFER_ID,

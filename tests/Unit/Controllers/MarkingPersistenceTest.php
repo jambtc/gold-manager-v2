@@ -18,13 +18,13 @@ final class MarkingPersistenceTest extends \Codeception\Test\Unit
 {
     private const ID = 99881;
     private const OPPONENT = 99882;
-    private ?Transaction $transaction = null;
+    private ?Transaction $_transaction = null;
 
     protected function _before(): void
     {
         $db = Yii::$app->db;
         $this->assertSame('gold_manager_test', $db->createCommand('SELECT DATABASE()')->queryScalar());
-        $this->transaction = $db->beginTransaction();
+        $this->_transaction = $db->beginTransaction();
         $timestamps = ['created_at' => time(), 'updated_at' => time()];
         $db->createCommand()->insert('{{%user}}', $timestamps + [
             'id' => self::ID, 'username' => '_test_marking_persistence_',
@@ -43,7 +43,7 @@ final class MarkingPersistenceTest extends \Codeception\Test\Unit
         ])->execute();
         $db->createCommand()->insert('{{%fixture}}', $timestamps + [
             'id' => self::ID, 'competition_id' => self::ID, 'home_team_id' => self::ID,
-            'away_team_id' => self::OPPONENT, 'match_date' => time() + 3600,
+            'away_team_id' => self::OPPONENT, 'season' => 1, 'match_date' => time() + 3600,
             'status' => Fixture::STATUS_SCHEDULED, 'home_score' => 0, 'away_score' => 0,
         ])->execute();
         foreach ([self::ID, self::OPPONENT] as $team) {
@@ -51,7 +51,7 @@ final class MarkingPersistenceTest extends \Codeception\Test\Unit
                 $player = $team * 10 + $index;
                 $db->createCommand()->insert('{{%player}}', $timestamps + [
                     'id' => $player, 'team_id' => $team, 'name' => "Test marking $player",
-                    'position' => $position, 'is_youth' => 0, 'general_skill' => 50,
+                    'number' => null, 'position' => $position, 'is_youth' => 0, 'general_skill' => 50,
                 ])->execute();
                 if ($team === self::ID && $index < 6) {
                     $db->createCommand()->insert('{{%formation_slot}}', [
@@ -72,7 +72,9 @@ final class MarkingPersistenceTest extends \Codeception\Test\Unit
         Yii::$app->user->logout();
         Yii::$app->request->headers->remove('X-Requested-With');
         Yii::$app->request->setBodyParams([]);
-        if ($this->transaction?->isActive) $this->transaction->rollBack();
+        if ($this->_transaction?->isActive) {
+            $this->_transaction->rollBack();
+        }
     }
 
     private function assign(int $marker, int $target): bool
@@ -113,7 +115,9 @@ final class MarkingPersistenceTest extends \Codeception\Test\Unit
 
     public function testLimitAndConflictReplacement(): void
     {
-        foreach ([0, 1, 2] as $index) $this->assertTrue($this->assign($index, $index));
+        foreach ([0, 1, 2] as $index) {
+            $this->assertTrue($this->assign($index, $index));
+        }
         $before = $this->saved();
         $this->assertFalse($this->assign(3, 3));
         $this->assertSame($before, $this->saved());
@@ -123,11 +127,15 @@ final class MarkingPersistenceTest extends \Codeception\Test\Unit
 
     public function testGoalkeeperForwardBenchAndUnavailablePlayersCannotMark(): void
     {
-        foreach ([4, 5, 6] as $index) $this->assertFalse($this->assign($index, 0));
+        foreach ([4, 5, 6] as $index) {
+            $this->assertFalse($this->assign($index, 0));
+        }
         Yii::$app->db->createCommand()->update('{{%player}}', ['injury_weeks' => 1], ['id' => self::ID * 10])->execute();
         Yii::$app->db->createCommand()->update('{{%player}}', ['suspended_matches' => 1], ['id' => self::ID * 10 + 1])->execute();
         Yii::$app->db->createCommand()->update('{{%player}}', ['injury_weeks' => 1], ['id' => self::OPPONENT * 10])->execute();
-        foreach ([[0, 1], [1, 1], [2, 0]] as [$marker, $target]) $this->assertFalse($this->assign($marker, $target));
+        foreach ([[0, 1], [1, 1], [2, 0]] as [$marker, $target]) {
+            $this->assertFalse($this->assign($marker, $target));
+        }
         $this->assertSame([], $this->saved());
     }
 
@@ -192,8 +200,11 @@ final class MarkingPersistenceTest extends \Codeception\Test\Unit
             $this->assertSame($before, $this->saved());
         } finally {
             $request->enableCsrfValidation = $previousCsrf;
-            if ($previousMethod === null) unset($_SERVER['REQUEST_METHOD']);
-            else $_SERVER['REQUEST_METHOD'] = $previousMethod;
+            if ($previousMethod === null) {
+                unset($_SERVER['REQUEST_METHOD']);
+            } else {
+                $_SERVER['REQUEST_METHOD'] = $previousMethod;
+            }
         }
     }
 
@@ -215,8 +226,11 @@ final class MarkingPersistenceTest extends \Codeception\Test\Unit
             }
             $this->assertSame($before, $this->saved());
         } finally {
-            if ($previousMethod === null) unset($_SERVER['REQUEST_METHOD']);
-            else $_SERVER['REQUEST_METHOD'] = $previousMethod;
+            if ($previousMethod === null) {
+                unset($_SERVER['REQUEST_METHOD']);
+            } else {
+                $_SERVER['REQUEST_METHOD'] = $previousMethod;
+            }
         }
     }
 }

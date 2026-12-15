@@ -136,6 +136,7 @@ final class ReputationServiceTest extends \Codeception\Test\Unit
             'competition_id' => $competitionId,
             'home_team_id' => $homeTeamId,
             'away_team_id' => $awayTeamId,
+            'season' => 1,
             'match_date' => $matchDate,
             'status' => Fixture::STATUS_FINISHED,
             'home_score' => $homeScore,

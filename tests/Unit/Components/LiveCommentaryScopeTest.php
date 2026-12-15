@@ -80,7 +80,7 @@ final class LiveCommentaryScopeTest extends \Codeception\Test\Unit
 
         $this->assertStringContainsString('ev.id && ev.commentary_stream && ev.description', $liveJs);
         $this->assertStringContainsString(
-            "updateEventDescription({ id: ev.id, description: ev.description });",
+            'updateEventDescription({ id: ev.id, description: ev.description });',
             $liveJs
         );
         $this->assertStringContainsString('talent: payload.talent ?? null', $liveJs);
@@ -95,7 +95,8 @@ final class LiveCommentaryScopeTest extends \Codeception\Test\Unit
         $controller = (string) file_get_contents($root . '/controllers/LiveActionController.php');
         $goEngine = (string) file_get_contents($root . '/worker-go/engine/match.go');
 
-        $this->assertStringContainsString('"player_name":  playerName', $goEngine);
+        // Whitespace-tolerant: gofmt realigns map keys when a neighbouring key changes.
+        $this->assertMatchesRegularExpression('/"player_name":\s*playerName,\s*"injury_type":/', $goEngine);
         $this->assertStringContainsString("'injured'         => (int) \$p->injury_weeks > 0", $controller);
         $this->assertStringContainsString("'yellow_carded'   => in_array", $controller);
         $this->assertStringContainsString("'red_carded'      => in_array", $controller);
@@ -103,7 +104,8 @@ final class LiveCommentaryScopeTest extends \Codeception\Test\Unit
         $this->assertStringContainsString('.sub-player-card.is-injured', $liveCss);
         $this->assertStringContainsString('is-yellow-carded', $liveJs);
         $this->assertStringContainsString('is-red-carded', $liveJs);
-        $this->assertStringContainsString("data-disabled=\"' + (redCarded ? '1' : '0')", $liveJs);
+        // Sent-off players and players already in a pending substitution cannot be picked.
+        $this->assertStringContainsString("data-disabled=\"' + (redCarded || p.pending ? '1' : '0')", $liveJs);
         $this->assertStringContainsString('.sub-player-card.is-yellow-carded', $liveCss);
         $this->assertStringContainsString('.sub-player-card.is-red-carded', $liveCss);
     }

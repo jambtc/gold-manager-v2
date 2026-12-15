@@ -33,7 +33,13 @@ services:
       - GM_LLM_PROVIDER=${GM_LLM_PROVIDER:-ollama}
       - GM_LLM_ENDPOINT=${GM_LLM_ENDPOINT:-http://ollama:11434/api/generate}
       - GM_LLM_MODEL=${GM_LLM_MODEL:-telecronista}
+      # Empty analysis endpoint = same as GM_LLM_ENDPOINT.
+      - GM_LLM_ANALYSIS_ENDPOINT=${GM_LLM_ANALYSIS_ENDPOINT:-}
       - GM_LLM_ANALYSIS_MODEL=${GM_LLM_ANALYSIS_MODEL:-}
+      - GM_SCOUTING_AI_ENABLED=${GM_SCOUTING_AI_ENABLED:-}
+      - GM_SCOUTING_AI_ENDPOINT=${GM_SCOUTING_AI_ENDPOINT:-}
+      - GM_SCOUTING_AI_MODEL=${GM_SCOUTING_AI_MODEL:-}
+      - GM_SCOUTING_AI_TIMEOUT_MS=${GM_SCOUTING_AI_TIMEOUT_MS:-}
       - GM_LLM_NAME_MODEL=${GM_LLM_NAME_MODEL:-qwen2:1.5b}
       - GM_LLM_TIMEOUT_MS=${GM_LLM_TIMEOUT_MS:-30000}
       - GM_LLM_ANALYSIS_TIMEOUT_MS=${GM_LLM_ANALYSIS_TIMEOUT_MS:-300000}
@@ -150,7 +156,6 @@ services:
     depends_on:
       - nginx
       - worker-go
-      - ollama
     restart: unless-stopped
 
   worker-queue:
@@ -183,7 +188,13 @@ services:
       - GM_LLM_PROVIDER=${GM_LLM_PROVIDER:-ollama}
       - GM_LLM_ENDPOINT=${GM_LLM_ENDPOINT:-http://ollama:11434/api/generate}
       - GM_LLM_MODEL=${GM_LLM_MODEL:-telecronista}
+      # Empty analysis endpoint = same as GM_LLM_ENDPOINT.
+      - GM_LLM_ANALYSIS_ENDPOINT=${GM_LLM_ANALYSIS_ENDPOINT:-}
       - GM_LLM_ANALYSIS_MODEL=${GM_LLM_ANALYSIS_MODEL:-}
+      - GM_SCOUTING_AI_ENABLED=${GM_SCOUTING_AI_ENABLED:-}
+      - GM_SCOUTING_AI_ENDPOINT=${GM_SCOUTING_AI_ENDPOINT:-}
+      - GM_SCOUTING_AI_MODEL=${GM_SCOUTING_AI_MODEL:-}
+      - GM_SCOUTING_AI_TIMEOUT_MS=${GM_SCOUTING_AI_TIMEOUT_MS:-}
       - GM_LLM_NAME_MODEL=${GM_LLM_NAME_MODEL:-qwen2:1.5b}
       - GM_LLM_TIMEOUT_MS=${GM_LLM_TIMEOUT_MS:-30000}
       - GM_LLM_ANALYSIS_TIMEOUT_MS=${GM_LLM_ANALYSIS_TIMEOUT_MS:-300000}
@@ -240,7 +251,13 @@ services:
       - GM_LLM_PROVIDER=${GM_LLM_PROVIDER:-ollama}
       - GM_LLM_ENDPOINT=${GM_LLM_ENDPOINT:-http://ollama:11434/api/generate}
       - GM_LLM_MODEL=${GM_LLM_MODEL:-telecronista}
+      # Empty analysis endpoint = same as GM_LLM_ENDPOINT.
+      - GM_LLM_ANALYSIS_ENDPOINT=${GM_LLM_ANALYSIS_ENDPOINT:-}
       - GM_LLM_ANALYSIS_MODEL=${GM_LLM_ANALYSIS_MODEL:-}
+      - GM_SCOUTING_AI_ENABLED=${GM_SCOUTING_AI_ENABLED:-}
+      - GM_SCOUTING_AI_ENDPOINT=${GM_SCOUTING_AI_ENDPOINT:-}
+      - GM_SCOUTING_AI_MODEL=${GM_SCOUTING_AI_MODEL:-}
+      - GM_SCOUTING_AI_TIMEOUT_MS=${GM_SCOUTING_AI_TIMEOUT_MS:-}
       - GM_LLM_NAME_MODEL=${GM_LLM_NAME_MODEL:-qwen2:1.5b}
       - GM_LLM_TIMEOUT_MS=${GM_LLM_TIMEOUT_MS:-30000}
       - GM_LLM_ANALYSIS_TIMEOUT_MS=${GM_LLM_ANALYSIS_TIMEOUT_MS:-300000}
@@ -331,7 +348,10 @@ services:
       - "8080"
     restart: unless-stopped
 
+  # Optional local Ollama. Starts only with COMPOSE_PROFILES=local-ai: leave the profile out when
+  # the GM_*_ENDPOINT variables point to an Ollama running elsewhere.
   ollama:
+    profiles: ["local-ai"]
     image: ollama/ollama:latest
     container_name: gold-manager-v2-ollama
     entrypoint: ["/bin/bash", "/modelfiles/entrypoint.sh"]
@@ -343,7 +363,8 @@ services:
       # analisi restino in RAM insieme.
       - OLLAMA_MAX_LOADED_MODELS=1
       - OLLAMA_KEEP_ALIVE=60s
-    mem_limit: 4g
+    # 6g: gemma4:e2b-it-qat non sta con margine in 4g.
+    mem_limit: 6g
     volumes:
       - ollama_data:/root/.ollama
       - ./.docker/ollama:/modelfiles:ro
