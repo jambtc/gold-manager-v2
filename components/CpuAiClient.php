@@ -25,6 +25,12 @@ final class CpuAiClient implements CpuAiClientInterface
         return !in_array($v, ['0', 'false', 'no', 'off'], true);
     }
 
+    /**
+     * The small model sometimes repeats decisions without ever closing the list: uncapped, it held
+     * the request until the timeout. Three decisions fit comfortably; a cut answer is retried.
+     */
+    private const NUM_PREDICT = 500;
+
     // SIP-0176/0225 audit (2026-09-16): production logs of the small local model (qwen2:1.5b)
     // showed two recurring mistakes this prompt now targets directly: (1) wrong payload key names
     // for "formation" and "contract_renew"/"contract_terminate" (guessed "formation"/"id" instead
@@ -65,21 +71,30 @@ PROMPT;
     }
 
     /**
+     * @param array<string, mixed> $context
+     * @return array<string, mixed>
+     */
+    public static function request(array $context): array
+    {
+        return [
+            'model'  => self::model(),
+            'stream' => false,
+            'format' => 'json',
+            'options' => ['temperature' => 0.3, 'top_p' => 0.8, 'num_predict' => self::NUM_PREDICT],
+            'messages' => [
+                ['role' => 'system', 'content' => self::SYSTEM_PROMPT],
+                ['role' => 'user',   'content' => json_encode($context, JSON_UNESCAPED_UNICODE)],
+            ],
+        ];
+    }
+
+    /**
      * Send a team context array to the LLM and return the raw content string.
      * Returns empty string on any error (silent failure).
      */
     public function chat(array $context): string
     {
-        $payload = json_encode([
-            'model'  => self::model(),
-            'stream' => false,
-            'format' => 'json',
-            'options' => ['temperature' => 0.3, 'top_p' => 0.8],
-            'messages' => [
-                ['role' => 'system', 'content' => self::SYSTEM_PROMPT],
-                ['role' => 'user',   'content' => json_encode($context, JSON_UNESCAPED_UNICODE)],
-            ],
-        ]);
+        $payload = json_encode(self::request($context));
 
         $handle = curl_init(self::endpoint());
         curl_setopt_array($handle, [
