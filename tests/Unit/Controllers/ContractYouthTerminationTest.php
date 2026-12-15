@@ -45,6 +45,7 @@ final class ContractYouthTerminationTest extends \Codeception\Test\Unit
             'team_id' => self::TEAM_ID,
             'is_youth' => 1,
             'name' => 'Test Youth Contract',
+            'number' => null,
             'position' => 'FW',
             'age' => 18,
             'general_skill' => 50,

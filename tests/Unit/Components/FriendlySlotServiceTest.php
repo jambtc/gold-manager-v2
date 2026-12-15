@@ -201,6 +201,7 @@ final class FriendlySlotServiceTest extends \Codeception\Test\Unit
             'competition_id' => self::TEST_COMP_ID,
             'home_team_id'   => $home,
             'away_team_id'   => $away,
+            'season'         => 1,
             'match_date'     => $matchDate,
             'status'         => $status,
             'home_score'     => 0,

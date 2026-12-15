@@ -10,6 +10,24 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    services:
+      # Throwaway database for the PHP tests: same version as docker-compose.yml,
+      # credentials are the defaults of config/test_db.php.
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_RANDOM_ROOT_PASSWORD: "1"
+          MARIADB_DATABASE: gold_manager_test
+          MARIADB_USER: gm_user
+          MARIADB_PASSWORD: secret
+        ports:
+          - 127.0.0.1:3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
     steps:
     - uses: actions/checkout@v4
 
@@ -45,6 +63,14 @@ jobs:
           go test ./...
         fi
 
-    # Uncomment when database-backed tests are ready in CI
-    # - name: Run tests with Codeception
-    #   run: vendor/bin/codecept run
+    # Every migration is applied to an empty database, so tests always run on the current schema.
+    - name: Run PHP tests
+      env:
+        DB_HOST_TEST: 127.0.0.1
+      run: |
+        mkdir -p runtime web/assets tests/Support/output
+        php scripts/generate-cookie-key.php
+        php tests/Support/bin/yii migrate --interactive=0
+        vendor/bin/codecept build
+        vendor/bin/codecept run Unit
+        vendor/bin/codecept run Functional

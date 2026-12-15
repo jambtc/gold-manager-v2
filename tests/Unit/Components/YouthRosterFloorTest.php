@@ -61,7 +61,7 @@ final class YouthRosterFloorTest extends \Codeception\Test\Unit
         $now = time();
         for ($i = 0; $i < 11; $i++) {
             Yii::$app->db->createCommand()->insert('{{%player}}', [
-                'team_id' => self::TEAM, 'is_youth' => 1, 'name' => '_of' . $i, 'position' => 'DF',
+                'team_id' => self::TEAM, 'is_youth' => 1, 'name' => '_of' . $i, 'number' => null, 'position' => 'DF',
                 'created_at' => $now, 'updated_at' => $now,
             ])->execute();
         }

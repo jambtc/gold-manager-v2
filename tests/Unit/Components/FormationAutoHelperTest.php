@@ -51,6 +51,7 @@ final class FormationAutoHelperTest extends \Codeception\Test\Unit
                 'id' => 999500 + $i + 1,
                 'team_id' => self::TEAM_ID,
                 'name' => "Senior $pos $i",
+                'number' => null,
                 'position' => $pos,
                 'is_youth' => 0,
                 'general_skill' => 50,
@@ -67,6 +68,7 @@ final class FormationAutoHelperTest extends \Codeception\Test\Unit
             'id' => self::YOUTH_PLAYER_ID,
             'team_id' => self::TEAM_ID,
             'name' => 'Youth Star FW',
+            'number' => null,
             'position' => 'FW',
             'is_youth' => 1,
             'general_skill' => 95,
@@ -94,8 +96,10 @@ final class FormationAutoHelperTest extends \Codeception\Test\Unit
 
     public function testCustomModuleCapturesOnlyPositionsAndSharesAssignmentAndRanking(): void
     {
-        $team = Team::findOne(self::TEAM_ID); $formation = Formation::findOne(self::FORMATION_ID);
-        $helper = new FormationAutoHelper(); $helper->autoAssign($formation, $team, '4-4-2', 'balanced');
+        $team = Team::findOne(self::TEAM_ID);
+        $formation = Formation::findOne(self::FORMATION_ID);
+        $helper = new FormationAutoHelper();
+        $helper->autoAssign($formation, $team, '4-4-2', 'balanced');
         $layout = json_decode(\app\models\FormationModule::layoutFromFormation($formation), true);
         $layout['zones'][array_search(51, $layout['zones'], true)] = 57;
         sort($layout['zones']);
@@ -103,23 +107,33 @@ final class FormationAutoHelperTest extends \Codeception\Test\Unit
             'version' => 1, 'layout' => json_encode($layout)]);
         self::assertTrue($custom->save());
         self::assertSame(['version', 'format', 'zones'], array_keys(json_decode($custom->layout, true)));
-        $formation->effort_level = 100; $formation->save(false);
+        $formation->effort_level = 100;
+        $formation->save(false);
         $result = $helper->autoAssign($formation, $team, $custom->key(), 'offensive', 'man', 0);
-        self::assertSame(11, $result['assigned']); self::assertSame((int) $custom->id, (int) $formation->custom_module_id);
-        self::assertSame(100, (int) $formation->effort_level); self::assertSame('man', $formation->marking);
+        self::assertSame(11, $result['assigned']);
+        self::assertSame((int) $custom->id, (int) $formation->custom_module_id);
+        self::assertSame(100, (int) $formation->effort_level);
+        self::assertSame('man', $formation->marking);
         $captured = \app\models\FormationModule::layoutFromFormation($formation);
         self::assertSame($layout['zones'], json_decode($captured, true)['zones']);
         $before = $formation->attributes;
         $ranking = $helper->findBestFormation($team)['ranking'];
         $personal = array_values(array_filter($ranking, static fn(array $r): bool => $r['module'] === $custom->key()));
-        self::assertCount(1, $personal); self::assertSame('My shape', $personal[0]['module_name']);
+        self::assertCount(1, $personal);
+        self::assertSame('My shape', $personal[0]['module_name']);
         self::assertSame($before, Formation::findOne(self::FORMATION_ID)->attributes);
         self::assertNotContains($custom->key(), array_column($helper->findBestFormation($team, false, [], false)['ranking'], 'module'));
         $formation->is_snapshot = 1;
-        try { $helper->autoAssign($formation, $team, $custom->key(), 'balanced'); self::fail('Snapshot must not be modified'); }
-        catch (\InvalidArgumentException) { self::assertSame($captured, \app\models\FormationModule::layoutFromFormation(Formation::findOne(self::FORMATION_ID))); }
+        try {
+            $helper->autoAssign($formation, $team, $custom->key(), 'balanced');
+            self::fail('Snapshot must not be modified');
+        } catch (\InvalidArgumentException) {
+            self::assertSame($captured, \app\models\FormationModule::layoutFromFormation(Formation::findOne(self::FORMATION_ID)));
+        }
         $formation->is_snapshot = 0;
-        $custom->delete(); $formation->refresh(); self::assertNull($formation->custom_module_id);
+        $custom->delete();
+        $formation->refresh();
+        self::assertNull($formation->custom_module_id);
         self::assertSame($captured, \app\models\FormationModule::layoutFromFormation($formation));
     }
 
@@ -150,6 +164,7 @@ final class FormationAutoHelperTest extends \Codeception\Test\Unit
             'id' => $id,
             'team_id' => self::TEAM_ID,
             'name' => $name,
+            'number' => null,
             'position' => $position,
             'is_youth' => 0,
             'general_skill' => 50,
@@ -496,7 +511,8 @@ final class FormationAutoHelperTest extends \Codeception\Test\Unit
         $base = ['overall' => 50, 'dept' => ['GK' => 50, 'DF' => 50, 'MF' => 50, 'FW' => 50, 'WG' => 0], 'starters' => 11];
         $withWg = ['overall' => 50, 'dept' => ['GK' => 50, 'DF' => 50, 'MF' => 50, 'FW' => 50, 'WG' => 95], 'starters' => 11];
         verify(FormationAutoHelper::engineAlignedScore($base))->equalsWithDelta(
-            FormationAutoHelper::engineAlignedScore($withWg), 0.001
+            FormationAutoHelper::engineAlignedScore($withWg),
+            0.001
         );
     }
 

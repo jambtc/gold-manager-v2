@@ -1,6 +1,6 @@
 # Gold Manager v2 Testing
 
-> Aggiornato: 2026-06-05
+> Aggiornato: 2026-12-15
 
 ## Test database
 
@@ -28,8 +28,11 @@ docker compose exec -T mariadb \
   "CREATE DATABASE IF NOT EXISTS gold_manager_test CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci; GRANT ALL PRIVILEGES ON gold_manager_test.* TO 'gm_user'@'%'; FLUSH PRIVILEGES;"
 
 docker compose exec -T php \
-  tests/Support/bin/yii migrate --interactive=0
+  php tests/Support/bin/yii migrate --interactive=0
 ```
+
+The application entrypoint does not migrate this schema. Run the `migrate` command again
+after pulling or adding migrations: on an outdated schema the tests prove nothing.
 
 ## Mock users
 
@@ -55,11 +58,8 @@ docker compose exec -T php \
   vendor/bin/codecept run Unit
 ```
 
-Current PHP unit baseline:
-
-```text
-OK (40 tests, 640 assertions)
-```
+CI runs the Unit and Functional suites on every pull request to `main`, after applying
+every migration to an empty database.
 
 Run Go worker tests locally:
 

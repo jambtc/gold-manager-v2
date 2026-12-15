@@ -25,10 +25,12 @@ final class TransferNotificationServiceTest extends \Codeception\Test\Unit
         $now = time();
         $db = Yii::$app->db;
 
-        foreach ([
+        foreach (
+            [
             [self::SELLER_USER_ID, '_test_transfer_seller_'],
             [self::BUYER_USER_ID, '_test_transfer_buyer_'],
-        ] as [$id, $username]) {
+            ] as [$id, $username]
+        ) {
             $db->createCommand()->insert('{{%user}}', [
                 'id' => $id,
                 'username' => $username,
@@ -40,10 +42,12 @@ final class TransferNotificationServiceTest extends \Codeception\Test\Unit
             ])->execute();
         }
 
-        foreach ([
+        foreach (
+            [
             [self::SELLER_TEAM_ID, self::SELLER_USER_ID, '_test_transfer_seller_'],
             [self::BUYER_TEAM_ID, self::BUYER_USER_ID, '_test_transfer_buyer_'],
-        ] as [$id, $userId, $name]) {
+            ] as [$id, $userId, $name]
+        ) {
             $db->createCommand()->insert('{{%team}}', [
                 'id' => $id,
                 'user_id' => $userId,
@@ -58,6 +62,7 @@ final class TransferNotificationServiceTest extends \Codeception\Test\Unit
             'id' => self::PLAYER_ID,
             'team_id' => self::SELLER_TEAM_ID,
             'name' => 'Test Transfer Player',
+            'number' => null,
             'position' => 'MF',
             'age' => 24,
             'created_at' => $now,

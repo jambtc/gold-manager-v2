@@ -21,8 +21,8 @@ final class YouthSlotBookingTest extends \Codeception\Test\Unit
     private const T_C = 990713;
     private const FIX = 990720;
 
-    private int $dayStart;
-    private int $dayEnd;
+    private int $_dayStart;
+    private int $_dayEnd;
 
     protected function _before(): void
     {
@@ -42,11 +42,11 @@ final class YouthSlotBookingTest extends \Codeception\Test\Unit
 
         // One youth fixture A vs B at the youth kickoff of some day.
         $kickoff = FixtureScheduleHelper::normalizeKickoff($now, true);
-        [$this->dayStart, $this->dayEnd] = FixtureScheduleHelper::italianDayBounds($kickoff);
+        [$this->_dayStart, $this->_dayEnd] = FixtureScheduleHelper::italianDayBounds($kickoff);
         $db->createCommand()->insert('{{%fixture}}', [
             'id' => self::FIX, 'competition_id' => self::COMP,
             'home_team_id' => self::T_A, 'away_team_id' => self::T_B,
-            'match_date' => $kickoff, 'status' => Fixture::STATUS_SCHEDULED,
+            'season' => 1, 'match_date' => $kickoff, 'status' => Fixture::STATUS_SCHEDULED,
             'created_at' => $now, 'updated_at' => $now,
         ])->execute();
     }
@@ -60,11 +60,11 @@ final class YouthSlotBookingTest extends \Codeception\Test\Unit
     {
         // A is already booked that day → a new A-vs-C booking would double-book A.
         $this->assertTrue(
-            YouthLeagueService::slotHasEitherTeam(self::COMP, self::T_A, self::T_C, $this->dayStart, $this->dayEnd)
+            YouthLeagueService::slotHasEitherTeam(self::COMP, self::T_A, self::T_C, $this->_dayStart, $this->_dayEnd)
         );
         // Same for B (the away side of the existing fixture).
         $this->assertTrue(
-            YouthLeagueService::slotHasEitherTeam(self::COMP, self::T_C, self::T_B, $this->dayStart, $this->dayEnd)
+            YouthLeagueService::slotHasEitherTeam(self::COMP, self::T_C, self::T_B, $this->_dayStart, $this->_dayEnd)
         );
     }
 
@@ -72,7 +72,7 @@ final class YouthSlotBookingTest extends \Codeception\Test\Unit
     {
         // Two teams with no fixture that day → not booked.
         $this->assertFalse(
-            YouthLeagueService::slotHasEitherTeam(self::COMP, 88880001, 88880002, $this->dayStart, $this->dayEnd)
+            YouthLeagueService::slotHasEitherTeam(self::COMP, 88880001, 88880002, $this->_dayStart, $this->_dayEnd)
         );
     }
 

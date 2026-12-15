@@ -47,14 +47,17 @@ final class CpuTransferOfferServiceTest extends \Codeception\Test\Unit
             [self::CPU_TEAM_ID, null, '_test_offer_cpu_', 10_000_000, 1, $now, $now],
         ])->execute();
 
-        foreach ([
+        foreach (
+            [
             [self::PLAYER_ID, '_test_offer_keeper_', 'GK'],
             [self::SECOND_PLAYER_ID, '_test_offer_forward_', 'FW'],
-        ] as [$id, $name, $position]) {
+            ] as [$id, $name, $position]
+        ) {
             $db->createCommand()->insert('{{%player}}', [
                 'id' => $id,
                 'team_id' => self::SELLER_TEAM_ID,
                 'name' => $name,
+                'number' => null,
                 'position' => $position,
                 'age' => 24,
                 'general_skill' => 30,
@@ -74,10 +77,12 @@ final class CpuTransferOfferServiceTest extends \Codeception\Test\Unit
             ])->execute();
         }
 
-        foreach ([
+        foreach (
+            [
             [self::TRANSFER_ID, self::PLAYER_ID],
             [self::SECOND_TRANSFER_ID, self::SECOND_PLAYER_ID],
-        ] as [$id, $playerId]) {
+            ] as [$id, $playerId]
+        ) {
             $db->createCommand()->insert('{{%transfer}}', [
                 'id' => $id,
                 'player_id' => $playerId,
@@ -193,10 +198,10 @@ final class CpuTransferOfferServiceTest extends \Codeception\Test\Unit
         $ids = range(self::CPU_ROSTER_START_ID, self::CPU_ROSTER_START_ID + 25);
         $rows = [];
         foreach ($ids as $id) {
-            $rows[] = [$id, self::CPU_TEAM_ID, '_test_cpu_youth_' . $id, 'FW', 18, 45, 1, $now, $now];
+            $rows[] = [$id, self::CPU_TEAM_ID, '_test_cpu_youth_' . $id, null, 'FW', 18, 45, 1, $now, $now];
         }
         Yii::$app->db->createCommand()->batchInsert('{{%player}}', [
-            'id', 'team_id', 'name', 'position', 'age', 'general_skill', 'is_youth', 'created_at', 'updated_at',
+            'id', 'team_id', 'name', 'number', 'position', 'age', 'general_skill', 'is_youth', 'created_at', 'updated_at',
         ], $rows)->execute();
         Transfer::updateAll(['transfer_type' => Transfer::TYPE_SALE], ['id' => self::TRANSFER_ID]);
 

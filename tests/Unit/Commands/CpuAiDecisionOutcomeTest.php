@@ -19,6 +19,11 @@ final class CpuAiDecisionOutcomeTest extends \Codeception\Test\Unit
     protected function _before(): void
     {
         $this->cleanup();
+        $now = time();
+        Yii::$app->db->createCommand()->insert('{{%team}}', [
+            'id' => self::TEAM_ID, 'user_id' => null, 'is_cpu' => 1,
+            'name' => '_test_decision_outcome_', 'created_at' => $now, 'updated_at' => $now,
+        ])->execute();
     }
 
     protected function _after(): void
@@ -29,6 +34,7 @@ final class CpuAiDecisionOutcomeTest extends \Codeception\Test\Unit
     private function cleanup(): void
     {
         Yii::$app->db->createCommand()->delete('{{%cpu_ai_decision}}', ['team_id' => self::TEAM_ID])->execute();
+        Yii::$app->db->createCommand()->delete('{{%team}}', ['id' => self::TEAM_ID])->execute();
     }
 
     private function freshDecision(): CpuAiDecision

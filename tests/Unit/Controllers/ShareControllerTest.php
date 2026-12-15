@@ -42,7 +42,7 @@ final class ShareControllerTest extends \Codeception\Test\Unit
             $db->createCommand()->insert('{{%fixture}}', [
                 'id' => $id, 'competition_id' => self::LEAGUE_COMP,
                 'home_team_id' => self::HOME_ID, 'away_team_id' => self::AWAY_ID,
-                'match_date' => $now, 'status' => $st, 'home_score' => $hs, 'away_score' => $as,
+                'season' => 1, 'match_date' => $now, 'status' => $st, 'home_score' => $hs, 'away_score' => $as,
                 'created_at' => $now, 'updated_at' => $now,
             ])->execute();
         }

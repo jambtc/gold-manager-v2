@@ -31,7 +31,7 @@ final class PlayerActiveContractTest extends \Codeception\Test\Unit
         ])->execute();
         $db->createCommand()->insert('{{%player}}', [
             'id' => self::PLAYER_ID, 'team_id' => self::TEAM_ID, 'name' => 'Test Player',
-            'position' => 'MF', 'is_youth' => 0, 'general_skill' => 50,
+            'number' => null, 'position' => 'MF', 'is_youth' => 0, 'general_skill' => 50,
             'skill_tr' => 50, 'skill_tc' => 50, 'skill_cr' => 50, 'skill_pa' => 50,
             'skill_rg' => 50, 'skill_cn' => 50, 'skill_df' => 50, 'skill_po' => 50,
             'created_at' => $now, 'updated_at' => $now,

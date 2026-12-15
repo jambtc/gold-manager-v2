@@ -46,7 +46,7 @@ final class StatsSeasonScopeTest extends \Codeception\Test\Unit
         }
         $db->createCommand()->insert('{{%player}}', [
             'id' => self::PLAYER_ID, 'team_id' => self::HOME_ID, 'name' => 'Bomber ScopeTest',
-            'position' => 'FW', 'age' => 25, 'nationality' => 'IT', 'foot' => 'R',
+            'number' => null, 'position' => 'FW', 'age' => 25, 'nationality' => 'IT', 'foot' => 'R',
             'is_youth' => 0, 'growth_rate' => 1.0, 'is_academy_player' => 0,
             'skill_po' => 20, 'skill_df' => 40, 'skill_cn' => 60, 'skill_pa' => 60,
             'skill_rg' => 50, 'skill_cr' => 60, 'skill_tc' => 65, 'skill_tr' => 60,

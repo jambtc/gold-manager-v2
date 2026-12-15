@@ -37,7 +37,7 @@ final class AvgFreshnessTeamFormationTest extends \Codeception\Test\Unit
 
         foreach ([[self::P1, 60], [self::P2, 80], [self::P3, 10]] as [$pid, $fresh]) {
             $db->createCommand()->insert('{{%player}}', [
-                'id' => $pid, 'team_id' => self::TEAM, 'name' => '_fresh_' . $pid, 'position' => 'MF',
+                'id' => $pid, 'team_id' => self::TEAM, 'name' => '_fresh_' . $pid, 'number' => null, 'position' => 'MF',
                 'freshness' => $fresh, 'general_skill' => 60, 'age' => 25,
                 'created_at' => $now, 'updated_at' => $now,
             ])->execute();
