@@ -17,6 +17,11 @@
     transform: translateX(2px);
 }
 
+.market-highest-bid {
+    font-size: .68rem;
+    margin-top: .2rem;
+}
+
 .market-offer-outbid {
     background: rgba(248, 113, 113, .06);
     border-left: 2px solid #f87171;

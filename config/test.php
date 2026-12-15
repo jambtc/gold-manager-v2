@@ -24,6 +24,9 @@ return [
         'cache' => [
             'class' => \yii\caching\ArrayCache::class,
         ],
+        'playerValuator' => [
+            'class' => \app\components\PlayerValuator::class,
+        ],
         'mailer' => [
             'class' => \yii\symfonymailer\Mailer::class,
             'messageClass' => \yii\symfonymailer\Message::class,

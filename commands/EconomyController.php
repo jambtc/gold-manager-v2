@@ -16,6 +16,8 @@ use app\components\LoanMarketScoutingService;
 use app\components\PhysicalHelper;
 use app\components\FriendlyChallengeService;
 use app\components\FormationAutoHelper;
+use app\components\FreeAgentAuctionService;
+use app\components\FreeAgentGenerator;
 use app\components\PlayerAttributeHelper;
 use app\components\YouthAcademyService;
 use app\components\ScoutingService;
@@ -82,10 +84,6 @@ class EconomyController extends Controller
     private const POSITION_BONUS = 50000;
     private const DEFAULT_TRANSFER_POOL_MIN_PLAYERS = 80;
     private const DEFAULT_TRANSFER_POOL_MAX_PLAYERS = 140;
-    // SIP-0292: share of newly generated free agents that are "luxury" (veteran,
-    // higher-OVR) entries instead of the usual 17-21yo rookie, so a persistent
-    // scouting request with a high min_ovr can actually find something.
-    private const DEFAULT_TRANSFER_POOL_LUXURY_PERCENT = 15;
     private const ALL_SKILL_STATS = [
         'skill_po', 'skill_df', 'skill_cn', 'skill_pa',
         'skill_rg', 'skill_cr', 'skill_tc', 'skill_tr', 'skill_cp',
@@ -591,7 +589,7 @@ class EconomyController extends Controller
 
         // Run CPU buy/sell cycle now that market may have changed
         $cpuTransfers = $this->runCpuTransferMarketCycle();
-        $this->stdout("🤖 Mercato CPU: risposte {$cpuTransfers['offersHandled']} · nuove offerte {$cpuTransfers['offersCreated']} · cessioni {$cpuTransfers['listed']} · prestiti offerti {$cpuTransfers['loaned']}\n");
+        $this->stdout("🤖 Mercato CPU: risposte {$cpuTransfers['offersHandled']} · nuove offerte {$cpuTransfers['offersCreated']} · cessioni {$cpuTransfers['listed']} · prestiti offerti {$cpuTransfers['loaned']} · offerte svincolati {$cpuTransfers['auctionBids']}\n");
 
         return ExitCode::OK;
     }
@@ -1760,7 +1758,7 @@ class EconomyController extends Controller
             $this->stdout('🟨 Cartellini stagionali azzerati per ' . count($nextSeasonTeamIds) . " squadre\n");
 
             ['generated' => $generatedYouth, 'pool' => $poolCount] = $this->maintainPlayerPool();
-            $cpuFilled = $this->maintainCpuRostersFromPool(18);
+            $cpuFilled = $this->maintainCpuRosters(18);
             $staffRestocked = $this->restockStaffMarketForManagers();
             $this->stdout("🌱 Post-rollover pool: +{$generatedYouth}, totale {$poolCount}\n");
             $this->stdout("🤖 Post-rollover roster CPU: {$cpuFilled}\n");
@@ -1989,12 +1987,14 @@ class EconomyController extends Controller
     /**
      * Manual trigger for SIP-0047 generation cycle.
      *
-     * Usage: ./yii economy/generate-youth [targetPool=50]
+     * Without an argument the pool keeps its configured bounds, like every other job.
+     *
+     * Usage: ./yii economy/generate-youth [targetPool]
      */
-    public function actionGenerateYouth(int $targetPool = 50): int
+    public function actionGenerateYouth(?int $targetPool = null): int
     {
-        ['generated' => $generated, 'pool' => $poolCount] = $this->maintainPlayerPool(max(1, $targetPool));
-        $cpuFilled = $this->maintainCpuRostersFromPool(18);
+        ['generated' => $generated, 'pool' => $poolCount] = $this->maintainPlayerPool($targetPool);
+        $cpuFilled = $this->maintainCpuRosters(18);
         $staffRestocked = $this->restockStaffMarketForManagers();
 
         $this->stdout("🌱 Pool giovani: +{$generated}, totale {$poolCount}\n");
@@ -2136,26 +2136,9 @@ class EconomyController extends Controller
         $toGenerate = max(0, $targetPool - $current);
         $minExpiry  = max(3600, (int) floor($ttlSeconds * 0.10));
 
-        // SIP-0292: reserve a share of this batch as "luxury" free agents
-        // (higher OVR, veteran age) instead of all of them being 17-21yo
-        // rookies capped at general_skill 60. Slots picked at random so they
-        // don't all land in the same expiry slice.
-        // Not envInt(): unlike pool size bounds, 0 is a valid, meaningful
-        // value here (disable the luxury quota entirely), not "unset".
-        $luxuryPercentRaw = getenv('GM_TRANSFER_POOL_LUXURY_PERCENT');
-        $luxuryPercent = ($luxuryPercentRaw !== false && $luxuryPercentRaw !== '' && is_numeric($luxuryPercentRaw))
-            ? (int) $luxuryPercentRaw
-            : self::DEFAULT_TRANSFER_POOL_LUXURY_PERCENT;
-        $luxuryPercent = min(100, max(0, $luxuryPercent));
-        $luxuryCount   = (int) round($toGenerate * $luxuryPercent / 100);
-        $luxurySlots   = [];
-        if ($luxuryCount > 0 && $toGenerate > 0) {
-            $indices = range(0, $toGenerate - 1);
-            shuffle($indices);
-            $luxurySlots = array_flip(array_slice($indices, 0, $luxuryCount));
-        }
-
-        for ($i = 0; $i < $toGenerate; $i++) {
+        // SIP-0302: prospects, ready players and top players, in random order so a
+        // band does not land in a single expiry slice.
+        foreach (FreeAgentGenerator::bandsForBatch($toGenerate) as $i => $band) {
             if ($toGenerate > 1) {
                 // Spread: entry i gets a proportional slice across [minExpiry, ttlSeconds]
                 $fraction  = $i / ($toGenerate - 1);
@@ -2165,93 +2148,16 @@ class EconomyController extends Controller
             } else {
                 $expiresAt = $now + random_int($minExpiry, $ttlSeconds);
             }
-            $this->createGeneratedFreeAgentIntoPool($expiresAt, isset($luxurySlots[$i]));
+            $this->createGeneratedFreeAgentIntoPool($expiresAt, $band);
         }
 
         $total = (int) PlayerPool::find()->count();
         return ['generated' => $toGenerate, 'pool' => $total];
     }
 
-    private function createGeneratedFreeAgentIntoPool(?int $expiresAt = null, bool $luxury = false): void
+    private function createGeneratedFreeAgentIntoPool(int $expiresAt, string $band): void
     {
-        $position = $this->randomPositionForPool();
-        $profile  = WorldData::statProfile($position);
-
-        // Base: all low stats start flat. Luxury entries (SIP-0292) use wider,
-        // higher ranges throughout so the pool can occasionally produce a
-        // genuinely high-OVR free agent instead of always capping at 60.
-        $stats = $luxury ? [
-            'skill_po' => random_int(30, 50),
-            'skill_df' => random_int(30, 50),
-            'skill_cn' => random_int(30, 50),
-            'skill_pa' => random_int(30, 50),
-            'skill_rg' => random_int(30, 50),
-            'skill_cr' => random_int(30, 50),
-            'skill_tc' => random_int(30, 50),
-            'skill_tr' => random_int(30, 50),
-            'skill_cp' => random_int(15, 40),
-        ] : [
-            'skill_po' => random_int(15, 35),
-            'skill_df' => random_int(15, 35),
-            'skill_cn' => random_int(15, 35),
-            'skill_pa' => random_int(15, 35),
-            'skill_rg' => random_int(15, 35),
-            'skill_cr' => random_int(15, 35),
-            'skill_tc' => random_int(15, 35),
-            'skill_tr' => random_int(15, 35),
-            'skill_cp' => random_int(5, 30),
-        ];
-
-        // Override by role profile
-        foreach ($profile['primary'] as $s) {
-            $stats[$s] = $luxury ? random_int(60, 82) : random_int(45, 68);
-        }
-        foreach ($profile['secondary'] as $s) {
-            $stats[$s] = $luxury ? random_int(45, 68) : random_int(30, 55);
-        }
-        foreach ($profile['low'] as $s) {
-            $stats[$s] = $luxury ? random_int(25, 48) : random_int(10, 35);
-        }
-
-        // general_skill from 8 technical stats only (skill_cp excluded)
-        $sum = 0;
-        foreach (self::GENERAL_SKILL_STATS as $k) {
-            $sum += (int) $stats[$k];
-        }
-        $general = (int) round($sum / count(self::GENERAL_SKILL_STATS));
-        $general = $luxury ? max(58, min(80, $general)) : max(30, min(60, $general));
-
-        $foot = WorldData::randomFoot();
-        $nationality = WorldData::pickNationality();
-        $name = WorldData::randomFirstName($nationality) . ' ' . WorldData::randomLastName($nationality);
-        // Luxury entries read as released veterans, not academy-age rookies.
-        $age = $luxury ? random_int(24, 33) : random_int(17, 21);
-
-        $player = new Player();
-        $player->team_id = null;
-        $player->number = random_int(1, 99);
-        $player->name = $name;
-        $player->nationality = $nationality;
-        $player->age = $age;
-        $player->height_cm = PhysicalHelper::randomHeight($position);
-        $player->weight_kg = PhysicalHelper::randomWeight($position);
-        $player->position = $position;
-        $player->foot = $foot;
-        $player->skill_po = $stats['skill_po'];
-        $player->skill_df = $stats['skill_df'];
-        $player->skill_cn = $stats['skill_cn'];
-        $player->skill_pa = $stats['skill_pa'];
-        $player->skill_rg = $stats['skill_rg'];
-        $player->skill_cr = $stats['skill_cr'];
-        $player->skill_tc = $stats['skill_tc'];
-        $player->skill_tr = $stats['skill_tr'];
-        $player->skill_cp = $stats['skill_cp'];
-        $player->experience = random_int(1, 20);
-        $player->general_skill = $general;
-        $player->form = random_int(78, 100);
-        $player->freshness = random_int(80, 100);
-        $player->condition = random_int(80, 100);
-        $player->character = WorldData::CHARACTERS[array_rand(WorldData::CHARACTERS)];
+        $player = FreeAgentGenerator::build($this->randomPositionForPool(), $band);
         $player->save(false);
         PlayerAttributeHelper::ensureInitialTalents($player);
 
@@ -2266,7 +2172,7 @@ class EconomyController extends Controller
         $pool->asking_fee = $asking;
         $pool->salary_ask = $salaryAsk;
         $pool->available_since = time();
-        $pool->expires_at = $expiresAt ?? (time() + (AuctionService::hoursForType(MarketBid::TYPE_TRANSFER_MARKET) * 3600));
+        $pool->expires_at = $expiresAt;
         $pool->save(false);
 
         ScoutingService::notifyTeamsForNewMarketPlayer($player, $pool);
@@ -2326,47 +2232,20 @@ class EconomyController extends Controller
         return 'FW';
     }
 
-    private function maintainCpuRostersFromPool(int $minimumRoster): int
+    /**
+     * Keeps every CPU club at the minimum roster by generating players. Free agents are
+     * never taken from here: CPU clubs get them only by winning an auction (SIP-0302).
+     */
+    private function maintainCpuRosters(int $minimumRoster): int
     {
-        $cpuTeams = $this->cpuTeamsQuery()->all();
         $filled = 0;
         $season = $this->currentSeasonForGeneration();
 
-        foreach ($cpuTeams as $team) {
-            $roster = Player::find()->where(['team_id' => $team->id, 'is_youth' => 0])->all();
-            $count = count($roster);
-            $guard = 0;
-
-            while ($count < $minimumRoster && $guard < 30) {
-                $guard++;
-                $position = $this->pickNeededPositionForCpu((int) $team->id);
-                $pool = PlayerPool::findBestForPosition($position);
-
-                if ($pool && $pool->player) {
-                    $player = $pool->player;
-                    if ($player->team_id !== null) {
-                        $pool->delete();
-                        continue;
-                    }
-                    $player->team_id = (int) $team->id;
-                    $player->save(false);
-
-                    $contract = new Contract();
-                    $contract->player_id = (int) $player->id;
-                    $contract->team_id = (int) $team->id;
-                    $contract->salary = (int) $pool->salary_ask;
-                    $contract->season_start = $season;
-                    $contract->season_end = $season + 2;
-                    $contract->status = Contract::STATUS_ACTIVE;
-                    $contract->termination_fee = Contract::calcTerminationFee((int) $pool->salary_ask, 2, round(random_int(30, 60) / 100, 2));
-                    $contract->save(false);
-
-                    $pool->delete();
-                } else {
-                    $this->generatePlayerForCpuTeam((int) $team->id, $position, $season);
-                }
-
-                $count++;
+        foreach ($this->cpuTeamsQuery()->all() as $team) {
+            $teamId = (int) $team->id;
+            $count = (int) Player::find()->where(['team_id' => $teamId, 'is_youth' => 0])->count();
+            for (; $count < $minimumRoster; $count++) {
+                $this->generatePlayerForCpuTeam($teamId, $this->pickNeededPositionForCpu($teamId), $season);
                 $filled++;
             }
         }
@@ -2606,7 +2485,7 @@ class EconomyController extends Controller
     }
 
     /**
-     * @return array{offersHandled:int,offersCreated:int,listed:int,loaned:int}
+     * @return array{offersHandled:int,offersCreated:int,listed:int,loaned:int,auctionBids:int}
      */
     private function runCpuTransferMarketCycle(): array
     {
@@ -2629,13 +2508,10 @@ class EconomyController extends Controller
             $listed += $this->cpuListSurplusPlayer($team, $now);
         }
 
-        // Phase 2: fill free-agent needs, then create real TransferOffer rows.
-        // Offers created here can only be answered on the next hourly run.
-        foreach ($saleWindowCpuTeams as $team) {
-            if ($this->cpuTrySignFromPool($team, $season)) {
-                continue;
-            }
-        }
+        // Phase 2: bid on free-agent auctions (SIP-0302), then create real
+        // TransferOffer rows. Offers created here can only be answered on the
+        // next hourly run.
+        $auctionBids = (new FreeAgentAuctionService())->run($saleWindowCpuTeams, $now);
         // Service receives every CPU club: it applies the transfer-window gate
         // to sales, while loans remain available throughout the season.
         $offerResult = (new CpuTransferOfferService())->run($now, null, $cpuTeams);
@@ -2650,6 +2526,7 @@ class EconomyController extends Controller
             'offersCreated' => $offerResult['created'],
             'listed' => $listed,
             'loaned' => $loaned,
+            'auctionBids' => $auctionBids,
         ];
     }
 
@@ -2913,55 +2790,6 @@ class EconomyController extends Controller
         }
         $months = (int) floor((int) $team->budget / $monthlyWages);
         return min(26, max(20, 18 + $months));
-    }
-
-    private function cpuTrySignFromPool(Team $team, int $season): bool
-    {
-        $players = Player::find()->where(['team_id' => (int) $team->id, 'is_youth' => 0])->all();
-        $rosterCount = count($players);
-        $rosterCap = $this->cpuDynamicRosterCap($team);
-        if ($rosterCount >= $rosterCap) {
-            return false;
-        }
-
-        $position = $this->cpuNeededPosition((int) $team->id) ?? $this->pickNeededPositionForCpu((int) $team->id);
-        $pool = PlayerPool::findBestForPosition($position);
-        if (!$pool || !$pool->player) {
-            return false;
-        }
-        $player = $pool->player;
-        if ($player->team_id !== null) {
-            $pool->delete();
-            return false;
-        }
-
-        $fee = max(0, (int) $pool->asking_fee);
-        if ((int) $team->budget < $fee && $rosterCount >= 18) {
-            return false;
-        }
-
-        $player->team_id = (int) $team->id;
-        $player->save(false);
-
-        $contractSalary2 = (int) max(10000, (int) $pool->salary_ask);
-        $contract = new Contract();
-        $contract->player_id = (int) $player->id;
-        $contract->team_id = (int) $team->id;
-        $contract->salary = $contractSalary2;
-        $contract->season_start = $season;
-        $contract->season_end = $season + 2;
-        $contract->status = Contract::STATUS_ACTIVE;
-        $contract->termination_fee = Contract::calcTerminationFee($contractSalary2, 2, round(random_int(30, 60) / 100, 2));
-        $contract->save(false);
-
-        if ($fee > 0) {
-            $team->budget = max(0, (int) $team->budget - $fee);
-            $team->save(false, ['budget']);
-            TeamTransaction::log((int) $team->id, TeamTransaction::CAT_MARKET_PLAYER, -$fee, sprintf('Ingaggio %s dal mercato', $player->name));
-        }
-
-        $pool->delete();
-        return true;
     }
 
     private function cpuTryBuyListedPlayer(Team $team, int $season): bool
@@ -4231,17 +4059,17 @@ class EconomyController extends Controller
         $pool = PlayerPool::findOne($poolId);
         $player = $pool?->player;
         if (!$pool || !$player || $player->team_id !== null) {
-            return $this->resolveAsLost($bids, 'Giocatore non più disponibile', $now);
+            return $this->resolvePlayerAuctionAsLost($bids, $player, TransferNotificationService::AUCTION_UNAVAILABLE, $now);
         }
 
         $winner = $this->pickFirstAffordableBid($bids);
         if (!$winner) {
-            return $this->resolveAsLost($bids, 'Nessuna offerta valida', $now);
+            return $this->resolvePlayerAuctionAsLost($bids, $player, TransferNotificationService::AUCTION_NO_BUDGET, $now);
         }
 
         $winnerTeam = Team::findOne((int) $winner->team_id);
         if (!$winnerTeam) {
-            return $this->resolveAsLost($bids, 'Squadra non trovata', $now);
+            return $this->resolvePlayerAuctionAsLost($bids, $player, TransferNotificationService::AUCTION_ERROR, $now);
         }
 
         $tx = Yii::$app->db->beginTransaction();
@@ -4292,50 +4120,22 @@ class EconomyController extends Controller
                 $tx->rollBack();
             }
             Yii::warning('Auction transfer_market failed: ' . $e->getMessage(), 'economy');
-            return $this->resolveAsLost($bids, 'Errore sistema in assegnazione', $now);
+            return $this->resolvePlayerAuctionAsLost($bids, $player, TransferNotificationService::AUCTION_ERROR, $now);
         }
 
         \app\components\WeeklyMissionService::incrementTeam((int) $winnerTeam->id, 'transfer');
 
-        $playerName = (string) $player->name;
-        foreach ($bids as $bid) {
+        // A bid ranked above the winner was discarded because its club ran out of budget.
+        $winnerReached = false;
+        foreach ($this->sortBidsDesc($bids) as $bid) {
             $isWinner = (int) $bid->id === (int) $winner->id;
-            $note = $isWinner
-                ? "Asta vinta: {$playerName}"
-                : "Asta persa: {$playerName} (vinto da {$winnerTeam->name})";
-            $this->markBid($bid, $isWinner ? MarketBid::STATUS_WON : MarketBid::STATUS_LOST, $note, $now);
-        }
-
-        if ($winnerTeam->user_id) {
-            $fmtBid = number_format((int) $winner->bid_amount, 0, ',', '.');
-            NotificationService::notify(
-                (int) $winnerTeam->user_id,
-                NewsItem::CAT_TRANSFER,
-                '🏁',
-                "Asta vinta: {$player->name}",
-                "Acquisto completato a €{$fmtBid}.",
-                $this->safeUrl('/transfer/market'),
-                1,
-                "✅ Hai vinto l'asta per <b>{$player->name}</b>!\nCosto: €{$fmtBid}"
-            );
-        }
-        foreach ($bids as $bid) {
-            if ((int) $bid->id === (int) $winner->id) {
-                continue;
-            }
-            $loserTeam = \app\models\Team::findOne($bid->team_id);
-            if ($loserTeam && $loserTeam->user_id) {
-                NotificationService::notify(
-                    (int) $loserTeam->user_id,
-                    NewsItem::CAT_TRANSFER,
-                    '❌',
-                    "Asta persa: {$player->name}",
-                    "Vincitore: {$winnerTeam->name}",
-                    '',
-                    0,
-                    "❌ Hai perso l'asta per <b>{$player->name}</b>.\nVincitore: {$winnerTeam->name}"
-                );
-            }
+            $winnerReached = $winnerReached || $isWinner;
+            $result = match (true) {
+                $isWinner => TransferNotificationService::AUCTION_WON,
+                $winnerReached => TransferNotificationService::AUCTION_OUTBID,
+                default => TransferNotificationService::AUCTION_NO_BUDGET,
+            };
+            $this->closePlayerBid($bid, $player, $result, $now, $winner);
         }
 
         return ['resolved' => count($bids), 'won' => 1, 'lost' => max(0, count($bids) - 1)];
@@ -4744,11 +4544,41 @@ class EconomyController extends Controller
         return ['resolved' => count($bids), 'won' => 0, 'lost' => count($bids)];
     }
 
+    /**
+     * SIP-0302: closes a free-agent auction without a winner, telling every bidder why.
+     *
+     * @param MarketBid[] $bids
+     * @return array{resolved:int,won:int,lost:int}
+     */
+    private function resolvePlayerAuctionAsLost(array $bids, ?Player $player, string $result, int $now): array
+    {
+        foreach ($bids as $bid) {
+            $this->closePlayerBid($bid, $player, $result, $now);
+        }
+        return ['resolved' => count($bids), 'won' => 0, 'lost' => count($bids)];
+    }
+
+    private function closePlayerBid(
+        MarketBid $bid,
+        ?Player $player,
+        string $result,
+        int $now,
+        ?MarketBid $winner = null
+    ): void {
+        $this->markBid(
+            $bid,
+            $result === TransferNotificationService::AUCTION_WON ? MarketBid::STATUS_WON : MarketBid::STATUS_LOST,
+            TransferNotificationService::auctionNote($bid, $player, $result, $winner),
+            $now
+        );
+        TransferNotificationService::notifyAuctionClosed($bid, $player, $result, $winner);
+    }
+
     private function markBid(MarketBid $bid, string $status, string $note, int $now): void
     {
         $bid->status = $status;
         $bid->resolved_at = $now;
-        $bid->result_note = substr($note, 0, 255);
+        $bid->result_note = mb_substr($note, 0, 255);
         $bid->updated_at = $now;
         $bid->save(false, ['status', 'resolved_at', 'result_note', 'updated_at']);
         CpuCoachReviewService::syncBidResult($bid, $now);
@@ -5000,7 +4830,7 @@ class EconomyController extends Controller
             return ['expired' => 0, 'released' => 0];
         }
 
-        // Only human-managed teams: CPU players are handled by maintainCpuRostersFromPool
+        // Only human-managed teams: CPU players are handled by maintainCpuRosters
         $humanTeamIds = (array) Team::find()
             ->select('id')
             ->where(['id' => $competitionTeamIds, 'is_cpu' => 0])
@@ -6297,7 +6127,7 @@ class EconomyController extends Controller
 
         $this->cpuTickOnlyTeamId = $teamId;
         try {
-            $filled   = $this->maintainCpuRostersFromPool(18);
+            $filled   = $this->maintainCpuRosters(18);
             $staff    = $this->runCpuStaffHiringCycle();
             $coachReview = (new CpuCoachReviewService())->reviewTeam($team, $season, $now);
             $sponsors = $this->runCpuSponsorMarketCycle($season, $now);
@@ -6960,11 +6790,11 @@ class EconomyController extends Controller
         if ($poolId <= 0 || $amount <= 0) {
             throw new \DomainException('Invalid auction bid payload');
         }
-        $team = Team::findOne($teamId);
-        if ($team === null || (int) $team->budget < $amount) {
-            throw new \DomainException('Auction bid exceeds current team budget');
+        $team = Team::findOne(['id' => $teamId, 'is_cpu' => 1, 'is_active' => 1]);
+        if ($team === null) {
+            throw new \DomainException('CPU team not found');
         }
-        AuctionService::placeOrUpdateBid($teamId, MarketBid::TYPE_PLAYER_POOL, $poolId, $amount);
+        (new FreeAgentAuctionService())->bidForTeam($team, $poolId, $amount);
     }
 
     private function applyAiStaffFire(int $teamId, array $payload, int $now): void
