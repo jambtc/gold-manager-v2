@@ -148,8 +148,85 @@ final class OpponentAnalysisTest extends \Codeception\Test\Unit
             ],
         ]]);
 
-        $this->assertStringContainsString('"dept":{"DF":61}', $prompt);
+        $this->assertStringContainsString('from strongest to weakest: Defense 61.', $prompt);
         $this->assertStringNotContainsString('staff_multiplier', $prompt);
+    }
+
+    /**
+     * A real report called flanks rated 64 and 70 weak and the 62 centre solid, then advised
+     * attacking the flanks. The comparison must reach the model already made.
+     */
+    public function testStrongFlanksAreNeverPresentedAsTheZoneToAttack(): void
+    {
+        $facts = $this->invoke('buildKeyFacts', [[
+            'dept' => ['GK' => 60, 'DF' => 65, 'MF' => 57, 'WG' => 0, 'FW' => 55],
+            'lane' => [
+                'def' => ['l' => 64, 'c' => 60, 'r' => 70, 'overall' => 65],
+                'att' => ['l' => 44, 'c' => 63, 'r' => 44, 'overall' => 55],
+            ],
+        ], 'it-IT']);
+
+        $this->assertSame([
+            'I loro reparti dal più forte al più debole: Difesa 65, Portiere 60, Centrocampo 57, Attacco 55.',
+            'Difesa per lato: sinistra 64, centro 60, destra 70.',
+            'Difesa: punto più debole centro, punto più forte fascia destra.',
+            'Zona da attaccare: centro della loro difesa (per noi: centro).',
+            'Attacco per lato: sinistra 44, centro 63, destra 44.',
+            'Attacco: punto più debole fascia sinistra, punto più forte centro.',
+            'Zona da proteggere da parte nostra: centro, dove il loro attacco è più forte.',
+        ], $facts);
+    }
+
+    public function testZonesAreMirroredForTheManager(): void
+    {
+        $facts = $this->invoke('buildKeyFacts', [[
+            'lane' => [
+                'def' => ['l' => 50, 'c' => 60, 'r' => 62],
+                'att' => ['l' => 66, 'c' => 60, 'r' => 55],
+            ],
+        ], 'en-US']);
+
+        $this->assertContains('Zone to attack: left side of their defence (for us: right side).', $facts);
+        $this->assertContains('Zone to protect on our side: right side, where their attack is strongest.', $facts);
+    }
+
+    public function testBalancedOrMissingSidesNameNoZone(): void
+    {
+        $balanced = $this->invoke('buildKeyFacts', [['lane' => ['def' => ['l' => 60, 'c' => 61, 'r' => 62]]], 'en-US']);
+
+        $this->assertContains('Defense: no side is clearly weaker than the others.', $balanced);
+        $this->assertStringNotContainsString('Zone to attack', implode(' ', $balanced));
+        $this->assertSame([], $this->invoke('buildKeyFacts', [[], 'en-US']));
+        $this->assertSame([], $this->invoke('buildKeyFacts', [['lane' => ['def' => ['l' => 0, 'c' => 0, 'r' => 0]]], 'en-US']));
+    }
+
+    public function testModelReadsWordsInsteadOfInternalCodes(): void
+    {
+        $prompt = $this->invoke('buildPrompt', [[
+            'detail_tier' => 3,
+            'language' => 'it-IT',
+            'strength' => [
+                'quadrant' => ['def_l' => 64],
+                'lane' => ['def' => ['l' => 64, 'c' => 60, 'r' => 70]],
+            ],
+            'lineup' => [['name' => 'Bruno Brambilla', 'position' => 'DF', 'ovr' => 60, 'lane' => 3, 'zone' => 33]],
+            'special_roles' => ['corner' => ['name' => 'Gianluca Ferri', 'is_auto' => true], 'penalty' => null],
+        ]]);
+        $data = substr($prompt, strpos($prompt, 'Opponent data:'));
+
+        $this->assertStringContainsString('"ovr":60,"side":"fascia destra"', $data);
+        $this->assertStringContainsString('"special_roles":{"Calci d’angolo":"Gianluca Ferri"}', $data);
+        foreach (['def_l', '"lane"', '"strength"', '"zone"', 'is_auto'] as $code) {
+            $this->assertStringNotContainsString($code, $data);
+        }
+    }
+
+    public function testNotesIgnoreTheUnratedWingerEntry(): void
+    {
+        $strength = ['dept' => ['GK' => 55, 'DF' => 54, 'MF' => 50, 'WG' => 0, 'FW' => 56]];
+
+        $this->assertSame(['Attack line is the strongest.'], $this->invoke('buildStrengthNotes', [$strength, [], [], [], 0]));
+        $this->assertSame(['Midfield line is the most exposed.'], $this->invoke('buildWeaknessNotes', [$strength, [], [], 0]));
     }
 
     public function testNonArrayPayloadIsTolerated(): void

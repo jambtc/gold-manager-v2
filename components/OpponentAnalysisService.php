@@ -16,6 +16,9 @@ use Yii;
 
 final class OpponentAnalysisService
 {
+    /** Smaller rating differences between sides are not worth a tactical recommendation. */
+    private const CLEAR_SIDE_GAP = 3;
+
     private function __construct()
     {
     }
@@ -363,21 +366,12 @@ final class OpponentAnalysisService
     private static function buildStrengthNotes(array $strength, array $formationInfo, array $lineup, array $specialRoles, int $detailTier): array
     {
         $notes = [];
-        $dept = $strength['dept'] ?? [];
-        if (is_array($dept) && !empty($dept)) {
+        $dept = self::departments($strength);
+        if ($dept !== []) {
             arsort($dept);
-            $best = array_key_first($dept);
-            $worst = array_key_last($dept);
-            if ($best) {
-                $notes[] = Yii::t('app', '{line} line is the strongest.', [
-                    'line' => self::lineLabel((string) $best),
-                ]);
-            }
-            if ($worst) {
-                $notes[] = Yii::t('app', '{line} line is the most exposed.', [
-                    'line' => self::lineLabel((string) $worst),
-                ]);
-            }
+            $notes[] = Yii::t('app', '{line} line is the strongest.', [
+                'line' => self::lineLabel((string) array_key_first($dept)),
+            ]);
         }
 
         if (($formationInfo['tactic'] ?? '') === Yii::t('app', 'Defensive')) {
@@ -414,15 +408,12 @@ final class OpponentAnalysisService
     private static function buildWeaknessNotes(array $strength, array $formationInfo, array $lineup, int $detailTier): array
     {
         $notes = [];
-        $dept = $strength['dept'] ?? [];
-        if (is_array($dept) && !empty($dept)) {
+        $dept = self::departments($strength);
+        if ($dept !== []) {
             asort($dept);
-            $weakest = array_key_first($dept);
-            if ($weakest) {
-                $notes[] = Yii::t('app', 'Check the {line} lane.', [
-                    'line' => self::lineLabel((string) $weakest),
-                ]);
-            }
+            $notes[] = Yii::t('app', '{line} line is the most exposed.', [
+                'line' => self::lineLabel((string) array_key_first($dept)),
+            ]);
         }
 
         $tactic = (string) ($formationInfo['tactic'] ?? '');
@@ -663,16 +654,135 @@ final class OpponentAnalysisService
         return array_slice($history, 0, $limit);
     }
 
-    private static function lineLabel(string $role): string
+    private static function lineLabel(string $role, ?string $lang = null): string
     {
         return match ($role) {
-            'GK' => Yii::t('app', 'Goalkeeper'),
-            'DF' => Yii::t('app', 'Defense'),
-            'MF' => Yii::t('app', 'Midfield'),
-            'WG' => Yii::t('app', 'Winger'),
-            'FW' => Yii::t('app', 'Attack'),
+            'GK' => Yii::t('app', 'Goalkeeper', [], $lang),
+            'DF' => Yii::t('app', 'Defense', [], $lang),
+            'MF' => Yii::t('app', 'Midfield', [], $lang),
+            'FW' => Yii::t('app', 'Attack', [], $lang),
             default => strtoupper($role),
         };
+    }
+
+    private static function sideLabel(string $side, string $lang): string
+    {
+        return match ($side) {
+            'l' => Yii::t('app', 'left side', [], $lang),
+            'r' => Yii::t('app', 'right side', [], $lang),
+            default => Yii::t('app', 'centre', [], $lang),
+        };
+    }
+
+    /**
+     * Rated departments only. The profile also carries a WG entry that is always 0 and would
+     * otherwise be reported as the weakest line of every team.
+     *
+     * @param array<string, mixed> $strength
+     * @return array<string, int>
+     */
+    private static function departments(array $strength): array
+    {
+        $dept = array_intersect_key((array) ($strength['dept'] ?? []), array_flip(['GK', 'DF', 'MF', 'FW']));
+
+        return array_filter(array_map('intval', $dept));
+    }
+
+    /**
+     * Comparisons are worked out here, not by the model: asked to compare the raw ratings, it
+     * called the opponent's strongest flank a weakness and advised attacking it.
+     * The lane values are the ones the match engine uses.
+     *
+     * @param array<string, mixed> $strength
+     * @return string[]
+     */
+    private static function buildKeyFacts(array $strength, string $lang): array
+    {
+        $facts = [];
+        $dept = self::departments($strength);
+        if ($dept !== []) {
+            arsort($dept);
+            $ratings = [];
+            foreach ($dept as $role => $score) {
+                $ratings[] = self::lineLabel($role, $lang) . ' ' . $score;
+            }
+            $facts[] = Yii::t('app', 'Their departments from strongest to weakest: {ratings}.', [
+                'ratings' => implode(', ', $ratings),
+            ], $lang);
+        }
+
+        foreach (['def' => 'DF', 'mid' => 'MF', 'att' => 'FW'] as $band => $role) {
+            $sides = array_intersect_key((array) ($strength['lane'][$band] ?? []), ['l' => 0, 'c' => 0, 'r' => 0]);
+            $sides = array_map('intval', $sides);
+            if (count($sides) !== 3 || min($sides) <= 0) {
+                continue;
+            }
+            $facts[] = Yii::t('app', '{line} by side: left {l}, centre {c}, right {r}.', [
+                'line' => self::lineLabel($role, $lang),
+            ] + $sides, $lang);
+
+            asort($sides);
+            $weakest = (string) array_key_first($sides);
+            $strongest = (string) array_key_last($sides);
+            if ($sides[$strongest] - $sides[$weakest] < self::CLEAR_SIDE_GAP) {
+                $facts[] = Yii::t('app', '{line}: no side is clearly weaker than the others.', [
+                    'line' => self::lineLabel($role, $lang),
+                ], $lang);
+                continue;
+            }
+            $facts[] = Yii::t('app', '{line}: weakest point {weakest}, strongest point {strongest}.', [
+                'line' => self::lineLabel($role, $lang),
+                'weakest' => self::sideLabel($weakest, $lang),
+                'strongest' => self::sideLabel($strongest, $lang),
+            ], $lang);
+
+            // Teams face each other: their left is our right.
+            $mirror = ['l' => 'r', 'c' => 'c', 'r' => 'l'];
+            if ($band === 'def') {
+                $facts[] = Yii::t('app', 'Zone to attack: {theirs} of their defence (for us: {ours}).', [
+                    'theirs' => self::sideLabel($weakest, $lang),
+                    'ours' => self::sideLabel($mirror[$weakest], $lang),
+                ], $lang);
+            } elseif ($band === 'att') {
+                $facts[] = Yii::t('app', 'Zone to protect on our side: {ours}, where their attack is strongest.', [
+                    'ours' => self::sideLabel($mirror[$strongest], $lang),
+                ], $lang);
+            }
+        }
+
+        return $facts;
+    }
+
+    /**
+     * The payload as the model reads it: conclusions instead of raw ratings, words instead of
+     * internal codes, and none of the fields it cannot use.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    private static function readablePayload(array $payload, string $lang): array
+    {
+        $payload['key_facts'] = self::buildKeyFacts((array) ($payload['strength'] ?? []), $lang);
+        unset($payload['strength']);
+
+        $sides = [1 => 'l', 2 => 'c', 3 => 'r'];
+        $payload['lineup'] = array_map(static fn(array $row): array => [
+            'name' => (string) ($row['name'] ?? ''),
+            'position' => (string) ($row['position'] ?? ''),
+            'ovr' => (int) ($row['ovr'] ?? 0),
+            'side' => self::sideLabel($sides[(int) ($row['lane'] ?? 2)] ?? 'c', $lang),
+        ], array_values((array) ($payload['lineup'] ?? [])));
+
+        $roles = [];
+        foreach (['captain' => 'Captain', 'penalty' => 'Penalty taker', 'freekick' => 'Free kick taker', 'corner' => 'Corner taker'] as $key => $label) {
+            $name = (string) ($payload['special_roles'][$key]['name'] ?? '');
+            if ($name !== '') {
+                $roles[Yii::t('app', $label, [], $lang)] = $name;
+            }
+        }
+        $payload['special_roles'] = $roles;
+
+        return $payload;
     }
 
     private static function tacticLabel(string $tactic): string
@@ -859,13 +969,9 @@ final class OpponentAnalysisService
      */
     private static function buildPrompt(array $payload): string
     {
-        // Per-player scores are keyed by a bare id that the model cannot match to the lineup
-        // names. They are about a quarter of the prompt and push it towards the context limit.
-        unset($payload['strength']['players']);
-
-        $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $tier = (int) ($payload['detail_tier'] ?? 0);
         $lang = self::normalizeLanguage((string) ($payload['language'] ?? (Yii::$app->language ?? 'it-IT')));
+        $json = json_encode(self::readablePayload($payload, $lang), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $langInstruction = Yii::t('app', 'Always respond in English.', [], $lang);
         $tierInstructions = match (true) {
             $tier <= 1 => Yii::t('app', '- Return: summary, strengths, weaknesses. counter_measures and danger_players must be empty arrays.', [], $lang),
@@ -888,8 +994,8 @@ Return ONLY valid JSON. No markdown. No text outside JSON.
 
 The data below describes the OPPONENT:
 - formation: their shape (module, tactic, marking, offside_trap, trained_tactic, effort_level 0-100).
-- strength.dept: their department ratings GK/DF/MF/FW on a 0-100 scale.
-- lineup: their XI, each with position, ovr and lane (1 = their left, 2 = centre, 3 = their right).
+- key_facts: conclusions our analytics already calculated from their ratings (0-100 scale).
+- lineup: their XI, each with position, ovr and the side of the pitch they play on.
 - special_roles: their captain and set-piece takers.
 - recent_formations: formations actually used in previous completed senior matches, newest
   first. The analyst tier limits how many matches are visible. Use this only to identify
@@ -906,17 +1012,21 @@ Task:
 {$lineupInstruction}
 
 Rules:
-- Ground every statement in the data: name a department rating, a lane, a player or a number.
-- Be specific, not generic: "exposed right lane, DF 48" beats "decent defence".
+- key_facts are authoritative: never contradict them and never redo the comparison yourself.
+  A side or department goes in weaknesses only if key_facts calls it weakest, and in strengths
+  only if key_facts calls it strongest.
+- The zone to attack is the one named in key_facts. If key_facts names none, do not suggest one.
+- Ground every statement in the data: name a department, a side, a player or a number.
+- Be specific, not generic: "exposed right side, 48" beats "decent defence".
 - Never invent players, ratings, tactics or events that are not in the data.
 - coach_read is QUALITATIVE. Describe the coach's tendency and what to expect from him:
   match phases are fine ("late on", "once the game turns", "in the closing stages"), but you
   must NEVER state a minute, an interval, a threshold or a count of substitutions. Those are
   engine internals you do not have, and inventing them would be a lie told convincingly.
 - coach_read must say what it means for US, not just describe him.
-- Never quote a raw internal code (like counter_attack or fitness_guru) back at the manager:
-  say it in your own words, in the reply language.
-- Remember lanes are mirrored: to attack their weak lane 3 (right) we attack down our left.
+- Never quote a raw internal code or a field name (like counter_attack, fitness_guru, my_att or
+  key_facts) back at the manager: say it in your own words, in the reply language.
+- Left and right in key_facts are already mirrored for us: copy them as they are.
 - Each list item max 15 words, no filler and no repetition of the summary.
 - The summary must give the manager one actionable insight, not restate the data.
 
