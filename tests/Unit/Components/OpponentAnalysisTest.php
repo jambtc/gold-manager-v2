@@ -55,13 +55,13 @@ final class OpponentAnalysisTest extends \Codeception\Test\Unit
     {
         $out = $this->invoke('sanitizeLineupRationale', [
             [
-                ['id' => 2, 'why' => 'Attacks their weak right lane.'],
+                ['id' => 2, 'why' => 'Attacks their weak midfield.'],
                 ['id' => 1, 'why' => 'Matches their midfield.'],
             ],
             $this->suggested(),
         ]);
 
-        $this->assertSame([2 => 'Attacks their weak right lane.', 1 => 'Matches their midfield.'], $out);
+        $this->assertSame([2 => 'Attacks their weak midfield.', 1 => 'Matches their midfield.'], $out);
     }
 
     public function testRationaleForUnsuggestedFormationIsDropped(): void
@@ -148,56 +148,109 @@ final class OpponentAnalysisTest extends \Codeception\Test\Unit
             ],
         ]]);
 
-        $this->assertStringContainsString('from strongest to weakest: Defense 61.', $prompt);
+        $this->assertStringContainsString('"departments":{"Defense":61}', $prompt);
         $this->assertStringNotContainsString('staff_multiplier', $prompt);
     }
 
+    /** Their centre is the weak side of the defence, their right flank the strong one. */
+    private const STRONG_FLANKS = [
+        'dept' => ['GK' => 60, 'DF' => 65, 'MF' => 57, 'WG' => 0, 'FW' => 55],
+        'lane' => [
+            'def' => ['l' => 64, 'c' => 60, 'r' => 70, 'overall' => 65],
+            'att' => ['l' => 44, 'c' => 63, 'r' => 44, 'overall' => 55],
+        ],
+    ];
+
     /**
-     * A real report called flanks rated 64 and 70 weak and the 62 centre solid, then advised
-     * attacking the flanks. The comparison must reach the model already made.
+     * The model called flanks rated 64 and 70 weak and advised attacking them, so the rated
+     * facts are written in code.
      */
     public function testStrongFlanksAreNeverPresentedAsTheZoneToAttack(): void
     {
-        $facts = $this->invoke('buildKeyFacts', [[
-            'dept' => ['GK' => 60, 'DF' => 65, 'MF' => 57, 'WG' => 0, 'FW' => 55],
-            'lane' => [
-                'def' => ['l' => 64, 'c' => 60, 'r' => 70, 'overall' => 65],
-                'att' => ['l' => 44, 'c' => 63, 'r' => 44, 'overall' => 55],
-            ],
-        ], 'it-IT']);
-
         $this->assertSame([
-            'I loro reparti dal più forte al più debole: Difesa 65, Portiere 60, Centrocampo 57, Attacco 55.',
-            'Difesa per lato: sinistra 64, centro 60, destra 70.',
-            'Difesa: punto più debole centro, punto più forte fascia destra.',
-            'Zona da attaccare: centro della loro difesa (per noi: centro).',
-            'Attacco per lato: sinistra 44, centro 63, destra 44.',
-            'Attacco: punto più debole fascia sinistra, punto più forte centro.',
-            'Zona da proteggere da parte nostra: centro, dove il loro attacco è più forte.',
-        ], $facts);
+            'strengths' => [
+                'Reparto più forte: Difesa (65).',
+                'Difesa: punto più forte fascia destra (70).',
+                'Attacco: punto più forte centro (63).',
+            ],
+            'weaknesses' => [
+                'Reparto più debole: Attacco (55).',
+                'Difesa: punto più debole centro (60).',
+                'Attacco: punto più debole fascia sinistra, fascia destra (44).',
+            ],
+            'zones' => [
+                'Zona da attaccare: centro della loro difesa (per noi: centro).',
+                'Zona da proteggere da parte nostra: centro, dove il loro attacco è più forte.',
+            ],
+        ], $this->invoke('buildFindings', [self::STRONG_FLANKS, 'it-IT']));
     }
 
     public function testZonesAreMirroredForTheManager(): void
     {
-        $facts = $this->invoke('buildKeyFacts', [[
+        $zones = $this->invoke('buildFindings', [[
             'lane' => [
                 'def' => ['l' => 50, 'c' => 60, 'r' => 62],
                 'att' => ['l' => 66, 'c' => 60, 'r' => 55],
             ],
-        ], 'en-US']);
+        ], 'en-US'])['zones'];
 
-        $this->assertContains('Zone to attack: left side of their defence (for us: right side).', $facts);
-        $this->assertContains('Zone to protect on our side: right side, where their attack is strongest.', $facts);
+        $this->assertSame([
+            'Zone to attack: left side of their defence (for us: right side).',
+            'Zone to protect on our side: right side, where their attack is strongest.',
+        ], $zones);
     }
 
-    public function testBalancedOrMissingSidesNameNoZone(): void
+    public function testBalancedOrMissingRatingsYieldNoFindings(): void
     {
-        $balanced = $this->invoke('buildKeyFacts', [['lane' => ['def' => ['l' => 60, 'c' => 61, 'r' => 62]]], 'en-US']);
+        $none = ['strengths' => [], 'weaknesses' => [], 'zones' => []];
 
-        $this->assertContains('Defense: no side is clearly weaker than the others.', $balanced);
-        $this->assertStringNotContainsString('Zone to attack', implode(' ', $balanced));
-        $this->assertSame([], $this->invoke('buildKeyFacts', [[], 'en-US']));
-        $this->assertSame([], $this->invoke('buildKeyFacts', [['lane' => ['def' => ['l' => 0, 'c' => 0, 'r' => 0]]], 'en-US']));
+        $this->assertSame($none, $this->invoke('buildFindings', [['lane' => ['def' => ['l' => 60, 'c' => 61, 'r' => 62]]], 'en-US']));
+        $this->assertSame($none, $this->invoke('buildFindings', [['lane' => ['def' => ['l' => 0, 'c' => 0, 'r' => 0]]], 'en-US']));
+        $this->assertSame($none, $this->invoke('buildFindings', [[], 'en-US']));
+    }
+
+    /** The wrong sentences are real answers of the analysis model. */
+    public function testModelCannotContradictTheRatedFacts(): void
+    {
+        $report = $this->invoke('composeReport', [[
+            'summary' => 'Gioca in un sistema difensivo bilanciato. La fascia sinistra è debole.',
+            'strengths' => ['Difesa centrale solida con valutazione 60.'],
+            'weaknesses' => ['Difesa a sinistra è la più debole con valutazione 64.'],
+            'counter_measures' => [
+                'Concentrarsi sulla fascia destra per sfruttare la loro debolezza difensiva.',
+                'Pressare il centrocampo, il reparto che costruisce il gioco.',
+                'Mantenere la pressione sul centro per impedire loro di costruire gioco.',
+            ],
+            'danger_players' => ['Gianluca Ferri: pericoloso su punizione.', ['not' => 'text'], ' '],
+            'coach_read' => ['Tende a cambiare tattica in partita.'],
+            'lineup_rationale' => [
+                ['id' => 1, 'why' => 'Equilibrio contro la loro struttura.'],
+                ['id' => 2, 'why' => 'Massimizza l’attacco contro la loro debolezza centrale.'],
+            ],
+        ], self::STRONG_FLANKS, $this->suggested(), 3, true, 'it-IT']);
+
+        $this->assertSame('Gioca in un sistema difensivo bilanciato.', $report['summary']);
+        $this->assertNotContains('Difesa centrale solida con valutazione 60.', $report['strengths']);
+        $this->assertContains('Difesa: punto più debole centro (60).', $report['weaknesses']);
+        $this->assertSame([
+            'Zona da attaccare: centro della loro difesa (per noi: centro).',
+            'Zona da proteggere da parte nostra: centro, dove il loro attacco è più forte.',
+            'Pressare il centrocampo, il reparto che costruisce il gioco.',
+        ], $report['counter_measures']);
+        $this->assertSame(['Gianluca Ferri: pericoloso su punizione.'], $report['danger_players']);
+        $this->assertSame([1 => 'Equilibrio contro la loro struttura.'], $report['lineup_rationale']);
+    }
+
+    public function testReportKeepsASummaryAndRespectsTheAnalystTier(): void
+    {
+        $report = $this->invoke('composeReport', [
+            ['summary' => 'Attack down the left flank.', 'counter_measures' => ['Press high.'], 'coach_read' => ['Cautious.']],
+            self::STRONG_FLANKS, [], 2, true, 'en-US',
+        ]);
+
+        $this->assertSame('Strongest department: Defense (65). Weakest department: Attack (55).', $report['summary']);
+        $this->assertSame([], $report['counter_measures']);
+        $this->assertSame([], $report['coach_read']);
     }
 
     public function testModelReadsWordsInsteadOfInternalCodes(): void
@@ -206,6 +259,7 @@ final class OpponentAnalysisTest extends \Codeception\Test\Unit
             'detail_tier' => 3,
             'language' => 'it-IT',
             'strength' => [
+                'dept' => ['DF' => 61, 'WG' => 0],
                 'quadrant' => ['def_l' => 64],
                 'lane' => ['def' => ['l' => 64, 'c' => 60, 'r' => 70]],
             ],
@@ -214,9 +268,10 @@ final class OpponentAnalysisTest extends \Codeception\Test\Unit
         ]]);
         $data = substr($prompt, strpos($prompt, 'Opponent data:'));
 
-        $this->assertStringContainsString('"ovr":60,"side":"fascia destra"', $data);
+        $this->assertStringContainsString('{"name":"Bruno Brambilla","position":"DF","ovr":60}', $data);
         $this->assertStringContainsString('"special_roles":{"Calci d’angolo":"Gianluca Ferri"}', $data);
-        foreach (['def_l', '"lane"', '"strength"', '"zone"', 'is_auto'] as $code) {
+        $this->assertStringContainsString('"departments":{"Difesa":61}', $data);
+        foreach (['def_l', 'fascia', '"lane"', '"strength"', '"zone"', 'is_auto'] as $code) {
             $this->assertStringNotContainsString($code, $data);
         }
     }
