@@ -96,4 +96,19 @@ final class CpuAiDecisionOutcomeTest extends \Codeception\Test\Unit
         verify($d->next_apply_at)->null();
         verify($d->apply_error)->equals('still broken');
     }
+
+    /** SIP-0300: nothing to act on closes the decision at once, without retries. */
+    public function testSkippedClosesWithoutRetry(): void
+    {
+        $d = $this->freshDecision();
+        $outcome = $this->controller()->recordDecisionSkipped($d, 'No surplus player could be listed');
+
+        $d->refresh();
+        verify($outcome)->equals('skipped');
+        verify($d->apply_status)->equals(CpuAiDecision::STATUS_SKIPPED);
+        verify((int) $d->apply_attempts)->equals(1);
+        verify($d->executed_at)->null();
+        verify($d->next_apply_at)->null();
+        verify($d->apply_error)->equals('No surplus player could be listed');
+    }
 }

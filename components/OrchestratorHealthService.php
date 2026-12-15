@@ -338,50 +338,71 @@ final class OrchestratorHealthService
         ];
     }
 
-    /** @return array{status:string,reason:string,detail:string,generated:int,applied:int,event_id:int|null} */
+    /** SIP-0300: the CPU AI outcome is judged over all decisions of this window, not one cycle. */
+    private const CPU_AI_WINDOW_SECONDS = 86400;
+
+    /** @return array{status:string,reason:string,detail:string,generated:int,applied:int,skipped:int,failed:int,event_id:int|null} */
     private static function cpuAiHealth(int $now): array
     {
+        $empty = ['generated' => 0, 'applied' => 0, 'skipped' => 0, 'failed' => 0, 'event_id' => null];
         if (!self::envBool('GM_AI_MANAGER_ENABLED')) {
-            return ['status' => 'disabled', 'reason' => 'disabled', 'detail' => 'CPU AI manager disabled by environment.', 'generated' => 0, 'applied' => 0, 'event_id' => null];
+            return ['status' => 'disabled', 'reason' => 'disabled', 'detail' => 'CPU AI manager disabled by environment.'] + $empty;
         }
 
+        // Cycles still queued or running are not a failure: judge the latest finished one.
         $event = (new Query())
             ->from('{{%orchestrator_event}}')
-            ->where(['event_type' => 'cpu.ai_strategy'])
+            ->where(['event_type' => 'cpu.ai_strategy', 'status' => ['done', 'failed']])
             ->orderBy(['id' => SORT_DESC])
             ->one();
         if (!$event) {
-            return ['status' => 'warning', 'reason' => 'no_cycle', 'detail' => 'No CPU AI strategy cycle recorded.', 'generated' => 0, 'applied' => 0, 'event_id' => null];
+            return ['status' => 'warning', 'reason' => 'no_cycle', 'detail' => 'No CPU AI strategy cycle recorded.'] + $empty;
         }
+        $empty['event_id'] = (int) $event['id'];
         if ((string) $event['status'] !== 'done') {
-            return ['status' => 'critical', 'reason' => 'cycle_failed', 'detail' => (string) ($event['last_error'] ?? 'Latest CPU AI cycle did not finish.'), 'generated' => 0, 'applied' => 0, 'event_id' => (int) $event['id']];
+            return ['status' => 'critical', 'reason' => 'cycle_failed', 'detail' => (string) ($event['last_error'] ?? 'Latest CPU AI cycle did not finish.')] + $empty;
         }
 
-        $from = (int) $event['created_at'];
-        $to = max($from, (int) ($event['processed_at'] ?? $from)) + 600;
-        $base = (new Query())
+        $counts = (new Query())
+            ->select(['n' => 'COUNT(*)', 'apply_status'])
             ->from('{{%cpu_ai_decision}}')
-            ->where(['team_id' => (int) $event['aggregate_id']])
-            ->andWhere(['between', 'created_at', $from, $to]);
-        $generated = (int) (clone $base)->count();
-        $applied = (int) (clone $base)->andWhere(['apply_status' => 'applied'])->count();
+            ->where(['>=', 'created_at', $now - self::CPU_AI_WINDOW_SECONDS])
+            ->groupBy('apply_status')
+            ->indexBy('apply_status')
+            ->column();
+        $generated = (int) array_sum($counts);
+        $applied = (int) ($counts['applied'] ?? 0);
+        $failed = (int) ($counts['failed'] ?? 0);
 
+        return self::cpuAiWindowOutcome($generated, $applied, $failed) + [
+            'generated' => $generated,
+            'applied' => $applied,
+            'skipped' => (int) ($counts['skipped'] ?? 0),
+            'failed' => $failed,
+            'event_id' => (int) $event['id'],
+        ];
+    }
+
+    /**
+     * SIP-0300: ok when anything was applied in the window; critical only for real failures
+     * with nothing applied, or when nothing was persisted at all; otherwise a warning (only
+     * skipped, pending or expired decisions).
+     *
+     * @return array{status:string,reason:string,detail:string}
+     */
+    public static function cpuAiWindowOutcome(int $generated, int $applied, int $failed): array
+    {
         if ($generated === 0) {
-            return ['status' => 'critical', 'reason' => 'no_decisions', 'detail' => 'Latest completed cycle persisted no decisions.', 'generated' => 0, 'applied' => 0, 'event_id' => (int) $event['id']];
+            return ['status' => 'critical', 'reason' => 'no_decisions', 'detail' => 'No CPU AI decision persisted in the last 24 hours.'];
         }
-        if ($applied === 0) {
-            $recent = (int) ($event['processed_at'] ?? 0) >= $now - 900;
-            return [
-                'status' => $recent ? 'warning' : 'critical',
-                'reason' => 'no_applied_decisions',
-                'detail' => $recent ? 'Decisions are awaiting the apply pipeline.' : 'Latest completed cycle produced no applied decisions.',
-                'generated' => $generated,
-                'applied' => 0,
-                'event_id' => (int) $event['id'],
-            ];
+        if ($applied > 0) {
+            return ['status' => 'ok', 'reason' => 'healthy', 'detail' => 'CPU AI decisions applied in the last 24 hours.'];
+        }
+        if ($failed > 0) {
+            return ['status' => 'critical', 'reason' => 'no_applied_decisions', 'detail' => 'CPU AI decisions failed in the last 24 hours and none was applied.'];
         }
 
-        return ['status' => 'ok', 'reason' => 'healthy', 'detail' => 'Latest CPU AI cycle applied domain work.', 'generated' => $generated, 'applied' => $applied, 'event_id' => (int) $event['id']];
+        return ['status' => 'warning', 'reason' => 'nothing_applied', 'detail' => 'No CPU AI decision applied in the last 24 hours: only skipped or pending ones.'];
     }
 
     /**

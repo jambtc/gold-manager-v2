@@ -218,7 +218,9 @@ class EconomyController extends Controller
                 }
             }
 
-            if ($delta === 0 && $matchRev === 0) continue;
+            if ($delta === 0 && $matchRev === 0) {
+                continue;
+            }
 
             $team->budget += $delta;
             $team->save(false);
@@ -243,7 +245,8 @@ class EconomyController extends Controller
                     $delta >= 0
                         ? sprintf('Bilancio settimanale: +€%s', number_format($delta, 0, ',', '.'))
                         : sprintf('Bilancio settimanale: −€%s', number_format(abs($delta), 0, ',', '.')),
-                    sprintf('Giocatori −€%s | Staff −€%s | Biglietti +€%s | Sponsor +€%s | TV +€%s | Ampliamenti +€%s',
+                    sprintf(
+                        'Giocatori −€%s | Staff −€%s | Biglietti +€%s | Sponsor +€%s | TV +€%s | Ampliamenti +€%s',
                         number_format($playerWages, 0, ',', '.'),
                         number_format($staffWages, 0, ',', '.'),
                         number_format($matchRev, 0, ',', '.'),
@@ -321,7 +324,9 @@ class EconomyController extends Controller
             if ($loanStats['paid'] + $loanStats['missed'] + $loanStats['defaulted'] > 0) {
                 $this->stdout(sprintf(
                     "🏦 Loan installments — paid: %d | missed: %d | defaulted: %d\n",
-                    $loanStats['paid'], $loanStats['missed'], $loanStats['defaulted']
+                    $loanStats['paid'],
+                    $loanStats['missed'],
+                    $loanStats['defaulted']
                 ));
             }
 
@@ -1247,8 +1252,11 @@ class EconomyController extends Controller
                 $isHome   = (int) $lastFixture->home_team_id === (int) $team->id;
                 $teamScore = $isHome ? (int) $lastFixture->home_score : (int) $lastFixture->away_score;
                 $oppScore  = $isHome ? (int) $lastFixture->away_score : (int) $lastFixture->home_score;
-                if ($teamScore > $oppScore) { $teamWon  = true; }
-                elseif ($teamScore < $oppScore) { $teamLost = true; }
+                if ($teamScore > $oppScore) {
+                    $teamWon  = true;
+                } elseif ($teamScore < $oppScore) {
+                    $teamLost = true;
+                }
                 if ($lastFixture->competition && $lastFixture->competition->type === 'friendly') {
                     $competitionWeight = 0.35;
                     $lastWasFriendly = true;
@@ -1263,7 +1271,8 @@ class EconomyController extends Controller
             // SIP-0211 Part B: active-trait state, once per newly-processed fixture.
             if (!$moraleAlreadyProcessed && $moraleFixtureId > 0) {
                 $traitStateChanged = false;
-                if (\app\components\CoachTraitService::earnsRestDay($coachTrait, $teamWon, $lastWasFriendly)
+                if (
+                    \app\components\CoachTraitService::earnsRestDay($coachTrait, $teamWon, $lastWasFriendly)
                     && (int) $team->coach_rest_available !== 1
                 ) {
                     $team->coach_rest_available = 1;
@@ -1290,15 +1299,23 @@ class EconomyController extends Controller
                 $moraleDelta = 0;
 
                 if (!$moraleAlreadyProcessed && $moraleFixtureId > 0) {
-                    if ($teamWon)  { $moraleDelta += isset($starterIds[$pid]) ? 5 : 2; }
-                    if ($teamLost) { $moraleDelta -= 2; }
+                    if ($teamWon) {
+                        $moraleDelta += isset($starterIds[$pid]) ? 5 : 2;
+                    }
+                    if ($teamLost) {
+                        $moraleDelta -= 2;
+                    }
                     // SIP-0211 Part B: Dressing-room Leader cancels the bench penalty.
-                    if (!isset($starterIds[$pid]) && !$teamWon
-                        && !\app\components\CoachTraitService::keepsBenchMorale($coachTrait)) {
+                    if (
+                        !isset($starterIds[$pid]) && !$teamWon
+                        && !\app\components\CoachTraitService::keepsBenchMorale($coachTrait)
+                    ) {
                         $moraleDelta -= 1;
                     }
                 }
-                if ($player->injury_weeks > 0) { $moraleDelta -= 8; }
+                if ($player->injury_weeks > 0) {
+                    $moraleDelta -= 8;
+                }
 
                 /** @var Contract|null $contract */
                 $contract = $activeContracts[$pid] ?? null;
@@ -1354,7 +1371,7 @@ class EconomyController extends Controller
             $this->stdout(
                 "📈 {$team->name}: training={$improved} · talenti +lvl {$talentLevelUps} · "
                 . "fatica(load {$avgLoad}) freshnessAdj={$freshnessAdjusted} · "
-                . "matchSoon=" . ($matchSoon ? 'yes' : 'no') . " formPenalty=" . round($formPenalties, 2)
+                . 'matchSoon=' . ($matchSoon ? 'yes' : 'no') . ' formPenalty=' . round($formPenalties, 2)
                 . " injuries={$trainingInjuries}\n"
             );
         }
@@ -1598,7 +1615,7 @@ class EconomyController extends Controller
                 if ($topAssist) {
                     $this->grantSeasonAward($competition, $newSeason - 1, (int) $topAssist['player_id'], WageDemand::AWARD_TOP_ASSIST);
                 }
-                $this->stdout("🥇 Premi capocannoniere/assist man: " . (($topScorer ? 1 : 0) + ($topAssist ? 1 : 0)) . "\n");
+                $this->stdout('🥇 Premi capocannoniere/assist man: ' . (($topScorer ? 1 : 0) + ($topAssist ? 1 : 0)) . "\n");
             }
 
             // SIP-0150: evaluate board mandates for the season just ended
@@ -1610,7 +1627,8 @@ class EconomyController extends Controller
                         \app\components\BoardMandateService::evaluate((int) $tid, (int) $newSeason - 1, $rankedTeamIds);
                         $mandateEval++;
                     }
-                } catch (\Throwable) {}
+                } catch (\Throwable) {
+                }
             }
             $this->stdout("📋 Board mandate valutati: {$mandateEval}\n");
 
@@ -1628,7 +1646,10 @@ class EconomyController extends Controller
                     if ($uid) {
                         \app\components\AchievementService::checkPromotion((int) $uid, (int) $tid);
                         \app\components\AchievementService::checkSeasonalObjectives(
-                            (int) $uid, (int) $tid, (int) $competition->id, (int) $newSeason - 1
+                            (int) $uid,
+                            (int) $tid,
+                            (int) $competition->id,
+                            (int) $newSeason - 1
                         );
 
                         // Champion trophy for position 1 (rankedTeamIds[0] = first place)
@@ -1646,7 +1667,8 @@ class EconomyController extends Controller
                             );
                         }
                     }
-                } catch (\Throwable) {}
+                } catch (\Throwable) {
+                }
             }
 
             // SIP-0224: pay the configurable position prizes for the concluded season.
@@ -1706,7 +1728,8 @@ class EconomyController extends Controller
                         \app\components\BoardMandateService::assignForTeam((int) $tid, $competitionId, $newSeason);
                         $mandateAssigned++;
                     }
-                } catch (\Throwable) {}
+                } catch (\Throwable) {
+                }
             }
             $this->stdout("📋 Board mandate assegnati: {$mandateAssigned}\n");
 
@@ -1734,7 +1757,7 @@ class EconomyController extends Controller
                 ['yellow_cards' => 0, 'red_cards' => 0],
                 ['team_id' => $nextSeasonTeamIds]
             );
-            $this->stdout("🟨 Cartellini stagionali azzerati per " . count($nextSeasonTeamIds) . " squadre\n");
+            $this->stdout('🟨 Cartellini stagionali azzerati per ' . count($nextSeasonTeamIds) . " squadre\n");
 
             ['generated' => $generatedYouth, 'pool' => $poolCount] = $this->maintainPlayerPool();
             $cpuFilled = $this->maintainCpuRostersFromPool(18);
@@ -1832,7 +1855,9 @@ class EconomyController extends Controller
                 : Yii::t('app', 'Top Assist');
 
             NewsService::create(
-                (int) $team->user_id, 'contract', '🏆',
+                (int) $team->user_id,
+                'contract',
+                '🏆',
                 Yii::t('app', 'Wage increase request'),
                 Yii::t('app', '{name} was {award} of {comp} and wants a new contract at €{amount}/season. Renew within 14 days or morale will drop.', [
                     'name'   => $player->name,
@@ -1928,7 +1953,8 @@ class EconomyController extends Controller
             if ($fixture->homeTeam?->user_id) {
                 NotificationService::preMatch(
                     (int) $fixture->homeTeam->user_id,
-                    $homeName, $awayName,
+                    $homeName,
+                    $awayName,
                     (int) $fixture->id,
                     $linkUrl,
                     $scope
@@ -1937,12 +1963,14 @@ class EconomyController extends Controller
             }
 
             // Notify away manager
-            if ($fixture->awayTeam?->user_id
+            if (
+                $fixture->awayTeam?->user_id
                 && $fixture->awayTeam->user_id !== $fixture->homeTeam?->user_id
             ) {
                 NotificationService::preMatch(
                     (int) $fixture->awayTeam->user_id,
-                    $homeName, $awayName,
+                    $homeName,
+                    $awayName,
                     (int) $fixture->id,
                     $linkUrl,
                     $scope
@@ -3233,8 +3261,10 @@ class EconomyController extends Controller
             }
 
             $captainId = (int) ($formation->captain_player_id ?? 0);
-            if ($captainId > 0
-                && Player::find()->where(['id' => $captainId, 'team_id' => $teamId, 'is_youth' => 0])->exists()) {
+            if (
+                $captainId > 0
+                && Player::find()->where(['id' => $captainId, 'team_id' => $teamId, 'is_youth' => 0])->exists()
+            ) {
                 continue; // current captain still valid
             }
 
@@ -3471,8 +3501,13 @@ class EconomyController extends Controller
                     $title = $challenged->name . " ha declinato l'amichevole";
                     $body  = (string) $reason;
                     NotificationService::notify(
-                        (int) $challenger->user_id, NewsItem::CAT_FRIENDLY, '-',
-                        $title, $body, $this->safeUrl('/friendly/index'), 0,
+                        (int) $challenger->user_id,
+                        NewsItem::CAT_FRIENDLY,
+                        '-',
+                        $title,
+                        $body,
+                        $this->safeUrl('/friendly/index'),
+                        0,
                         "📩 <b>{$title}</b>\n{$body}"
                     );
                 }
@@ -3490,8 +3525,13 @@ class EconomyController extends Controller
                 $title = $challenged->name . " ha accettato l'amichevole";
                 $body  = sprintf('Partita programmata per %s.', date('d/m H:i', (int) $challenge->proposed_at));
                 NotificationService::notify(
-                    (int) $challenger->user_id, NewsItem::CAT_FRIENDLY, '+',
-                    $title, $body, $this->safeUrl('/fixture/live', ['id' => (int) $fixture->id]), 1,
+                    (int) $challenger->user_id,
+                    NewsItem::CAT_FRIENDLY,
+                    '+',
+                    $title,
+                    $body,
+                    $this->safeUrl('/fixture/live', ['id' => (int) $fixture->id]),
+                    1,
                     "📩 <b>{$title}</b>\n{$body}"
                 );
             }
@@ -3630,8 +3670,13 @@ class EconomyController extends Controller
                     $title = 'Invito amichevole ricevuto';
                     $body  = sprintf('%s ti sfida per %s.', $cpuTeam->name, date('d/m H:i', $slot));
                     NotificationService::notify(
-                        (int) $target->user_id, NewsItem::CAT_FRIENDLY, 'I',
-                        $title, $body, $this->safeUrl('/friendly/index'), 1,
+                        (int) $target->user_id,
+                        NewsItem::CAT_FRIENDLY,
+                        'I',
+                        $title,
+                        $body,
+                        $this->safeUrl('/friendly/index'),
+                        1,
                         "📩 <b>{$title}</b>\n{$body}"
                     );
                 }
@@ -3883,14 +3928,16 @@ class EconomyController extends Controller
                 if ($ownerTeam?->user_id) {
                     NotificationService::notify(
                         (int) $ownerTeam->user_id,
-                        \app\models\NewsItem::CAT_TRANSFER, '↩️',
+                        \app\models\NewsItem::CAT_TRANSFER,
+                        '↩️',
                         Yii::t('app', 'Loan return: {player}', ['player' => $player->name]),
                         Yii::t('app', '{player} returned from {club}.', [
                             'player' => $player->name,
                             'club'   => $loanTeam?->name ?? '—',
                         ]),
-                        '', 1,
-                        "↩️ <b>" . Yii::t('app', 'Loan return') . ":</b> {$player->name}\n"
+                        '',
+                        1,
+                        '↩️ <b>' . Yii::t('app', 'Loan return') . ":</b> {$player->name}\n"
                         . Yii::t('app', 'Back from {club}.', ['club' => $loanTeam?->name ?? '—'])
                     );
                 }
@@ -3899,14 +3946,16 @@ class EconomyController extends Controller
                 if ($loanTeam?->user_id && $loanTeam->user_id !== $ownerTeam?->user_id) {
                     NotificationService::notify(
                         (int) $loanTeam->user_id,
-                        \app\models\NewsItem::CAT_TRANSFER, '↩️',
+                        \app\models\NewsItem::CAT_TRANSFER,
+                        '↩️',
                         Yii::t('app', 'Loan ended: {player}', ['player' => $player->name]),
                         Yii::t('app', '{player} has returned to {club}.', [
                             'player' => $player->name,
                             'club'   => $ownerTeam?->name ?? '—',
                         ]),
-                        '', 0,
-                        "↩️ <b>" . Yii::t('app', 'Loan ended') . ":</b> {$player->name} "
+                        '',
+                        0,
+                        '↩️ <b>' . Yii::t('app', 'Loan ended') . ":</b> {$player->name} "
                         . Yii::t('app', 'returned to {club}.', ['club' => $ownerTeam?->name ?? '—'])
                     );
                 }
@@ -4260,21 +4309,30 @@ class EconomyController extends Controller
         if ($winnerTeam->user_id) {
             $fmtBid = number_format((int) $winner->bid_amount, 0, ',', '.');
             NotificationService::notify(
-                (int) $winnerTeam->user_id, NewsItem::CAT_TRANSFER, '🏁',
+                (int) $winnerTeam->user_id,
+                NewsItem::CAT_TRANSFER,
+                '🏁',
                 "Asta vinta: {$player->name}",
                 "Acquisto completato a €{$fmtBid}.",
-                $this->safeUrl('/transfer/market'), 1,
+                $this->safeUrl('/transfer/market'),
+                1,
                 "✅ Hai vinto l'asta per <b>{$player->name}</b>!\nCosto: €{$fmtBid}"
             );
         }
         foreach ($bids as $bid) {
-            if ((int) $bid->id === (int) $winner->id) continue;
+            if ((int) $bid->id === (int) $winner->id) {
+                continue;
+            }
             $loserTeam = \app\models\Team::findOne($bid->team_id);
             if ($loserTeam && $loserTeam->user_id) {
                 NotificationService::notify(
-                    (int) $loserTeam->user_id, NewsItem::CAT_TRANSFER, '❌',
+                    (int) $loserTeam->user_id,
+                    NewsItem::CAT_TRANSFER,
+                    '❌',
                     "Asta persa: {$player->name}",
-                    "Vincitore: {$winnerTeam->name}", '', 0,
+                    "Vincitore: {$winnerTeam->name}",
+                    '',
+                    0,
                     "❌ Hai perso l'asta per <b>{$player->name}</b>.\nVincitore: {$winnerTeam->name}"
                 );
             }
@@ -4456,21 +4514,30 @@ class EconomyController extends Controller
                 $push = "✅ Hai vinto l'asta staff per <b>{$staff->name}</b>!\nCosto: €{$fmtStaff}";
             }
             NotificationService::notify(
-                (int) $team->user_id, NewsItem::CAT_STAFF, '🧑‍💼',
+                (int) $team->user_id,
+                NewsItem::CAT_STAFF,
+                '🧑‍💼',
                 "Staff assunto: {$staff->name}",
                 $body,
-                $this->safeUrl('/staff/view'), 0,
+                $this->safeUrl('/staff/view'),
+                0,
                 $push
             );
         }
         foreach ($bids as $bid) {
-            if ((int) $bid->id === (int) $winner->id) continue;
+            if ((int) $bid->id === (int) $winner->id) {
+                continue;
+            }
             $loserTeam = Team::findOne($bid->team_id);
             if ($loserTeam && $loserTeam->user_id) {
                 NotificationService::notify(
-                    (int) $loserTeam->user_id, NewsItem::CAT_STAFF, '❌',
+                    (int) $loserTeam->user_id,
+                    NewsItem::CAT_STAFF,
+                    '❌',
                     "Asta staff persa: {$staff->name}",
-                    "Vincitore: {$team->name}", '', 0,
+                    "Vincitore: {$team->name}",
+                    '',
+                    0,
                     "❌ Hai perso l'asta staff per <b>{$staff->name}</b>.\nVincitore: {$team->name}"
                 );
             }
@@ -4618,23 +4685,32 @@ class EconomyController extends Controller
                 ? Yii::t('app', 'Renewal auction won with €{amount}.', ['amount' => $fmtBid])
                 : Yii::t('app', 'Auction won with €{amount}.', ['amount' => $fmtBid]);
             NotificationService::notify(
-                (int) $team->user_id, NewsItem::CAT_FINANCE, '🤝',
+                (int) $team->user_id,
+                NewsItem::CAT_FINANCE,
+                '🤝',
                 $title,
                 $body,
-                $this->safeUrl('/sponsor/index'), 1,
+                $this->safeUrl('/sponsor/index'),
+                1,
                 $isRenewal
                     ? Yii::t('app', 'You renewed the sponsor auction for <b>{name}</b>!<br>Income: €{amount}/season', ['name' => $sponsor->name, 'amount' => $fmtPay])
                     : Yii::t('app', 'You won the sponsor auction for <b>{name}</b>!<br>Income: €{amount}/season', ['name' => $sponsor->name, 'amount' => $fmtPay])
             );
         }
         foreach ($bids as $bid) {
-            if ((int) $bid->id === (int) $winner->id) continue;
+            if ((int) $bid->id === (int) $winner->id) {
+                continue;
+            }
             $loserTeam = Team::findOne($bid->team_id);
             if ($loserTeam && $loserTeam->user_id) {
                 NotificationService::notify(
-                    (int) $loserTeam->user_id, NewsItem::CAT_FINANCE, '❌',
+                    (int) $loserTeam->user_id,
+                    NewsItem::CAT_FINANCE,
+                    '❌',
                     "Asta sponsor persa: {$sponsor->name}",
-                    "Vincitore: {$team->name}", '', 0,
+                    "Vincitore: {$team->name}",
+                    '',
+                    0,
                     "❌ Hai perso l'asta sponsor per <b>{$sponsor->name}</b>.\nVincitore: {$team->name}"
                 );
             }
@@ -5771,8 +5847,11 @@ class EconomyController extends Controller
 
         if ($totalRounds > 0) {
             $roundProgress = $roundsPlayed / $totalRounds;
-            if ($roundProgress <= 0.10) $base += 0.12; // opening day
-            elseif ($roundProgress >= 0.90) $base += 0.18; // title/relegation run-in
+            if ($roundProgress <= 0.10) {
+                $base += 0.12; // opening day
+            } elseif ($roundProgress >= 0.90) {
+                $base += 0.18; // title/relegation run-in
+            }
         }
 
         return max(0.10, min(1.0, $base));
@@ -6100,7 +6179,11 @@ class EconomyController extends Controller
                 $tx = \Yii::$app->db->beginTransaction();
                 try {
                     (new \app\components\WorldSeeder())->seedLeague(
-                        Competition::TIER_C, $nextGroup, null, 16, $cc
+                        Competition::TIER_C,
+                        $nextGroup,
+                        null,
+                        16,
+                        $cc
                     );
                     $tx->commit();
                     $seeded++;
@@ -6290,10 +6373,34 @@ class EconomyController extends Controller
             return ['ok' => false, 'error' => 'parse_empty'];
         }
 
+        // SIP-0300: drop decisions the team facts already prove inapplicable.
+        $staffRoles = array_map('strval', array_column($context['staff'], 'role'));
+        $modules = FormationAutoHelper::moduleOptions();
+        $contractPlayerIds = array_map('intval', Contract::find()
+            ->select('player_id')
+            ->where(['team_id' => $teamId, 'status' => Contract::STATUS_ACTIVE])
+            ->column());
+        $kept = [];
+        $discarded = 0;
+        foreach ($decisions as $d) {
+            $reason = \app\components\CpuAiDecisionPrevalidator::discardReason(
+                $d,
+                $staffRoles,
+                $modules,
+                $contractPlayerIds
+            );
+            if ($reason !== null) {
+                $discarded++;
+                Yii::warning("CPU AI decision discarded [{$d['type']}] team {$teamId}: {$reason}", 'cpu_ai');
+                continue;
+            }
+            $kept[] = $d;
+        }
+
         $inserted = 0;
         $tx = Yii::$app->db->beginTransaction();
         try {
-            foreach ($decisions as $d) {
+            foreach ($kept as $d) {
                 $rec = new CpuAiDecision();
                 $rec->team_id       = $teamId;
                 $rec->decision_type = $d['type'];
@@ -6320,7 +6427,7 @@ class EconomyController extends Controller
             throw $e;
         }
 
-        return ['ok' => true, 'inserted' => $inserted];
+        return ['ok' => true, 'inserted' => $inserted, 'discarded' => $discarded];
     }
 
     /**
@@ -6457,9 +6564,10 @@ class EconomyController extends Controller
     {
         $stats = $this->applyPendingCpuAiDecisions();
         $this->stdout(sprintf(
-            "CPU AI decisions: attempted %d | applied %d | retry %d | failed %d | expired %d\n",
+            "CPU AI decisions: attempted %d | applied %d | skipped %d | retry %d | failed %d | expired %d\n",
             $stats['attempted'],
             $stats['applied'],
+            $stats['skipped'],
             $stats['retry'],
             $stats['failed'],
             $stats['expired']
@@ -6471,13 +6579,13 @@ class EconomyController extends Controller
      * Claim and apply pending decisions. A stale processing claim is recovered after ten
      * minutes. `executed_at` is written only after a real successful application.
      *
-     * @return array{attempted:int,applied:int,retry:int,failed:int,expired:int}
+     * @return array{attempted:int,applied:int,skipped:int,retry:int,failed:int,expired:int}
      */
     public function applyPendingCpuAiDecisions(?int $now = null, int $limit = 100): array
     {
         $now ??= time();
         $db = Yii::$app->db;
-        $stats = ['attempted' => 0, 'applied' => 0, 'retry' => 0, 'failed' => 0, 'expired' => 0];
+        $stats = ['attempted' => 0, 'applied' => 0, 'skipped' => 0, 'retry' => 0, 'failed' => 0, 'expired' => 0];
 
         $db->createCommand()->update('{{%cpu_ai_decision}}', [
             'apply_status' => CpuAiDecision::STATUS_PENDING,
@@ -6526,8 +6634,10 @@ class EconomyController extends Controller
                 continue;
             }
             $stats['attempted']++;
-            $error = $this->applyOneCpuAiDecision($decision, $season, $now);
-            $outcome = $this->recordDecisionOutcome($decision, $error, $now);
+            $failure = $this->applyOneCpuAiDecision($decision, $season, $now);
+            $outcome = $failure instanceof \app\components\CpuAiNoOpException
+                ? $this->recordDecisionSkipped($decision, $failure->getMessage())
+                : $this->recordDecisionOutcome($decision, $failure?->getMessage(), $now);
             $stats[$outcome]++;
         }
 
@@ -6536,10 +6646,11 @@ class EconomyController extends Controller
     }
 
     /**
-     * Apply a single CPU AI decision. Returns null on success, or the error message on
-     * failure — the caller decides whether to retry or give up.
+     * Apply a single CPU AI decision. Returns null on success, or the failure: a
+     * CpuAiNoOpException means nothing to act on (SIP-0300), anything else is an error the
+     * caller retries or gives up.
      */
-    private function applyOneCpuAiDecision(CpuAiDecision $d, int $season, int $now): ?string
+    private function applyOneCpuAiDecision(CpuAiDecision $d, int $season, int $now): ?\Throwable
     {
         $payload = json_decode($d->payload_json, true) ?? [];
         try {
@@ -6557,12 +6668,30 @@ class EconomyController extends Controller
                 CpuAiDecision::TYPE_CONTRACT_TERMINATE => $this->applyAiContractTerminate((int) $d->team_id, $payload),
                 default                                 => throw new \DomainException('Unknown CPU AI decision type'),
             };
+        } catch (\app\components\CpuAiNoOpException $e) {
+            Yii::info("applyCpuAiDecisions [{$d->decision_type}] team {$d->team_id} skipped: " . $e->getMessage(), 'cpu_ai');
+            return $e;
         } catch (\Throwable $e) {
             Yii::warning("applyCpuAiDecisions [{$d->decision_type}] team {$d->team_id}: " . $e->getMessage(), 'cpu_ai');
-            return $e->getMessage();
+            return $e;
         }
 
         return null;
+    }
+
+    /**
+     * SIP-0300: a valid decision with nothing to act on is closed as skipped at the first
+     * attempt, keeping the reason; retrying would not change the outcome.
+     */
+    public function recordDecisionSkipped(CpuAiDecision $d, string $reason): string
+    {
+        $d->apply_attempts = (int) $d->apply_attempts + 1;
+        $d->apply_error = mb_substr($reason, 0, 255);
+        $d->executed_at = null;
+        $d->apply_status = CpuAiDecision::STATUS_SKIPPED;
+        $d->next_apply_at = null;
+        $d->save(false, ['apply_attempts', 'apply_error', 'executed_at', 'apply_status', 'next_apply_at']);
+        return 'skipped';
     }
 
     /**
@@ -6576,8 +6705,7 @@ class EconomyController extends Controller
         ?string $error,
         int $now,
         int $maxAttempts = self::MAX_APPLY_ATTEMPTS
-    ): string
-    {
+    ): string {
         if ($error === null) {
             $d->executed_at = $now;
             $d->apply_error = null;
@@ -6623,6 +6751,7 @@ class EconomyController extends Controller
                         CpuAiDecision::STATUS_APPLIED,
                         CpuAiDecision::STATUS_FAILED,
                         CpuAiDecision::STATUS_EXPIRED,
+                        CpuAiDecision::STATUS_SKIPPED,
                     ]],
                 ])->execute();
             }
@@ -6746,7 +6875,7 @@ class EconomyController extends Controller
             throw new \DomainException('CPU team not found');
         }
         if (!$this->cpuTryBuyListedPlayer($team, $season)) {
-            throw new \RuntimeException('No valid transfer offer could be placed');
+            throw new \app\components\CpuAiNoOpException('No valid transfer offer could be placed');
         }
     }
 
@@ -6757,41 +6886,20 @@ class EconomyController extends Controller
             throw new \DomainException('CPU team not found');
         }
         if ($this->cpuListSurplusPlayer($team, $now) < 1) {
-            throw new \RuntimeException('No surplus player could be listed');
+            throw new \app\components\CpuAiNoOpException('No surplus player could be listed');
         }
     }
 
-    /**
-     * SIP-0176/0225 audit (2026-09-16): the small local LLM (qwen2:1.5b) rarely uses the exact
-     * "module" key the system prompt asks for — production data shows "formation" (~70%) and
-     * "new_formation" (~20%) as the dominant variants, always with a valid module string like
-     * "3-4-3". Accept the aliases so those decisions aren't wasted; still reject non-string values
-     * (the model occasionally sends a zone/role array instead of a module string).
-     */
+    /** SIP-0176/0225 payload key aliases; shared with the SIP-0300 pre-validation. */
     private static function resolveAiFormationModule(array $payload): string
     {
-        foreach (['module', 'formation', 'new_formation'] as $key) {
-            $v = $payload[$key] ?? null;
-            if (is_string($v) && trim($v) !== '') {
-                return trim($v);
-            }
-        }
-        return '';
+        return \app\components\CpuAiDecisionPrevalidator::formationModule($payload);
     }
 
-    /**
-     * SIP-0176/0225 audit (2026-09-16): same LLM key-drift as the formation module — production
-     * failures show "id", "player", "from_player_id" used instead of "player_id".
-     */
+    /** SIP-0176/0225 payload key aliases; shared with the SIP-0300 pre-validation. */
     private static function resolveAiPlayerId(array $payload): int
     {
-        foreach (['player_id', 'id', 'player', 'from_player_id'] as $key) {
-            $v = $payload[$key] ?? null;
-            if (is_numeric($v) && (int) $v > 0) {
-                return (int) $v;
-            }
-        }
-        return 0;
+        return \app\components\CpuAiDecisionPrevalidator::playerId($payload);
     }
 
     private function applyAiFormation(int $teamId, array $payload): void
@@ -6921,19 +7029,12 @@ class EconomyController extends Controller
 
     private function applyAiStaffHireRole(int $teamId, array $payload): void
     {
-        $role = (string) ($payload['role'] ?? '');
-        $allowed = [
-            Staff::ROLE_HEAD_COACH,
-            Staff::ROLE_ASSISTANT_COACH,
-            Staff::ROLE_GOALKEEPING_COACH,
-            Staff::ROLE_FITNESS_COACH,
-            Staff::ROLE_DOCTOR,
-        ];
-        if (!in_array($role, $allowed, true)) {
+        $role = is_string($payload['role'] ?? null) ? trim($payload['role']) : '';
+        if (!in_array($role, \app\components\CpuAiDecisionPrevalidator::HIRABLE_ROLES, true)) {
             throw new \DomainException('Invalid or missing staff role');
         }
         if (Staff::find()->where(['team_id' => $teamId, 'role' => $role])->exists()) {
-            return;
+            throw new \app\components\CpuAiNoOpException('Requested staff role already covered');
         }
 
         $previousScope = $this->cpuTickOnlyTeamId;
@@ -6944,7 +7045,7 @@ class EconomyController extends Controller
             $this->cpuTickOnlyTeamId = $previousScope;
         }
         if ($hired < 1) {
-            throw new \RuntimeException('Requested staff role could not be hired');
+            throw new \app\components\CpuAiNoOpException('Requested staff role could not be hired');
         }
     }
 

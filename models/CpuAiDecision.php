@@ -44,6 +44,8 @@ class CpuAiDecision extends ActiveRecord
     public const STATUS_APPLIED = 'applied';
     public const STATUS_FAILED = 'failed';
     public const STATUS_EXPIRED = 'expired';
+    /** SIP-0300: valid decision with nothing to act on; closed without retries. */
+    public const STATUS_SKIPPED = 'skipped';
 
     public static function tableName(): string
     {
