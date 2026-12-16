@@ -19,6 +19,8 @@ use yii\db\ActiveRecord;
  * @property int $updated_at
  * @property int|null $resolved_at
  * @property string|null $result_note
+ *
+ * @property-read Team|null $team
  */
 class MarketBid extends ActiveRecord
 {

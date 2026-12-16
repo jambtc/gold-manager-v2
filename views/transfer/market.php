@@ -13,6 +13,7 @@ declare(strict_types=1);
 /** @var app\models\TransferOffer[] $incomingOffers */
 /** @var array<int,int> $incomingOfferCountByTransfer */
 /** @var array<int, app\models\MarketBid> $marketBidMap */
+/** @var array<int,int> $auctionHighestBids highest pending bid by pool entry id */
 /** @var app\models\MarketBid[] $myAuctionBids */
 /** @var app\models\MarketBid[] $resolvedAuctionBids */
 /** @var int $auctionHistoryTotal */
@@ -44,6 +45,7 @@ use app\models\Transfer;
 use app\models\TransferOffer;
 use app\assets\TransferMarketAsset;
 use app\components\FixtureViewHelper;
+use app\components\FreeAgentAuctionService;
 use app\components\PlayerAttributeHelper;
 use app\components\UiIconHelper;
 use yii\helpers\Html;
@@ -213,6 +215,8 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                                     $rivalBidAmount = $row['rivalBidAmount'] ?? null;
                                     $isFlash = (bool) ($row['isFlash'] ?? false);
                                     $myMarketBid = $marketEntry ? ($marketBidMap[(int) $marketEntry->id] ?? null) : null;
+                                    $highestBid = $marketEntry ? (int) ($auctionHighestBids[(int) $marketEntry->id] ?? 0) : 0;
+                                    $isAuctionOutbid = $myMarketBid && (int) $myMarketBid->bid_amount < $highestBid;
                                     $myTransferOffer = $transfer ? ($myTransferOfferMap[(int) $transfer->id] ?? null) : null;
                                     // Scout timing: disable if auction expires before report would be ready
                                     $scoutBlocked = $expiresAt > 0 && (time() + ($scoutMinDays ?? 7) * 86400) > $expiresAt;
@@ -289,6 +293,14 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                                                     ⚡ €<?= number_format((int) $rivalBidAmount, 0, ',', '.') ?>
                                                 </div>
                                             <?php endif; ?>
+                                            <?php if ($highestBid > 0): ?>
+                                                <div class="market-highest-bid <?= $isAuctionOutbid ? 'text-danger fw-bold' : ($myMarketBid ? 'text-success' : 'text-muted-gm') ?>">
+                                                    <?= Yii::t('app', 'Highest bid') ?>: €<?= number_format($highestBid, 0, ',', '.') ?>
+                                                    <?php if ($isAuctionOutbid): ?>
+                                                        <br><?= Yii::t('app', 'Your bid') ?>: €<?= number_format((int) $myMarketBid->bid_amount, 0, ',', '.') ?>
+                                                    <?php endif; ?>
+                                                </div>
+                                            <?php endif; ?>
                                         </td>
                                         <td class="text-end">
                                             <div class="d-inline-flex gap-1 align-items-center flex-wrap justify-content-end">
@@ -313,9 +325,11 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                                                             data-player="<?= Html::encode($p->name) ?>"
                                                             data-action="<?= Html::encode(\yii\helpers\Url::to(['/transfer/sign-free-agent', 'id' => (int) $marketEntry->id])) ?>"
                                                             data-ask="<?= $ask ?>"
+                                                            data-min-bid="<?= $marketEntry->minimumBid() ?>"
                                                             data-type="<?= Yii::t('app', 'Free agent auction') ?>"
-                                                            data-current-bid="<?= $myMarketBid ? (int) $myMarketBid->bid_amount : 0 ?>">
-                                                        <?= $myMarketBid ? Yii::t('app', 'Edit offer') : Yii::t('app', 'Bid') ?>
+                                                            data-current-bid="<?= $myMarketBid ? (int) $myMarketBid->bid_amount : 0 ?>"
+                                                            <?php if ($highestBid > 0 && (!$myMarketBid || $isAuctionOutbid)): ?>data-suggested-bid="<?= max($ask, FreeAgentAuctionService::suggestedRaise($highestBid)) ?>"<?php endif; ?>>
+                                                        <?= $isAuctionOutbid ? Yii::t('app', 'Raise') : ($myMarketBid ? Yii::t('app', 'Edit offer') : Yii::t('app', 'Bid')) ?>
                                                     </button>
                                                 <?php elseif ($myTransferOffer): ?>
                                                     <?php /* Manager already has a pending offer on this transfer */ ?>
@@ -640,8 +654,11 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                     $bidPlayerName = $bidPlayer?->name ?: Yii::t('app', 'Auction #{id}', ['id' => (int) $bid->market_ref_id]);
                     $bidPosition = $bidPlayer?->position ?: 'MF';
                     $bidPoolExpired = !$bidPool || (int) $bidPool->expires_at <= time();
+                    $highestBid = (int) ($auctionHighestBids[(int) $bid->market_ref_id] ?? 0);
+                    $isAuctionOutbid = (int) $bid->bid_amount < $highestBid;
+                    $suggestedRaise = max((int) ($bidPool->asking_fee ?? 0), FreeAgentAuctionService::suggestedRaise($highestBid));
                 ?>
-                <div class="d-flex justify-content-between align-items-center py-2 border-bottom" style="border-color:var(--border)!important">
+                <div class="d-flex justify-content-between align-items-center py-2 px-2 border-bottom <?= $isAuctionOutbid ? 'market-offer-outbid' : '' ?>" style="border-color:var(--border)!important">
                     <div>
                         <div class="d-flex align-items-center gap-2">
                             <?= \app\components\UiIconHelper::renderPositionBadge((string) $bidPosition, true, 9, 'font-size:.6rem;padding:.1rem .3rem') ?>
@@ -651,6 +668,13 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                             <?= Yii::t('app', 'Your bid') ?>: <span class="text-warning fw-bold">€<?= number_format((int) $bid->bid_amount, 0, ',', '.') ?></span>
                             <?php if ($bidPool): ?>
                                 · <?= Yii::t('app', 'Request') ?>: €<?= number_format((int) ($bidPool->asking_fee ?? 0), 0, ',', '.') ?>
+                                <br>
+                                <?php if ($isAuctionOutbid): ?>
+                                <span class="text-danger fw-bold"><i class="bi bi-lightning-fill"></i> <?= Yii::t('app', 'Highest bid') ?>: €<?= number_format($highestBid, 0, ',', '.') ?></span>
+                                · <?= Yii::t('app', 'Suggested raise') ?>: €<?= number_format($suggestedRaise, 0, ',', '.') ?>
+                                <?php else: ?>
+                                <span class="text-success"><?= Yii::t('app', 'Yours is the highest bid') ?></span>
+                                <?php endif; ?>
                                 <br>
                                 <span class="text-muted-gm"><?= Yii::t('app', 'auction ends') ?> <?= date('d/m/Y H:i', (int) $bidPool->expires_at) ?></span>
                                 <span class="auction-countdown text-warning ms-1" data-expires="<?= (int) $bidPool->expires_at ?>" data-prefix="tra ">--</span>
@@ -666,9 +690,11 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                                 data-player="<?= Html::encode($bidPlayerName) ?>"
                                 data-action="<?= Html::encode(\yii\helpers\Url::to(['/transfer/sign-free-agent', 'id' => (int) $bid->market_ref_id])) ?>"
                                 data-ask="<?= (int) ($bidPool->asking_fee ?? 0) ?>"
+                                data-min-bid="<?= $bidPool->minimumBid() ?>"
                                 data-type="<?= Yii::t('app', 'Free agent auction') ?>"
-                                data-current-bid="<?= (int) $bid->bid_amount ?>">
-                            <?= Yii::t('app', 'Edit') ?>
+                                data-current-bid="<?= (int) $bid->bid_amount ?>"
+                                <?php if ($isAuctionOutbid): ?>data-suggested-bid="<?= $suggestedRaise ?>"<?php endif; ?>>
+                            <?= $isAuctionOutbid ? Yii::t('app', 'Raise') : Yii::t('app', 'Edit') ?>
                         </button>
                         <?= Html::beginForm(['/transfer/withdraw-bid', 'id' => (int) $bid->id], 'post', ['class' => 'd-inline']) ?>
                         <button type="button" class="btn btn-outline-danger btn-sm"
@@ -795,6 +821,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                     <label class="text-muted-gm small d-block mb-1" for="bidModalAmount"><?= Yii::t('app', 'Your bid (€)') ?></label>
                     <input type="number" id="bidModalAmount" min="1" step="1000" value="0"
                            class="form-control bg-dark text-white border-secondary">
+                    <div class="invalid-feedback"><?= Yii::t('app', 'Minimum bid') ?>: <span id="bidModalMinimum"></span></div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal"><?= Yii::t('app', 'Cancel') ?></button>
@@ -841,6 +868,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
     var bidModalEl = document.getElementById('bidModal');
     if (bidModalEl) {
         var bidModal = new bootstrap.Modal(bidModalEl);
+        var minBid = 1;
         document.querySelectorAll('.js-bid-open').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var ask        = parseInt(btn.dataset.ask || '0', 10);
@@ -856,6 +884,9 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                     ? suggestedBid
                     : (currentBid > 0 ? currentBid : ask);
                 document.getElementById('bidModalAmount').min        = suggestedBid > 0 ? suggestedBid : 1;
+                document.getElementById('bidModalAmount').classList.remove('is-invalid');
+                minBid = parseInt(btn.dataset.minBid || '1', 10);
+                document.getElementById('bidModalMinimum').textContent = fmt(minBid);
 
                 var wrap = document.getElementById('bidModalCurrentBidWrap');
                 if (currentBid > 0) {
@@ -872,7 +903,10 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
 
         document.getElementById('bidModalConfirm').addEventListener('click', function () {
             var amount = parseInt(document.getElementById('bidModalAmount').value, 10);
-            if (!amount || amount < 1) { return; }
+            if (!amount || amount < minBid) {
+                document.getElementById('bidModalAmount').classList.add('is-invalid');
+                return;
+            }
             document.getElementById('bidModalFee').value = amount;
             document.getElementById('bidModalForm').submit();
         });

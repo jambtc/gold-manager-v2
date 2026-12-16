@@ -32,21 +32,14 @@ class PlayerPool extends ActiveRecord
         ];
     }
 
+    /** SIP-0302: no club can bid less than the asking fee. */
+    public function minimumBid(): int
+    {
+        return max(1, (int) $this->asking_fee);
+    }
+
     public function getPlayer()
     {
         return $this->hasOne(Player::class, ['id' => 'player_id']);
     }
-
-    public static function findBestForPosition(string $position): ?self
-    {
-        return self::find()
-            ->alias('pp')
-            ->innerJoin(['p' => Player::tableName()], 'p.id = pp.player_id')
-            ->where(['p.position' => strtoupper($position), 'p.team_id' => null])
-            ->andWhere(['>', 'pp.expires_at', time()])
-            ->orderBy(['p.general_skill' => SORT_DESC, 'pp.asking_fee' => SORT_ASC, 'pp.id' => SORT_ASC])
-            ->limit(1)
-            ->one();
-    }
 }
-

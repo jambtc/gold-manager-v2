@@ -4,16 +4,28 @@ declare(strict_types=1);
 
 namespace app\components;
 
+use app\models\MarketBid;
 use app\models\NewsItem;
 use app\models\Player;
+use app\models\PlayerPool;
 use app\models\Team;
 use app\models\Transfer;
 use app\models\TransferOffer;
+use app\models\User;
 use Yii;
+use yii\helpers\Html;
 
 final class TransferNotificationService
 {
     private const SELLER_MARKET_URL = '/transfer/market?tab=mine';
+    private const BUYER_MARKET_URL = '/transfer/market?tab=offers';
+
+    /** SIP-0302: how a bid on a free-agent auction ended. */
+    public const AUCTION_WON = 'won';
+    public const AUCTION_OUTBID = 'outbid';
+    public const AUCTION_NO_BUDGET = 'no_budget';
+    public const AUCTION_UNAVAILABLE = 'unavailable';
+    public const AUCTION_ERROR = 'error';
 
     public static function notifySellerInterest(Transfer $transfer): void
     {
@@ -170,6 +182,118 @@ final class TransferNotificationService
                 $body
             );
         });
+    }
+
+    /** SIP-0302: the club that led a free-agent auction has just been overtaken. */
+    public static function notifyAuctionOutbid(MarketBid $overtaken, MarketBid $leader): void
+    {
+        try {
+            $recipient = self::bidder($overtaken);
+            $entry = PlayerPool::findOne((int) $leader->market_ref_id);
+            $player = $entry?->player;
+            if ($recipient === null || $entry === null || $player === null) {
+                return;
+            }
+            [$userId, $lang] = $recipient;
+            $title = Yii::t('app', 'Outbid on {player}', ['player' => $player->name], $lang);
+            $body = Yii::t('app', 'New highest bid: €{amount}. Yours: €{own}. The auction ends on {date}: raise your bid to stay in the race.', [
+                'amount' => self::money((int) $leader->bid_amount),
+                'own' => self::money((int) $overtaken->bid_amount),
+                'date' => date('d/m/Y H:i', (int) $entry->expires_at),
+            ], $lang);
+            NotificationService::notify(
+                $userId,
+                NewsItem::CAT_TRANSFER,
+                '⚡',
+                $title,
+                $body,
+                self::BUYER_MARKET_URL,
+                2,
+                Html::encode('⚡ ' . $title . "\n" . $body)
+            );
+        } catch (\Throwable $e) {
+            Yii::warning('Auction outbid notification failed: ' . $e->getMessage(), __METHOD__);
+        }
+    }
+
+    /** SIP-0302: free-agent auction closed, won or lost, always with the reason. */
+    public static function notifyAuctionClosed(MarketBid $bid, ?Player $player, string $result, ?MarketBid $winner): void
+    {
+        try {
+            $recipient = self::bidder($bid);
+            if ($recipient === null) {
+                return;
+            }
+            [$userId, $lang] = $recipient;
+            $won = $result === self::AUCTION_WON;
+            $name = self::auctionPlayerName($bid, $player, $lang);
+            $title = $won
+                ? Yii::t('app', 'Auction won: {name}', ['name' => $name], $lang)
+                : Yii::t('app', 'Auction lost: {name}', ['name' => $name], $lang);
+            $body = $won
+                ? Yii::t('app', 'Signed for €{amount}.', ['amount' => self::money((int) $bid->bid_amount)], $lang)
+                : self::auctionLostReason($result, $winner, $lang);
+            NotificationService::notify(
+                $userId,
+                NewsItem::CAT_TRANSFER,
+                $won ? '🏁' : '❌',
+                $title,
+                $body,
+                self::BUYER_MARKET_URL,
+                1,
+                Html::encode(($won ? '✅ ' : '❌ ') . $title . "\n" . $body)
+            );
+        } catch (\Throwable $e) {
+            Yii::warning('Auction result notification failed: ' . $e->getMessage(), __METHOD__);
+        }
+    }
+
+    /** Text stored on the bid and shown in the manager's auction history. */
+    public static function auctionNote(MarketBid $bid, ?Player $player, string $result, ?MarketBid $winner): string
+    {
+        $lang = self::bidder($bid)[1] ?? null;
+        $name = self::auctionPlayerName($bid, $player, $lang);
+
+        return $result === self::AUCTION_WON
+            ? $name
+            : $name . ' - ' . self::auctionLostReason($result, $winner, $lang);
+    }
+
+    private static function auctionLostReason(string $result, ?MarketBid $winner, ?string $lang): string
+    {
+        return match ($result) {
+            self::AUCTION_OUTBID => Yii::t('app', '{team} won with a bid of €{amount}.', [
+                'team' => $winner->team->name ?? Yii::t('app', 'another club', [], $lang),
+                'amount' => self::money((int) ($winner->bid_amount ?? 0)),
+            ], $lang),
+            self::AUCTION_NO_BUDGET => Yii::t('app', 'When the auction closed, your budget no longer covered the bid.', [], $lang),
+            self::AUCTION_UNAVAILABLE => Yii::t('app', 'Player no longer available.', [], $lang),
+            default => Yii::t('app', 'The signing could not be completed because of a system error.', [], $lang),
+        };
+    }
+
+    private static function auctionPlayerName(MarketBid $bid, ?Player $player, ?string $lang): string
+    {
+        return $player !== null
+            ? (string) $player->name
+            : Yii::t('app', 'Auction #{id}', ['id' => (string) (int) $bid->market_ref_id], $lang);
+    }
+
+    /** @return array{int,string|null}|null user id and language of the manager behind a bid */
+    private static function bidder(MarketBid $bid): ?array
+    {
+        $userId = (int) ($bid->team->user_id ?? 0);
+        if ($userId <= 0) {
+            return null;
+        }
+        $lang = (string) (User::find()->select('language')->where(['id' => $userId])->scalar() ?: '');
+
+        return [$userId, $lang !== '' ? $lang : null];
+    }
+
+    private static function money(int $amount): string
+    {
+        return number_format(max(0, $amount), 0, ',', '.');
     }
 
     /** @param callable(int, Player):void $callback */

@@ -6,6 +6,7 @@ namespace app\controllers;
 use app\components\TeamAccessTrait;
 
 use app\components\AuctionService;
+use app\components\FreeAgentAuctionService;
 use app\components\SeasonHelper;
 use app\components\MultiplayerSyncService;
 use app\components\ScoutingService;
@@ -245,6 +246,15 @@ class TransferController extends Controller
         }
         $marketRows = array_slice($marketRows, ($marketPage - 1) * $perPage, $perPage);
 
+        // SIP-0302: current highest bid of the visible free agents and of the club's own auctions.
+        $auctionPoolIds = array_keys($marketBidMap);
+        foreach ($marketRows as $row) {
+            if ($row['marketEntry'] !== null) {
+                $auctionPoolIds[] = (int) $row['marketEntry']->id;
+            }
+        }
+        $auctionHighestBids = FreeAgentAuctionService::highestAmounts(array_values(array_unique($auctionPoolIds)));
+
         $myOffersSent = TransferOffer::find()
             ->where(['from_team_id' => $team->id])
             ->andWhere(['status' => TransferOffer::STATUS_PENDING])
@@ -340,6 +350,7 @@ class TransferController extends Controller
             'windowBounds'   => TransferWindowService::getActiveWindowBounds(null, (int) $team->id),
             'activeTab'      => $activeTab,
             'marketBidMap'   => $marketBidMap,
+            'auctionHighestBids' => $auctionHighestBids,
             'myAuctionBids'        => $marketBidRows,
             'resolvedAuctionBids'  => $resolvedAuctionBids,
             'auctionHistoryTotal'  => $auctionHistoryTotal,
@@ -1029,9 +1040,17 @@ class TransferController extends Controller
             return $this->redirect(['market']);
         }
 
+        $minimumBid = $marketEntry->minimumBid();
         $offered = (int) Yii::$app->request->post('offered_fee', 0);
         if ($offered <= 0) {
-            $offered = max(1, (int) $marketEntry->asking_fee);
+            $offered = $minimumBid;
+        }
+        if ($offered < $minimumBid) {
+            Yii::$app->session->setFlash('error', Yii::t('app', 'The minimum bid for {name} is €{amount}.', [
+                'name' => $player->name,
+                'amount' => number_format($minimumBid, 0, ',', '.'),
+            ]));
+            return $this->redirect(['market']);
         }
         if ((int) $team->budget < $offered) {
             Yii::$app->session->setFlash('error', Yii::t('app', 'Insufficient budget to place this bid.'));

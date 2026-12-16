@@ -51,6 +51,9 @@ class AuctionService
             $query->andWhere(['market_type' => $normalized]);
         }
         $existing = $query->orderBy(['id' => SORT_DESC])->one();
+        $previousLeader = $normalized === MarketBid::TYPE_TRANSFER_MARKET
+            ? FreeAgentAuctionService::leadingBid($refId)
+            : null;
 
         if ($existing) {
             $existing->bid_amount = $amount;
@@ -60,6 +63,7 @@ class AuctionService
             $existing->result_note = null;
             $existing->updated_at = $now;
             $existing->save(false, ['bid_amount', 'market_type', 'expires_at', 'resolved_at', 'result_note', 'updated_at']);
+            self::notifyOvertaken($previousLeader, $teamId, $refId);
             return $existing;
         }
 
@@ -73,7 +77,20 @@ class AuctionService
         $bid->created_at = $now;
         $bid->updated_at = $now;
         $bid->save(false);
+        self::notifyOvertaken($previousLeader, $teamId, $refId);
         return $bid;
+    }
+
+    /** SIP-0302: warn the club that led a free-agent auction until this bid. */
+    private static function notifyOvertaken(?MarketBid $previousLeader, int $bidderTeamId, int $refId): void
+    {
+        if ($previousLeader === null || (int) $previousLeader->team_id === $bidderTeamId) {
+            return;
+        }
+        $leader = FreeAgentAuctionService::leadingBid($refId);
+        if ($leader !== null && (int) $leader->team_id === $bidderTeamId) {
+            TransferNotificationService::notifyAuctionOutbid($previousLeader, $leader);
+        }
     }
 
     public static function myPendingBids(int $teamId, string $type): array

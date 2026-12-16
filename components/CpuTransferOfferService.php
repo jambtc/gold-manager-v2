@@ -129,6 +129,12 @@ final class CpuTransferOfferService
         return ['evaluated' => $evaluated, 'created' => $created];
     }
 
+    /** Senior squad size above which a CPU club stops buying. */
+    public static function rosterMax(): int
+    {
+        return max(18, min(32, (int) (getenv('GM_CPU_TRANSFER_ROSTER_MAX') ?: 26)));
+    }
+
     /**
      * Used by an explicit CPU AI transfer decision. Timing probability is
      * bypassed, while affordability, roster, interest and duplicate guards stay.
@@ -208,7 +214,7 @@ final class CpuTransferOfferService
         $position = strtoupper((string) $player->position);
         $preferred = [];
         $fallback = [];
-        $rosterMax = max(18, min(32, (int) (getenv('GM_CPU_TRANSFER_ROSTER_MAX') ?: 26)));
+        $rosterMax = self::rosterMax();
 
         foreach ($cpuTeams as $team) {
             $teamId = (int) $team->id;
