@@ -20,6 +20,7 @@ use app\models\MatchState;
 use app\models\ModerationEvent;
 use app\components\SeasonHelper;
 use app\components\LeagueCalendarRepairService;
+use app\components\LeagueIntegrity;
 use app\components\FixtureRecoveryService;
 use app\components\StandingRebuildService;
 use app\components\CupAdminFastForwardService;
@@ -224,10 +225,8 @@ class AdminController extends Controller
 
     public function actionStandingHealth(): string
     {
-        $competitions = Competition::find()
-            ->where(['type' => [Competition::TYPE_LEAGUE, Competition::TYPE_YOUTH]])
-            ->orderBy(['country_code' => SORT_ASC, 'type' => SORT_ASC, 'tier' => SORT_ASC, 'group_number' => SORT_ASC])
-            ->all();
+        $report = LeagueIntegrity::scan();
+        $competitions = LeagueIntegrity::competitions();
         $rows = [];
         foreach ($competitions as $competition) {
             $finished = (int) Fixture::find()->where([
@@ -252,18 +251,26 @@ class AdminController extends Controller
                 ]
             )->queryScalar();
             $standingTeams = (int) Standing::find()->where(['competition_id' => $competition->id])->count();
+            $issues = $report['issues'][$competition->id] ?? [];
+            $missingYouth = isset($issues['youth']) && !(new \app\components\YouthLeagueService())->findYouthCompetition($competition);
             $rows[] = [
                 'competition' => $competition,
                 'finished' => $finished,
                 'standing_played' => $standingPlayed,
                 'expected_played' => $finished * 2,
                 'standing_teams' => $standingTeams,
-                'expected_teams' => $expectedTeams,
-                'healthy' => $standingPlayed === $finished * 2 && $standingTeams === $expectedTeams,
+                'expected_teams' => LeagueIntegrity::SIZE,
+                'calendar_teams' => $expectedTeams,
+                'missing_youth' => $missingYouth,
+                'issues' => $issues,
+                'repairable' => LeagueIntegrity::canRebuild($issues),
+                'healthy' => !$issues && $standingPlayed === $finished * 2 && $standingTeams === $expectedTeams,
             ];
         }
 
         return $this->render('standing-health', [
+            'missing' => $report['missing'],
+            'alerts' => LeagueIntegrity::rosterAlerts(),
             'rows' => $rows,
             'recoveryEnabled' => MatchdayRunner::enabled(),
         ]);
@@ -277,7 +284,11 @@ class AdminController extends Controller
         }
 
         try {
-            $result = StandingRebuildService::rebuildCurrentSeason((int) Yii::$app->request->post('competition_id', 0));
+            $id = filter_var(Yii::$app->request->post('competition_id'), FILTER_VALIDATE_INT);
+            if (!$id || !LeagueIntegrity::canRebuild(LeagueIntegrity::scan()['issues'][$id] ?? [])) {
+                throw new \RuntimeException(Yii::t('app', 'Unsafe standings rebuild.'));
+            }
+            $result = StandingRebuildService::rebuildCurrentSeason($id);
             Yii::$app->session->setFlash('success', Yii::t('app', 'Standing rebuilt for season {season}: {teams} teams, {matches} completed matches.', [
                 'season' => $result['season'],
                 'teams' => $result['teams'],
@@ -377,6 +388,7 @@ class AdminController extends Controller
         )->queryAll();
 
         return $this->render('competitions', [
+            'integrity' => LeagueIntegrity::scan(),
             'leagueCards' => $cards,
             'countries'   => $catalog,
             'pending'     => $pending,

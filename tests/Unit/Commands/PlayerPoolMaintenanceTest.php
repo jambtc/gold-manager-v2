@@ -90,7 +90,7 @@ final class PlayerPoolMaintenanceTest extends \Codeception\Test\Unit
             'id' => self::CPU_TEAM_ID, 'name' => '_test_pool_cpu_', 'budget' => 50_000_000,
             'is_cpu' => 1, 'is_active' => 1, 'created_at' => $now, 'updated_at' => $now,
         ])->execute();
-        (new \ReflectionProperty($this->_ec, 'cpuTickOnlyTeamId'))->setValue($this->_ec, self::CPU_TEAM_ID);
+        (new \ReflectionProperty($this->_ec, '_cpuTickOnlyTeamId'))->setValue($this->_ec, self::CPU_TEAM_ID);
 
         $filled = (new \ReflectionMethod($this->_ec, 'maintainCpuRosters'))->invoke($this->_ec, 18);
 

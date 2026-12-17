@@ -8,7 +8,7 @@ use app\commands\EconomyController;
 
 /**
  * SIP-0209 #17: the per-team CPU maintenance scope. cpuTeamsQuery() must add an
- * `id` filter only when cpuTickOnlyTeamId is set, so the same cycle code runs for
+ * `id` filter only when _cpuTickOnlyTeamId is set, so the same cycle code runs for
  * one team (per-team economy tick) or all teams (null = unchanged).
  */
 final class CpuEconomyTickTest extends \Codeception\Test\Unit
@@ -22,7 +22,7 @@ final class CpuEconomyTickTest extends \Codeception\Test\Unit
         $this->ec = new EconomyController('economy', \Yii::$app);
         $this->query = new \ReflectionMethod($this->ec, 'cpuTeamsQuery');
         $this->query->setAccessible(true);
-        $this->scope = new \ReflectionProperty($this->ec, 'cpuTickOnlyTeamId');
+        $this->scope = new \ReflectionProperty($this->ec, '_cpuTickOnlyTeamId');
         $this->scope->setAccessible(true);
     }
 

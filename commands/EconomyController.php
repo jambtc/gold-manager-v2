@@ -108,7 +108,7 @@ class EconomyController extends Controller
      * team only, so `pay_wages` can dispatch one economy tick per team instead of
      * processing all teams in one request. Null = all CPU teams (unchanged).
      */
-    private ?int $cpuTickOnlyTeamId = null;
+    private ?int $_cpuTickOnlyTeamId = null;
 
     /**
      * SIP-0209 #17: base query for CPU teams in a maintenance cycle, honoring the
@@ -118,7 +118,7 @@ class EconomyController extends Controller
     {
         return Team::find()
             ->where(['is_cpu' => 1, 'is_active' => 1])
-            ->andFilterWhere(['id' => $this->cpuTickOnlyTeamId]);
+            ->andFilterWhere(['id' => $this->_cpuTickOnlyTeamId]);
     }
 
     /**
@@ -1557,6 +1557,7 @@ class EconomyController extends Controller
         // same top-three/bottom-three rule without rollover-order contamination.
         if ($competition->type === Competition::TYPE_LEAGUE) {
             try {
+                \app\components\LeagueIntegrity::checkBeforeMovement($competition);
                 $movement = \app\components\PromotionRelegationService::prepareCountry(
                     (string) $competition->country_code,
                     (int) $competition->season
@@ -1680,10 +1681,15 @@ class EconomyController extends Controller
                 $this->stdout(Yii::t('app', 'League prizes skipped: {error}', ['error' => $e->getMessage()]) . "\n");
             }
 
-            ['expired' => $expired, 'released' => $released] = $this->expireContractsAndReleaseFreeAgents($rankedTeamIds, $newSeason);
+            $economicTeamIds = $competition->type === Competition::TYPE_LEAGUE
+                ? array_map('intval', Team::find()->select('id')->where([
+                    'id' => $rankedTeamIds, 'country_code' => $competition->country_code,
+                ])->column())
+                : $rankedTeamIds;
+            ['expired' => $expired, 'released' => $released] = $this->expireContractsAndReleaseFreeAgents($economicTeamIds, $newSeason);
             $this->stdout("📋 Contratti scaduti: {$expired} · svincolati: {$released}\n");
 
-            ['expired' => $expiredStaff, 'motivated' => $motivatedDrop] = $this->expireStaffContractsForCompetitionTeams($rankedTeamIds, $newSeason);
+            ['expired' => $expiredStaff, 'motivated' => $motivatedDrop] = $this->expireStaffContractsForCompetitionTeams($economicTeamIds, $newSeason);
             $this->stdout("🧑‍💼 Staff: contratti scaduti {$expiredStaff} · motivazione ridotta {$motivatedDrop}\n");
 
             $loanReturns = $this->processLoanReturns($newSeason);
@@ -1711,10 +1717,10 @@ class EconomyController extends Controller
                 ));
             }
 
-            $retiredVeterans = $this->retireVeteransWithProbability($newSeason);
+            $retiredVeterans = $isFirstRolloverForSeason ? $this->retireVeteransWithProbability($newSeason) : 0;
             $this->stdout("🛑 Ritiri veterani (35+): {$retiredVeterans}\n");
 
-            $this->applySeasonBudgetGrants($rankedTeamIds);
+            $this->applySeasonBudgetGrants($rankedTeamIds, $economicTeamIds);
             $this->stdout("💰 Budget stagionale allocato alle {$this->countTeams($rankedTeamIds)} squadre del campionato\n");
 
             // SIP-0150: assign new board mandates for the incoming season
@@ -1734,6 +1740,9 @@ class EconomyController extends Controller
             $this->resetSeasonRevenueForTeams($rankedTeamIds);
             $this->stdout("🏟  Incassi stadio azzerati per le squadre del campionato\n");
 
+            if ($competition->type === Competition::TYPE_LEAGUE) {
+                \app\components\PromotionRelegationService::assertFullMembership($competition);
+            }
             $nextSeasonTeamIds = $this->currentCompetitionTeamIds($competitionId);
             if (empty($nextSeasonTeamIds)) {
                 $nextSeasonTeamIds = $rankedTeamIds;
@@ -1765,16 +1774,15 @@ class EconomyController extends Controller
             $this->stdout("🧑‍💼 Post-rollover staff market: {$staffRestocked}\n");
 
             $competition->season = $newSeason;
-            $competition->save(false);
+            if (!$competition->save(false)) {
+                throw new \RuntimeException('Competition season update failed.');
+            }
 
-            // SIP-0256: la lega giovanile segue il senior. Ora che la competizione è alla nuova
-            // stagione, crea/allinea il girone youth (calendario pulito + classifica azzerata).
             if ($competition->type === 'league') {
-                try {
-                    (new \app\components\YouthLeagueService())->ensureYouthCompetition($competition);
-                    $this->stdout("🧒 Lega giovanile allineata alla stagione {$newSeason}\n");
-                } catch (\Throwable $e) {
-                    $this->stderr("⚠️  Allineamento youth rinviato: {$e->getMessage()}\n");
+                $youth = (new \app\components\YouthLeagueService())->ensureYouthCompetition($competition);
+                $issues = \app\components\LeagueIntegrity::scan()['issues'];
+                if (isset($issues[$competition->id]) || isset($issues[$youth->id])) {
+                    throw new \RuntimeException('Invalid senior or youth calendar after rollover.');
                 }
             }
 
@@ -4804,10 +4812,13 @@ class EconomyController extends Controller
     /**
      * @param int[] $rankedTeamIds
      */
-    private function applySeasonBudgetGrants(array $rankedTeamIds): void
+    private function applySeasonBudgetGrants(array $rankedTeamIds, ?array $eligibleTeamIds = null): void
     {
         $n = count($rankedTeamIds);
         foreach ($rankedTeamIds as $idx => $teamId) {
+            if ($eligibleTeamIds !== null && !in_array((int) $teamId, $eligibleTeamIds, true)) {
+                continue;
+            }
             $team = Team::findOne($teamId);
             if (!$team) {
                 continue;
@@ -5910,6 +5921,7 @@ class EconomyController extends Controller
 
         $competitions = Competition::find()
             ->where(['type' => 'league'])
+            ->orderBy(['id' => SORT_ASC])
             ->all();
 
         $rolled = 0;
@@ -6125,7 +6137,7 @@ class EconomyController extends Controller
         $season = $this->currentSeasonForGeneration();
         $now    = time();
 
-        $this->cpuTickOnlyTeamId = $teamId;
+        $this->_cpuTickOnlyTeamId = $teamId;
         try {
             $filled   = $this->maintainCpuRosters(18);
             $staff    = $this->runCpuStaffHiringCycle();
@@ -6139,7 +6151,7 @@ class EconomyController extends Controller
             $promoted = $this->runCpuYouthPromotionCycle();
             $captains = $this->runCpuCaptainCycle();
         } finally {
-            $this->cpuTickOnlyTeamId = null;
+            $this->_cpuTickOnlyTeamId = null;
         }
 
         return [
@@ -6867,12 +6879,12 @@ class EconomyController extends Controller
             throw new \app\components\CpuAiNoOpException('Requested staff role already covered');
         }
 
-        $previousScope = $this->cpuTickOnlyTeamId;
-        $this->cpuTickOnlyTeamId = $teamId;
+        $previousScope = $this->_cpuTickOnlyTeamId;
+        $this->_cpuTickOnlyTeamId = $teamId;
         try {
             $hired = $this->runCpuStaffHiringCycle([$role]);
         } finally {
-            $this->cpuTickOnlyTeamId = $previousScope;
+            $this->_cpuTickOnlyTeamId = $previousScope;
         }
         if ($hired < 1) {
             throw new \app\components\CpuAiNoOpException('Requested staff role could not be hired');
