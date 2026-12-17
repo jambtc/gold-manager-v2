@@ -56,12 +56,13 @@ final class MatchdayRunner
     public static function simulate(Fixture $fixture, ?callable $onEvents = null): void
     {
         /** @var MatchEngine $engine */
-        $engine = Yii::$app->matchEngine;
+        $engine = Yii::$app->get('matchEngine');
 
         $fixture->status = Fixture::STATUS_PLAYING;
         $fixture->save();
 
-        $maxTicks = 110; // 90' + tick di intervallo, con margine di sicurezza
+        // Include breaks, stoppage time, extra time and shootouts.
+        $maxTicks = 400;
         for ($tick = 0; $tick < $maxTicks; $tick++) {
             $events = $engine->advanceTick($fixture);
             if ($onEvents !== null) {
@@ -69,9 +70,10 @@ final class MatchdayRunner
             }
             $state = MatchState::findOne(['fixture_id' => $fixture->id]);
             if ($state && $state->phase === MatchState::PHASE_FINISHED) {
-                break;
+                return;
             }
         }
+        throw new \RuntimeException(Yii::t('app', 'Match simulation exceeded its tick limit.'));
     }
 
     /**

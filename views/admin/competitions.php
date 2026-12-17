@@ -2,6 +2,7 @@
 
 /** @var yii\web\View $this */
 /** @var array $countries */
+/** @var array $integrity */
 /** @var array<int,array<string,mixed>> $leagueCards */
 /** @var array<string,array{label:string,has_teams:bool}> $pending */
 /** @var array<int,array{type:string,n:string}> $typeCounts */
@@ -28,6 +29,13 @@ $typeLabels = [
         <?= Html::a('<i class="bi bi-arrow-left"></i> Admin', ['/admin/index'], ['class' => 'btn btn-outline-gold btn-sm', 'encode' => false]) ?>
     </div>
 
+    <?php if ($integrity['issues'] || $integrity['missing']): ?>
+        <div class="alert alert-warning">
+            <?= Html::a(Html::encode(Yii::t('app', 'Leagues to review: {n}. Unassigned clubs: {m}.', [
+                'n' => count($integrity['issues']), 'm' => count($integrity['missing']),
+            ])), ['/admin/standing-health'], ['class' => 'alert-link']) ?>
+        </div>
+    <?php endif; ?>
     <?php if (!empty($typeCounts)): ?>
     <!-- Dettaglio competizioni per tipo (admin_test esclusa: competizione di servizio). -->
     <div class="d-flex flex-wrap gap-2 mb-4">
@@ -56,13 +64,16 @@ $typeLabels = [
     <div class="row g-3 mb-4">
         <?php foreach ($leagueCards as $c):
             $pct = $c['rounds'] > 0 ? (int) round($c['rounds_played'] / $c['rounds'] * 100) : 0;
-        ?>
+            ?>
         <div class="col-12 col-md-6 col-xl-4">
             <div class="gm-card h-100 p-3" style="border:1px solid var(--border)">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="fw-bold text-white" style="font-size:.9rem">
                         <?= Html::encode($c['country']) ?> · <?= Html::encode($c['name']) ?>
                     </span>
+                    <?php if (isset($integrity['issues'][$c['id']])): ?>
+                        <?= Html::a(Html::encode(Yii::t('app', 'League integrity alert')), ['/admin/standing-health'], ['class' => 'text-warning']) ?>
+                    <?php endif; ?>
                     <?php if (!$c['structural_ok']): ?>
                         <span class="badge" style="background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.4);font-size:.6rem"
                               title="<?= Html::encode(Yii::t('app', 'A double round-robin owes {ef} fixtures: this league has {f}. Some teams play fewer matches than others.', [
@@ -122,7 +133,7 @@ $typeLabels = [
 
                 <?php if ($c['scheduled'] > 0 && $c['live'] === 0): ?>
                 <!-- SIP-0251: avanzamento rapido dev/test — gioca le prossime giornate di questa lega. -->
-                <?= Html::beginForm(['/admin/play-matchday'], 'post', ['class' => 'input-group input-group-sm mt-2']) ?>
+                    <?= Html::beginForm(['/admin/play-matchday'], 'post', ['class' => 'input-group input-group-sm mt-2']) ?>
                     <?= Html::hiddenInput('competition_id', $c['id']) ?>
                     <?= Html::dropDownList('mode', 'simulate', [
                         'simulate' => Yii::t('app', 'Simulate'),
@@ -136,11 +147,11 @@ $typeLabels = [
                         '<i class="bi bi-play-fill"></i> ' . Yii::t('app', 'Play'),
                         ['class' => 'btn btn-gold', 'encode' => false]
                     ) ?>
-                <?= Html::endForm() ?>
+                    <?= Html::endForm() ?>
                 <?php endif; ?>
 
                 <?php if (!$c['structural_ok'] && !$c['started']): ?>
-                <?= Html::beginForm(['/admin/repair-league-calendar'], 'post', ['class' => 'mt-2']) ?>
+                    <?= Html::beginForm(['/admin/repair-league-calendar'], 'post', ['class' => 'mt-2']) ?>
                     <?= Html::hiddenInput('competition_id', $c['id']) ?>
                     <?= Html::submitButton(
                         '<i class="bi bi-wrench-adjustable me-1"></i>' . Yii::t('app', 'Repair calendar'),
@@ -150,7 +161,7 @@ $typeLabels = [
                             'data-confirm' => Yii::t('app', 'Add only the missing fixtures to this unstarted league?'),
                         ]
                     ) ?>
-                <?= Html::endForm() ?>
+                    <?= Html::endForm() ?>
                 <?php endif; ?>
             </div>
         </div>
@@ -180,13 +191,13 @@ $typeLabels = [
                     </div>
                 </div>
                 <?php if (!$meta['has_teams']): ?>
-                <?= Html::beginForm(['/admin/seed-country'], 'post') ?>
+                    <?= Html::beginForm(['/admin/seed-country'], 'post') ?>
                     <?= Html::hiddenInput('country', $code) ?>
                     <?= Html::submitButton(
                         '<i class="bi bi-play-fill"></i> ' . Yii::t('app', 'Start league'),
                         ['class' => 'btn btn-gold btn-sm w-100', 'encode' => false]
                     ) ?>
-                <?= Html::endForm() ?>
+                    <?= Html::endForm() ?>
                 <?php endif; ?>
             </div>
         </div>

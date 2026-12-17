@@ -108,6 +108,11 @@ final class OrchestratorTaskBridge
 
     public static function dailyDigest(): array
     {
+        try {
+            LeagueIntegrity::notifyAdmins();
+        } catch (\Throwable $e) {
+            Yii::error('League integrity check failed: ' . get_class($e), __METHOD__);
+        }
         $code = self::economy()->actionSendDailyDigest();
         return ['exit_code' => $code];
     }

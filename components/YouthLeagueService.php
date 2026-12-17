@@ -31,6 +31,11 @@ final class YouthLeagueService
     public function ensureYouthCompetition(Competition $senior): Competition
     {
         $competition = $this->findYouthCompetition($senior);
+        $seniorIds = Standing::find()->select('team_id')->where(['competition_id' => $senior->id])->column();
+        $moving = PromotionRelegationService::wasApplied($senior->country_code, (int) $senior->season);
+        if ($moving || count($seniorIds) > LeagueIntegrity::SIZE) {
+            return $competition ?? throw new \RuntimeException('Youth league cannot be created during division changes.');
+        }
         if (!$competition) {
             $competition = new Competition();
             $competition->name = $this->youthCompetitionName($senior);
@@ -42,6 +47,11 @@ final class YouthLeagueService
             $competition->save(false);
         }
 
+        // Never merge a new senior roster into an incompatible youth table.
+        $youthIds = Standing::find()->select('team_id')->where(['competition_id' => $competition->id])->column();
+        if (array_diff($youthIds, $seniorIds)) {
+            return $competition;
+        }
         $this->syncStandings($senior, $competition);
         $this->syncFixtures($senior, $competition);
         $this->syncYouthFormations($competition);
@@ -191,7 +201,7 @@ final class YouthLeagueService
                 $formation = new Formation();
                 $formation->team_id = $teamId;
                 $formation->name = 'Youth Auto 4-4-2';
-                $formation->is_active = 0;
+                $formation->is_active = false;
                 $formation->is_youth = 1;
                 $formation->tactic = 'balanced';
                 $formation->marking = 'zone';

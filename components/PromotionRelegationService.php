@@ -47,16 +47,20 @@ final class PromotionRelegationService
                 CompetitionHonourService::record(CompetitionHonourService::leagueTitle($competition, $season));
             }
             $ranked = self::archivedRanks($competitions, $season);
+            [$ranked, $vacancies] = self::prepareMembership($competitions, $ranked);
             $plan = self::buildPlan($ranked);
             self::applyMembership($competitions, $plan);
             self::notifyMoves($competitions, $plan);
             $replacementIds = self::replaceSerieCBottom($competitions[Competition::TIER_C], $plan['retired_c']);
+            foreach ($competitions as $competition) {
+                self::assertFullMembership($competition);
+            }
 
             Yii::$app->db->createCommand()->insert('{{%division_movement_run}}', [
                 'country_code' => $country,
                 'season' => $season,
                 'status' => 'completed',
-                'details_json' => json_encode($plan + ['replacement_ids' => $replacementIds], JSON_UNESCAPED_SLASHES),
+                'details_json' => json_encode($plan + ['replacement_ids' => $replacementIds, 'vacancies' => $vacancies], JSON_THROW_ON_ERROR),
                 'created_at' => time(),
                 'updated_at' => time(),
             ])->execute();
@@ -161,12 +165,85 @@ final class PromotionRelegationService
         return $result;
     }
 
-    /** @param array<int,Competition> $competitions @param array<string,int[]> $plan */
+    /**
+     * Fill only next-season places. New clubs must not enter the archived relegation zone.
+     * @param Competition[] $competitions
+     * @param array<int,int[]> $ranked
+     * @return array{array<int,int[]>,array<int,int[]>}
+     */
+    private static function prepareMembership(array $competitions, array $ranked): array
+    {
+        $created = [];
+        foreach ($competitions as $tier => $competition) {
+            $ids = $ranked[$tier];
+            $count = count($ids);
+            if ($count > LeagueIntegrity::SIZE || $count < 2 * self::MOVEMENT_COUNT + 1) {
+                throw new \RuntimeException("Review division size for league #{$competition->id}.");
+            }
+            $clubs = Team::find()->where(['id' => $ids, 'is_active' => 1])->indexBy('id')->all();
+            if (count($clubs) !== $count) {
+                throw new \RuntimeException('Inactive or repeated league club.');
+            }
+            foreach ($clubs as $club) {
+                if ($club->country_code === $competition->country_code) {
+                    continue;
+                }
+                // SIP-0303: explicit one-off approval, never infer a transfer from a country mismatch.
+                if (!LeagueIntegrity::isApprovedSwap($competition, $club)) {
+                    throw new \RuntimeException("Foreign club #{$club->id} in league #{$competition->id}.");
+                }
+                if (
+                    Team::find()->where(['name' => 'Coastal Rovers'])->exists()
+                    || Standing::deleteAll(['competition_id' => $competition->id, 'team_id' => $club->id]) !== 1
+                ) {
+                    throw new \RuntimeException('Cannot safely replace the duplicate registration.');
+                }
+                $club->name = 'Coastal Rovers';
+                if (!$club->save(false, ['name', 'updated_at'])) {
+                    throw new \RuntimeException('Club rename failed.');
+                }
+                $new = (new WorldSeeder())->seedCpuTeamForCompetition($competition);
+                $created[$tier][] = (int) $new->id;
+                $index = array_search((int) $club->id, $ids, true);
+                if ($index === false) {
+                    throw new \RuntimeException('Missing archived position.');
+                }
+                $ranked[$tier][$index] = (int) $new->id;
+            }
+            for ($n = $count; $n < LeagueIntegrity::SIZE; $n++) {
+                $created[$tier][] = (int) (new WorldSeeder())->seedCpuTeamForCompetition($competition)->id;
+            }
+        }
+        return [$ranked, $created];
+    }
+
+    public static function assertFullMembership(Competition $competition): void
+    {
+        $ids = Standing::find()->select('team_id')->where(['competition_id' => $competition->id])->column();
+        $valid = Team::find()->where(['id' => $ids, 'country_code' => $competition->country_code, 'is_active' => 1])->count();
+        $duplicate = Standing::find()->alias('s')->innerJoin(Competition::tableName() . ' c', 'c.id=s.competition_id')
+            ->where(['s.team_id' => $ids, 'c.type' => Competition::TYPE_LEAGUE])
+            ->andWhere(['<>', 'c.id', $competition->id])->exists();
+        if (count($ids) !== LeagueIntegrity::SIZE || (int) $valid !== LeagueIntegrity::SIZE || $duplicate) {
+            throw new \RuntimeException("Invalid next-season membership for league #{$competition->id}.");
+        }
+    }
+
+    /**
+     * @param array<int,Competition> $competitions
+     * @param array<string,int[]> $plan
+     */
     private static function applyMembership(array $competitions, array $plan): void
     {
-        Standing::updateAll(['competition_id' => $competitions[Competition::TIER_A]->id], ['team_id' => $plan['promoted_b']]);
-        Standing::updateAll(['competition_id' => $competitions[Competition::TIER_B]->id], ['team_id' => array_merge($plan['relegated_a'], $plan['promoted_c'])]);
-        Standing::updateAll(['competition_id' => $competitions[Competition::TIER_C]->id], ['team_id' => $plan['relegated_b']]);
+        $a = $competitions[Competition::TIER_A]->id;
+        $b = $competitions[Competition::TIER_B]->id;
+        $c = $competitions[Competition::TIER_C]->id;
+        foreach ([[$b, $a, 'promoted_b'], [$a, $b, 'relegated_a'], [$c, $b, 'promoted_c'], [$b, $c, 'relegated_b']] as [$from, $to, $key]) {
+            $moved = Standing::updateAll(['competition_id' => $to], ['competition_id' => $from, 'team_id' => $plan[$key]]);
+            if ($moved !== self::MOVEMENT_COUNT) {
+                throw new \RuntimeException('Unexpected division movement count.');
+            }
+        }
     }
 
     /** @param int[] $teamIds @return int[] */
@@ -179,7 +256,7 @@ final class PromotionRelegationService
                 continue;
             }
             $userId = $old->user_id !== null ? (int) $old->user_id : null;
-            Standing::deleteAll(['team_id' => $teamId]);
+            Standing::deleteAll(['competition_id' => $serieC->id, 'team_id' => $teamId]);
             $old->is_active = 0;
             $old->user_id = null;
             $old->save(false, ['is_active', 'user_id', 'updated_at']);

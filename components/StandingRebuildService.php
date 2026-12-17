@@ -72,11 +72,12 @@ final class StandingRebuildService
      * @param Fixture[] $fixtures
      * @return array<int,array<int,array<string,int>>>
      */
-    public static function summarizeFixtures(array $fixtures): array
+    public static function summarizeFixtures(array $fixtures, bool $includePenalties = true): array
     {
         $finished = array_values(array_filter($fixtures, static fn(Fixture $fixture): bool =>
             (int) $fixture->status === Fixture::STATUS_FINISHED && $fixture->home_score !== null && $fixture->away_score !== null));
-        $penaltyGoals = self::penaltyGoalsByFixture($finished); $rows = [];
+        $penaltyGoals = $includePenalties ? self::penaltyGoalsByFixture($finished) : [];
+        $rows = [];
         foreach ($finished as $fixture) {
             $competitionId = (int) $fixture->competition_id;
             $homeId = (int) $fixture->home_team_id;
@@ -165,7 +166,9 @@ final class StandingRebuildService
             ->where(['fixture_id' => $fixtureIds, 'type' => 'goal'])
             ->all();
         foreach ($events as $event) {
-            if (!in_array($event->team_side, ['home', 'away'], true)) { continue; }
+            if (!in_array($event->team_side, ['home', 'away'], true)) {
+                continue;
+            }
             $detail = $event->detail ? (json_decode((string) $event->detail, true) ?: []) : [];
             $origin = strtolower((string) ($detail['origin'] ?? ''));
             $reason = strtolower((string) ($detail['reason'] ?? ''));

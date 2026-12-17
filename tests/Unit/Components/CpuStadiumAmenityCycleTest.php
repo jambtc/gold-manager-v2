@@ -46,7 +46,7 @@ final class CpuStadiumAmenityCycleTest extends \Codeception\Test\Unit
     private function runInfrastructureCycle(): int
     {
         $controller = new EconomyController('economy', Yii::$app);
-        $scope = new \ReflectionProperty($controller, 'cpuTickOnlyTeamId');
+        $scope = new \ReflectionProperty($controller, '_cpuTickOnlyTeamId');
         $scope->setValue($controller, self::TEAM_ID);
 
         return (new \ReflectionMethod($controller, 'runCpuInfrastructureCycle'))->invoke($controller);
