@@ -20,8 +20,8 @@ use yii\db\ActiveRecord;
  * @property string|null $request_id
  * @property string|null $request_source
  *
- * @property Team $challenger
- * @property Team $challenged
+ * @property Team|null $challenger
+ * @property Team|null $challenged
  * @property Fixture|null $fixture
  */
 class FriendlyChallenge extends ActiveRecord

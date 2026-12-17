@@ -13,7 +13,8 @@ use yii\db\ActiveRecord;
  * @property int $signed_at
  * @property int $ends_at
  * @property string $status
- * @property Sponsor $sponsor
+ * @property Sponsor|null $sponsor
+ * @property Team|null $team
  */
 class TeamSponsor extends ActiveRecord
 {
@@ -22,7 +23,10 @@ class TeamSponsor extends ActiveRecord
     public const STATUS_EXPIRED = 'expired';
     public const STATUS_TERMINATED = 'terminated';
 
-    public static function tableName(): string { return '{{%team_sponsor}}'; }
+    public static function tableName(): string
+    {
+        return '{{%team_sponsor}}';
+    }
 
     public function rules(): array
     {

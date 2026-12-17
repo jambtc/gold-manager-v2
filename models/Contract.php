@@ -18,20 +18,26 @@ use yii\db\ActiveRecord;
  * @property int    $season_end
  * @property string $status         active|expired|terminated|transferred
  *
- * @property Player $player
+ * @property Player|null $player
  * @property Team   $team
  */
 class Contract extends ActiveRecord
 {
-    const STATUS_ACTIVE      = 'active';
-    const STATUS_EXPIRED     = 'expired';
-    const STATUS_TERMINATED  = 'terminated';
-    const STATUS_TRANSFERRED = 'transferred';
-    const STATUS_ON_LOAN     = 'on_loan'; // parent club contract suspended during loan
+    public const STATUS_ACTIVE      = 'active';
+    public const STATUS_EXPIRED     = 'expired';
+    public const STATUS_TERMINATED  = 'terminated';
+    public const STATUS_TRANSFERRED = 'transferred';
+    public const STATUS_ON_LOAN     = 'on_loan'; // parent club contract suspended during loan
 
-    public static function tableName(): string { return '{{%contract}}'; }
+    public static function tableName(): string
+    {
+        return '{{%contract}}';
+    }
 
-    public function behaviors(): array { return [TimestampBehavior::class]; }
+    public function behaviors(): array
+    {
+        return [TimestampBehavior::class];
+    }
 
     public function rules(): array
     {
@@ -67,7 +73,9 @@ class Contract extends ActiveRecord
      */
     public function currentTerminationFee(int $currentSeason): int
     {
-        if ($this->termination_fee <= 0) return 0;
+        if ($this->termination_fee <= 0) {
+            return 0;
+        }
         $originalLength = max(1, $this->season_end - $this->season_start);
         $remaining = max(0, $this->season_end - $currentSeason);
         return (int) max(0, round($this->termination_fee * ($remaining / $originalLength)));
@@ -157,6 +165,12 @@ class Contract extends ActiveRecord
         return max(0, $this->season_end - $currentSeason);
     }
 
-    public function getPlayer() { return $this->hasOne(Player::class, ['id' => 'player_id']); }
-    public function getTeam()   { return $this->hasOne(Team::class,   ['id' => 'team_id']);   }
+    public function getPlayer()
+    {
+        return $this->hasOne(Player::class, ['id' => 'player_id']);
+    }
+    public function getTeam()
+    {
+        return $this->hasOne(Team::class, ['id' => 'team_id']);
+    }
 }

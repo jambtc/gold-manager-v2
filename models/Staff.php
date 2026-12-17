@@ -27,47 +27,50 @@ use yii\db\ActiveRecord;
  * @property string   $specialisation
  * @property string|null $playing_style
  *
+ * @property string|null $trait
+ * @property int $created_at
+ * @property int $updated_at
  * @property Team $team
  */
 class Staff extends ActiveRecord
 {
-    const ROLE_HEAD_COACH        = 'head_coach';
-    const ROLE_ASSISTANT_COACH   = 'assistant_coach';
-    const ROLE_GOALKEEPING_COACH = 'goalkeeping_coach';
-    const ROLE_FITNESS_COACH     = 'fitness_coach';
-    const ROLE_DOCTOR            = 'doctor';
-    const ROLE_SCOUT             = 'scout';
-    const ROLE_MATCH_ANALYST     = 'match_analyst';
-    const ROLE_YOUTH_COACH       = 'youth_coach';
+    public const ROLE_HEAD_COACH        = 'head_coach';
+    public const ROLE_ASSISTANT_COACH   = 'assistant_coach';
+    public const ROLE_GOALKEEPING_COACH = 'goalkeeping_coach';
+    public const ROLE_FITNESS_COACH     = 'fitness_coach';
+    public const ROLE_DOCTOR            = 'doctor';
+    public const ROLE_SCOUT             = 'scout';
+    public const ROLE_MATCH_ANALYST     = 'match_analyst';
+    public const ROLE_YOUTH_COACH       = 'youth_coach';
 
-    const STYLE_DEFENSIVE      = 'defensive';
-    const STYLE_BALANCED       = 'balanced';
-    const STYLE_OFFENSIVE      = 'offensive';
-    const STYLE_WING_PLAY      = 'wing_play';
-    const STYLE_TACTICAL       = 'tactical';
-    const STYLE_COUNTER_ATTACK = 'counter_attack';
-    const STYLE_PRESSING       = 'pressing_master';
+    public const STYLE_DEFENSIVE      = 'defensive';
+    public const STYLE_BALANCED       = 'balanced';
+    public const STYLE_OFFENSIVE      = 'offensive';
+    public const STYLE_WING_PLAY      = 'wing_play';
+    public const STYLE_TACTICAL       = 'tactical';
+    public const STYLE_COUNTER_ATTACK = 'counter_attack';
+    public const STYLE_PRESSING       = 'pressing_master';
 
-    const PLAYING_STYLES = [
+    public const PLAYING_STYLES = [
         self::STYLE_DEFENSIVE, self::STYLE_BALANCED, self::STYLE_OFFENSIVE,
         self::STYLE_WING_PLAY, self::STYLE_TACTICAL,
         self::STYLE_COUNTER_ATTACK, self::STYLE_PRESSING,
     ];
 
     // ── SIP-0211 Part B: head-coach traits (one fixed per head coach) ──────────
-    const TRAIT_REST_DAY      = 'rest_day';       // active: rest day after a win
-    const TRAIT_MOTIVATOR     = 'motivator';      // active: pre-match morale boost
-    const TRAIT_FITNESS_GURU  = 'fitness_guru';   // passive: lower training injury risk
-    const TRAIT_DRESSING_ROOM = 'dressing_room';  // passive: slower bench morale decay
-    const TRAIT_TACTICIAN     = 'tactician';      // passive: faster tactic training
+    public const TRAIT_REST_DAY      = 'rest_day';       // active: rest day after a win
+    public const TRAIT_MOTIVATOR     = 'motivator';      // active: pre-match morale boost
+    public const TRAIT_FITNESS_GURU  = 'fitness_guru';   // passive: lower training injury risk
+    public const TRAIT_DRESSING_ROOM = 'dressing_room';  // passive: slower bench morale decay
+    public const TRAIT_TACTICIAN     = 'tactician';      // passive: faster tactic training
 
-    const COACH_TRAITS = [
+    public const COACH_TRAITS = [
         self::TRAIT_REST_DAY, self::TRAIT_MOTIVATOR, self::TRAIT_FITNESS_GURU,
         self::TRAIT_DRESSING_ROOM, self::TRAIT_TACTICIAN,
     ];
 
     /** Traits the manager activates on demand (the rest are passive/always-on). */
-    const ACTIVE_TRAITS = [self::TRAIT_REST_DAY, self::TRAIT_MOTIVATOR];
+    public const ACTIVE_TRAITS = [self::TRAIT_REST_DAY, self::TRAIT_MOTIVATOR];
 
     public static function randomTrait(): string
     {
@@ -198,9 +201,15 @@ class Staff extends ActiveRecord
         };
     }
 
-    public static function tableName(): string { return '{{%staff}}'; }
+    public static function tableName(): string
+    {
+        return '{{%staff}}';
+    }
 
-    public function behaviors(): array { return [TimestampBehavior::class]; }
+    public function behaviors(): array
+    {
+        return [TimestampBehavior::class];
+    }
 
     public function rules(): array
     {
@@ -239,7 +248,6 @@ class Staff extends ActiveRecord
             'salary'      => 'Salary (€/season)',
             'efficiency'  => 'Efficiency',
             'specialisation' => 'Specialisation',
-            'role'        => 'Role',
         ];
     }
 
@@ -301,7 +309,9 @@ class Staff extends ActiveRecord
      */
     public function currentTerminationFee(int $currentSeason): int
     {
-        if ($this->termination_fee <= 0) return 0;
+        if ($this->termination_fee <= 0) {
+            return 0;
+        }
         $originalLength = max(1, $this->contract_ends - $this->contract_start + 1);
         $seasonsLeft    = max(0, $this->contract_ends - $currentSeason);
         return (int) max(0, round($this->termination_fee * ($seasonsLeft / $originalLength)));
@@ -329,5 +339,8 @@ class Staff extends ActiveRecord
         return (int) max(5000, round($salary * $contractLength * $factor, -3));
     }
 
-    public function getTeam() { return $this->hasOne(Team::class, ['id' => 'team_id']); }
+    public function getTeam()
+    {
+        return $this->hasOne(Team::class, ['id' => 'team_id']);
+    }
 }
