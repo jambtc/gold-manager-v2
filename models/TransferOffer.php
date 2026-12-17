@@ -21,10 +21,10 @@ use yii\db\ActiveRecord;
  * @property string|null $request_id
  * @property string|null $request_source
  *
- * @property Transfer $transfer
+ * @property Transfer|null $transfer
  * @property Team $fromTeam
  * @property Team $toTeam
- * @property Player $player
+ * @property Player|null $player
  */
 class TransferOffer extends ActiveRecord
 {

@@ -28,7 +28,7 @@ use app\models\TeamTransaction;
  * @property int|null $expires_at         Unix ts when listing auto-expires (SIP-0152)
  * @property int|null $resolved_at
  *
- * @property Player   $player
+ * @property Player|null   $player
  * @property Team|null $fromTeam
  * @property Team|null $toTeam
  * @property TransferOffer[] $offers
@@ -41,15 +41,18 @@ class Transfer extends ActiveRecord
     public const TYPE_LOAN = 'loan';
     public const TYPE_FREE = 'free';
 
-    const STATUS_LISTED    = 'listed';
-    const STATUS_BID_MADE  = 'bid_made';
-    const STATUS_ACCEPTED  = 'accepted';
-    const STATUS_REJECTED  = 'rejected';
-    const STATUS_COMPLETED = 'completed';
-    const STATUS_CANCELLED = 'cancelled';
-    const STATUS_EXPIRED   = 'expired';
+    public const STATUS_LISTED    = 'listed';
+    public const STATUS_BID_MADE  = 'bid_made';
+    public const STATUS_ACCEPTED  = 'accepted';
+    public const STATUS_REJECTED  = 'rejected';
+    public const STATUS_COMPLETED = 'completed';
+    public const STATUS_CANCELLED = 'cancelled';
+    public const STATUS_EXPIRED   = 'expired';
 
-    public static function tableName(): string { return '{{%transfer}}'; }
+    public static function tableName(): string
+    {
+        return '{{%transfer}}';
+    }
 
     public static function listingDays(): int
     {
@@ -60,7 +63,10 @@ class Transfer extends ActiveRecord
             : self::DEFAULT_LISTING_DAYS)));
     }
 
-    public function behaviors(): array { return [TimestampBehavior::class]; }
+    public function behaviors(): array
+    {
+        return [TimestampBehavior::class];
+    }
 
     public function rules(): array
     {
@@ -116,7 +122,9 @@ class Transfer extends ActiveRecord
         $fromTeam = $this->fromTeam;
         $toTeam   = $this->toTeam;
 
-        if (!$player || !$toTeam) return false;
+        if (!$player || !$toTeam) {
+            return false;
+        }
 
         if ($this->transfer_type === self::TYPE_FREE) {
             $player->team_id = $toTeam->id;
@@ -223,8 +231,20 @@ class Transfer extends ActiveRecord
             && $this->loan_ends_at <= time();
     }
 
-    public function getPlayer()   { return $this->hasOne(Player::class, ['id' => 'player_id']);    }
-    public function getFromTeam() { return $this->hasOne(Team::class,   ['id' => 'from_team_id']); }
-    public function getToTeam()   { return $this->hasOne(Team::class,   ['id' => 'to_team_id']);   }
-    public function getOffers()   { return $this->hasMany(TransferOffer::class, ['transfer_id' => 'id']); }
+    public function getPlayer()
+    {
+        return $this->hasOne(Player::class, ['id' => 'player_id']);
+    }
+    public function getFromTeam()
+    {
+        return $this->hasOne(Team::class, ['id' => 'from_team_id']);
+    }
+    public function getToTeam()
+    {
+        return $this->hasOne(Team::class, ['id' => 'to_team_id']);
+    }
+    public function getOffers()
+    {
+        return $this->hasMany(TransferOffer::class, ['transfer_id' => 'id']);
+    }
 }

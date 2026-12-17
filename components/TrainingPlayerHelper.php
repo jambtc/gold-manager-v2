@@ -12,6 +12,22 @@ final class TrainingPlayerHelper
     public const CAP = 100;
     public const GYM_CAP = 100;
 
+    private const GYM_SCALE = 19.0 / 3.0;
+
+    public static function gymTrainingDelta(int $allocation, float $staff, float $scale): float
+    {
+        $net = $allocation - 5;
+        return $net >= 0
+            ? ($net / 95.0) * $staff * $scale * self::GYM_SCALE
+            : ($net / 5.0) * 3.0 * $scale;
+    }
+
+    public static function dailyFormDelta(int $form, int $allocation, float $staff, float $scale): float
+    {
+        $delta = self::gymTrainingDelta($allocation, $staff, $scale);
+        return $form < 60 ? max($delta, 0.5 * $scale * self::GYM_SCALE) : $delta;
+    }
+
     /** Growth only: decay remains independent from age. */
     public static function ageGrowthModifier(int $age): float
     {

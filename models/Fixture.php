@@ -29,15 +29,15 @@ use yii\db\ActiveRecord;
  * @property int    $created_at
  * @property int    $updated_at
  *
- * @property Competition $competition
- * @property Team $awayTeam
- * @property Team $homeTeam
+ * @property Competition|null $competition
+ * @property Team|null $awayTeam
+ * @property Team|null $homeTeam
  */
 class Fixture extends ActiveRecord
 {
-    const STATUS_SCHEDULED = 0;
-    const STATUS_PLAYING = 1;
-    const STATUS_FINISHED = 2;
+    public const STATUS_SCHEDULED = 0;
+    public const STATUS_PLAYING = 1;
+    public const STATUS_FINISHED = 2;
 
     /**
      * {@inheritdoc}

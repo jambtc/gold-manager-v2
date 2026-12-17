@@ -14,73 +14,61 @@ use app\components\TrainingPlayerHelper;
  */
 final class GrowthCurvesTest extends \Codeception\Test\Unit
 {
-    private \app\commands\EconomyController $ec;
-    private \ReflectionMethod $skillPhase;
-    private \ReflectionMethod $formCond;
+    private \app\commands\EconomyController $_ec;
+    private \ReflectionMethod $_skillPhase;
 
     protected function _before(): void
     {
-        $this->ec = new \app\commands\EconomyController('economy', \Yii::$app);
-        $this->skillPhase = new \ReflectionMethod($this->ec, 'technicalSkillPhaseModifier');
-        $this->skillPhase->setAccessible(true);
-        $this->formCond = new \ReflectionMethod($this->ec, 'formConditionAsymptoticModifier');
-        $this->formCond->setAccessible(true);
+        $this->_ec = new \app\commands\EconomyController('economy', \Yii::$app);
+        $this->_skillPhase = new \ReflectionMethod($this->_ec, 'technicalSkillPhaseModifier');
+        $this->_skillPhase->setAccessible(true);
     }
 
     // ── Skill phase modifier ──
 
     public function testSkillBelow40GetsBoost(): void
     {
-        $this->assertEqualsWithDelta(1.35, $this->skillPhase->invoke($this->ec, 25), 0.01);
+        $this->assertEqualsWithDelta(1.35, $this->_skillPhase->invoke($this->_ec, 25), 0.01);
     }
 
     public function testSkillMidRangeIsStandard(): void
     {
-        $this->assertEqualsWithDelta(1.00, $this->skillPhase->invoke($this->ec, 50), 0.01);
+        $this->assertEqualsWithDelta(1.00, $this->_skillPhase->invoke($this->_ec, 50), 0.01);
     }
 
     public function testSkillAbove80IsSlow(): void
     {
-        $this->assertEqualsWithDelta(0.45, $this->skillPhase->invoke($this->ec, 85), 0.01);
+        $this->assertEqualsWithDelta(0.45, $this->_skillPhase->invoke($this->_ec, 85), 0.01);
     }
 
     public function testSkillPhaseAtBoundaries(): void
     {
-        $this->assertEqualsWithDelta(1.35, $this->skillPhase->invoke($this->ec, 39), 0.01);
-        $this->assertEqualsWithDelta(1.00, $this->skillPhase->invoke($this->ec, 40), 0.01);
-        $this->assertEqualsWithDelta(1.00, $this->skillPhase->invoke($this->ec, 79), 0.01);
-        $this->assertEqualsWithDelta(0.45, $this->skillPhase->invoke($this->ec, 80), 0.01);
+        $this->assertEqualsWithDelta(1.35, $this->_skillPhase->invoke($this->_ec, 39), 0.01);
+        $this->assertEqualsWithDelta(1.00, $this->_skillPhase->invoke($this->_ec, 40), 0.01);
+        $this->assertEqualsWithDelta(1.00, $this->_skillPhase->invoke($this->_ec, 79), 0.01);
+        $this->assertEqualsWithDelta(0.45, $this->_skillPhase->invoke($this->_ec, 80), 0.01);
     }
 
-    // ── Form/condition asymptotic ──
-
-    public function testFormBelow60GetsBoost(): void
+    /** @dataProvider dailyFormCases */
+    public function testDailyFormDelta(int $form, int $allocation, float $staff, float $expected): void
     {
-        $this->assertEqualsWithDelta(1.25, $this->formCond->invoke($this->ec, 40), 0.01);
+        $delta = TrainingPlayerHelper::dailyFormDelta($form, $allocation, $staff, 1 / 3);
+        $this->assertEqualsWithDelta($expected, $delta, 0.00001);
     }
 
-    public function testFormMidRangeIsStandard(): void
+    public static function dailyFormCases(): array
     {
-        $this->assertEqualsWithDelta(1.00, $this->formCond->invoke($this->ec, 70), 0.01);
-    }
-
-    public function testFormAbove80SlowsDown(): void
-    {
-        $mod90 = $this->formCond->invoke($this->ec, 90);
-        $this->assertLessThan(1.0, $mod90);
-        $this->assertGreaterThan(0.2, $mod90);
-    }
-
-    public function testFormAt99IsMinimal(): void
-    {
-        $mod = $this->formCond->invoke($this->ec, 99);
-        $this->assertEqualsWithDelta(0.25, $mod, 0.05);
-    }
-
-    public function testFormAt80IsOne(): void
-    {
-        $mod = $this->formCond->invoke($this->ec, 80);
-        $this->assertEqualsWithDelta(1.0, $mod, 0.01);
+        return [
+            'rest below baseline' => [40, 0, 1, 19 / 18],
+            'recovery floor' => [59, 5, 1, 19 / 18],
+            'full training exceeds floor' => [59, 100, 1, 19 / 9],
+            'rest at baseline' => [60, 0, 1, -1],
+            'decay independent of staff' => [70, 0, 2, -1],
+            'neutral allocation' => [70, 5, 1, 0],
+            'standard allocation' => [80, 50, 1, 1],
+            'staff bonus' => [90, 50, 1.2, 1.2],
+            'before player cap' => [99, 50, 1, 1],
+        ];
     }
 
     // ── Physical load: gym only ──
@@ -108,33 +96,6 @@ final class GrowthCurvesTest extends \Codeception\Test\Unit
                 'Tactical allocation ' . $ignoredTacticalLoad . ' must not affect physical load.'
             );
         }
-    }
-
-    // ── Form/condition asymptotic at specific values ──
-
-    public function testFormAt40RecoversFast(): void
-    {
-        $mod = $this->formCond->invoke($this->ec, 40);
-        $this->assertSame(1.25, $mod);
-    }
-
-    public function testFormAt70RecoverNormally(): void
-    {
-        $mod = $this->formCond->invoke($this->ec, 70);
-        $this->assertSame(1.0, $mod);
-    }
-
-    public function testFormAt90RecoversSlow(): void
-    {
-        $mod = $this->formCond->invoke($this->ec, 90);
-        $this->assertLessThan(0.55, $mod);
-        $this->assertGreaterThan(0.4, $mod);
-    }
-
-    public function testFormMaxIs99(): void
-    {
-        $mod = $this->formCond->invoke($this->ec, 99);
-        $this->assertGreaterThanOrEqual(0.25, $mod);
     }
 
     // ── Morale competition weight ──

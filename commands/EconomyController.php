@@ -84,11 +84,6 @@ class EconomyController extends Controller
     private const POSITION_BONUS = 50000;
     private const DEFAULT_TRANSFER_POOL_MIN_PLAYERS = 80;
     private const DEFAULT_TRANSFER_POOL_MAX_PLAYERS = 140;
-    private const ALL_SKILL_STATS = [
-        'skill_po', 'skill_df', 'skill_cn', 'skill_pa',
-        'skill_rg', 'skill_cr', 'skill_tc', 'skill_tr', 'skill_cp',
-    ];
-
     /** The 8 technical skills used to compute general_skill (excludes skill_cp). */
     private const GENERAL_SKILL_STATS = [
         'skill_po', 'skill_df', 'skill_cn', 'skill_pa',
@@ -113,6 +108,8 @@ class EconomyController extends Controller
     /**
      * SIP-0209 #17: base query for CPU teams in a maintenance cycle, honoring the
      * optional per-team scope. Cycles use this instead of querying teams directly.
+     *
+     * @return \yii\db\ActiveQuery<Team>
      */
     private function cpuTeamsQuery(): \yii\db\ActiveQuery
     {
@@ -1041,32 +1038,20 @@ class EconomyController extends Controller
                     }
                 }
 
-                // ── Forma and condition — faster recovery than technical skills ──
-                // Form/condition use 10x multiplier so full recovery (0→70) takes ~7 weeks
-                // at max allocation. With zero allocation: passive drift toward natural
-                // baseline (60) so players always recover if left to rest.
-                $formAlloc = (int)($skillRow['alloc_forma'] ?? 0);
-                $condAlloc = (int)($skillRow['alloc_cond']  ?? 0);
-                $formNatural = 60;
-                $condNatural = 60;
-                // alloc=50 → +1/day, alloc=100 → +2/day, alloc=0 → -1/day
-                $formCondScale = 19.0 / 3.0; // ≈ 6.333: (45/95)*(1/3)*scale=1.0 at alloc=50
-
-                $formNet  = $formAlloc - 5;
-                $formDelta = $formNet >= 0
-                    ? ($formNet / 95.0) * $assistantSkillMod * $dailyScale * $formCondScale
-                    : ($formNet / 5.0) * 3.0 * $dailyScale;
-                if ((int) $player->form < $formNatural) {
-                    $formDelta = max($formDelta, 0.5 * $dailyScale * $formCondScale);
-                }
-
+                $formDelta = TrainingPlayerHelper::dailyFormDelta(
+                    (int) $player->form,
+                    (int) ($skillRow['alloc_forma'] ?? 0),
+                    $assistantSkillMod,
+                    $dailyScale
+                );
                 // SIP-0232: condition = match rhythm. The old training-driven delta survives only
                 // as a reduced RESIDUAL; the dominant driver is recent match minutes — a fast gain
                 // if the player has played (scaled by minutes), a slow decay if benched.
-                $condNet  = $condAlloc - 5;
-                $condTraining = $condNet >= 0
-                    ? ($condNet / 95.0) * $assistantSkillMod * $dailyScale * $formCondScale
-                    : ($condNet / 5.0) * 3.0 * $dailyScale;
+                $condTraining = TrainingPlayerHelper::gymTrainingDelta(
+                    (int) ($skillRow['alloc_cond'] ?? 0),
+                    $assistantSkillMod,
+                    $dailyScale
+                );
                 $condDelta = $condTraining * \app\components\ConditionRhythmHelper::trainingResidualWeight()
                     + \app\components\ConditionRhythmHelper::rhythmDelta((int) ($recentMinutes[$pid] ?? 0));
 
@@ -1953,7 +1938,7 @@ class EconomyController extends Controller
             $homeName = (string) ($fixture->homeTeam->name ?? 'Home');
             $awayName = (string) ($fixture->awayTeam->name ?? 'Away');
             $linkUrl  = $this->safeUrl('/fixture/view', ['id' => $fixture->id]);
-            $scope    = \app\models\User::telegramMatchScopeForCompetition($fixture->competition?->type ?? null);
+            $scope    = \app\models\User::telegramMatchScopeForCompetition($fixture->competition->type ?? null);
 
             // Notify home manager
             if ($fixture->homeTeam?->user_id) {
@@ -2845,7 +2830,7 @@ class EconomyController extends Controller
                 $ability = random_int(38, 88);
                 $experience = random_int(8, 42);
                 $motivation = random_int(58, 98);
-                $salaryBase = (int) ($roleBaseSalary[$role] ?? 35000);
+                $salaryBase = (int) $roleBaseSalary[$role];
                 $salary = max(24000, (int) round($salaryBase * ($ability / 55)));
 
                 $staffNat = WorldData::pickNationality();
@@ -2879,7 +2864,7 @@ class EconomyController extends Controller
     }
 
     /**
-     * @return array{offers:int,renewals:int}
+     * @return array{accepted:int,offersCreated:int}
      */
     private function runCpuSponsorMarketCycle(int $season, int $now): array
     {
@@ -3648,7 +3633,7 @@ class EconomyController extends Controller
                     $ability = random_int(30, 95);
                     $experience = random_int(5, 30);
                     $motivation = random_int(60, 100);
-                    $salary = (int) round(($baseSalary[$role] ?? 30000) * ($ability / 50));
+                    $salary = (int) round($baseSalary[$role] * ($ability / 50));
 
                     $candNat = WorldData::pickNationality();
                     $cand = new StaffMarket();
@@ -3769,12 +3754,12 @@ class EconomyController extends Controller
                         Yii::t('app', 'Loan return: {player}', ['player' => $player->name]),
                         Yii::t('app', '{player} returned from {club}.', [
                             'player' => $player->name,
-                            'club'   => $loanTeam?->name ?? '—',
+                            'club'   => $loanTeam->name ?? '—',
                         ]),
                         '',
                         1,
                         '↩️ <b>' . Yii::t('app', 'Loan return') . ":</b> {$player->name}\n"
-                        . Yii::t('app', 'Back from {club}.', ['club' => $loanTeam?->name ?? '—'])
+                        . Yii::t('app', 'Back from {club}.', ['club' => $loanTeam->name ?? '—'])
                     );
                 }
 
@@ -3787,12 +3772,12 @@ class EconomyController extends Controller
                         Yii::t('app', 'Loan ended: {player}', ['player' => $player->name]),
                         Yii::t('app', '{player} has returned to {club}.', [
                             'player' => $player->name,
-                            'club'   => $ownerTeam?->name ?? '—',
+                            'club'   => $ownerTeam->name ?? '—',
                         ]),
                         '',
                         0,
                         '↩️ <b>' . Yii::t('app', 'Loan ended') . ":</b> {$player->name} "
-                        . Yii::t('app', 'returned to {club}.', ['club' => $ownerTeam?->name ?? '—'])
+                        . Yii::t('app', 'returned to {club}.', ['club' => $ownerTeam->name ?? '—'])
                     );
                 }
             }
@@ -3871,7 +3856,7 @@ class EconomyController extends Controller
      * - target fill: random between 20% and 25%
      * - delete only random sponsors unused by any team (or non-active fallback)
      *
-     * @return array{teams:int,min:int,max:int,target:int,current:int,created:int,deleted:int,expiredContracts:int,autoAssigned:int}
+     * @return array{teams:int,min:int,max:int,target:int,current:int,created:int,deleted:int,expiredContracts:int,offersCreated:int}
      */
     private function refreshSponsorMarketForSeason(int $season): array
     {
@@ -3888,7 +3873,7 @@ class EconomyController extends Controller
                 'created' => 0,
                 'deleted' => 0,
                 'expiredContracts' => (int) $expiredContracts,
-                'autoAssigned' => 0,
+                'offersCreated' => 0,
             ];
         }
 
@@ -4049,9 +4034,9 @@ class EconomyController extends Controller
                 MarketBid::TYPE_SPONSOR => $this->resolveSponsorAuction($group, $now),
                 default => $this->resolveAsLost($group, 'Tipo asta non supportato', $now),
             };
-            $resolved += (int) ($result['resolved'] ?? 0);
-            $won += (int) ($result['won'] ?? 0);
-            $lost += (int) ($result['lost'] ?? 0);
+            $resolved += (int) $result['resolved'];
+            $won += (int) $result['won'];
+            $lost += (int) $result['lost'];
         }
 
         return ['resolved' => $resolved, 'won' => $won, 'lost' => $lost];
@@ -4868,10 +4853,6 @@ class EconomyController extends Controller
         $retired  = 0;
         $pooled   = 0;
 
-        if (empty($playerIds)) {
-            return ['expired' => (int) $expired, 'released' => 0];
-        }
-
         // Only release human-team players into the market
         $humanPlayers = Player::find()
             ->where(['id' => $playerIds, 'team_id' => $humanTeamIds])
@@ -5031,7 +5012,7 @@ class EconomyController extends Controller
     }
 
     /**
-     * @return array{0:int,1:int}
+     * @return array{array{int,int},array{int,int}}
      */
     private function resolveAgeDeltaRanges(int $age): array
     {
@@ -5458,10 +5439,6 @@ class EconomyController extends Controller
 
         // Start at least one week after rollover date.
         $kickoffBase = strtotime('next Saturday midnight', time() + 7 * 86400);
-        if ($kickoffBase === false) {
-            $kickoffBase = time() + 7 * 86400;
-        }
-
         (new FixtureSeeder())->seed($orderedTeams, $competition, $kickoffBase, 604800, $season);
 
         $n = count($orderedTeams);
@@ -5482,18 +5459,6 @@ class EconomyController extends Controller
             return 1.00;
         }
         return 0.45;
-    }
-
-    private function formConditionAsymptoticModifier(int $currentValue): float
-    {
-        $currentValue = max(0, min(99, $currentValue));
-        if ($currentValue < 60) {
-            return 1.25;
-        }
-        if ($currentValue < 80) {
-            return 1.00;
-        }
-        return max(0.25, (99 - $currentValue) / 19.0);
     }
 
     /**
@@ -5544,15 +5509,6 @@ class EconomyController extends Controller
             $whole++;
         }
         return $whole;
-    }
-
-    private function rollScaledSigned(int $baseDelta, float $scale): int
-    {
-        if ($baseDelta === 0) {
-            return 0;
-        }
-        $sign = $baseDelta > 0 ? 1 : -1;
-        return $sign * $this->rollScaledPositive((float) abs($baseDelta), $scale);
     }
 
     /**
@@ -5636,73 +5592,6 @@ class EconomyController extends Controller
         return $has;
     }
 
-    /**
-     * Computes attendance factor (0.0–1.0) for a competitive fixture based on:
-     *  - Home team league position (top = more fans)
-     *  - Away team league position (rival/top team = more fans)
-     *  - Season round (opening/closing = more fans)
-     */
-    private function computeCompetitiveAttendance(Fixture $fixture): float
-    {
-        $base = 0.60; // base 60%
-
-        // ── Home/Away standing rank (derived from ordered table) ────────
-        $table = Standing::find()
-            ->where(['competition_id' => $fixture->competition_id])
-            ->orderBy([
-                'points' => SORT_DESC,
-                new \yii\db\Expression('(goals_for - goals_against) DESC'),
-                'goals_for' => SORT_DESC,
-                'team_id' => SORT_ASC,
-            ])
-            ->all();
-        $totalTeams = count($table);
-        $positionMap = [];
-        foreach ($table as $idx => $row) {
-            $positionMap[(int) $row->team_id] = $idx + 1;
-        }
-
-        $homePos = $positionMap[(int) $fixture->home_team_id] ?? null;
-        if ($homePos !== null && $totalTeams > 0) {
-            $posRatio = 1 - (($homePos - 1) / max(1, $totalTeams - 1));
-            // top team: +15%, bottom team: -15%
-            $base += ($posRatio - 0.5) * 0.30;
-        }
-
-        $awayPos = $positionMap[(int) $fixture->away_team_id] ?? null;
-        if ($awayPos !== null && $totalTeams > 0) {
-            $awayRatio = 1 - (($awayPos - 1) / max(1, $totalTeams - 1));
-            // top away team: +10%
-            $base += ($awayRatio - 0.5) * 0.20;
-        }
-
-        // ── Season round effect ──────────────────────────────────────────
-        $totalRounds = (int) Yii::$app->db->createCommand(
-            'SELECT COUNT(*) FROM {{%fixture}} WHERE competition_id=:c',
-            [':c' => $fixture->competition_id]
-        )->queryScalar();
-        $roundsPlayed = (int) Yii::$app->db->createCommand(
-            'SELECT COUNT(*) FROM {{%fixture}} WHERE competition_id=:c AND status=:s AND match_date <= :d',
-            [':c' => $fixture->competition_id, ':s' => Fixture::STATUS_FINISHED, ':d' => $fixture->match_date]
-        )->queryScalar();
-
-        if ($totalRounds > 0) {
-            $roundProgress = $roundsPlayed / $totalRounds;
-            if ($roundProgress <= 0.10) {
-                $base += 0.12; // opening day
-            } elseif ($roundProgress >= 0.90) {
-                $base += 0.18; // title/relegation run-in
-            }
-        }
-
-        return max(0.10, min(1.0, $base));
-    }
-
-    /**
-     * Build route URL in both web and console contexts.
-     *
-     * @param array<string, scalar> $params
-     */
     /**
      * Backfill player_stat for finished league fixtures that have 0 stat rows.
      * Called once after deploying the EndMatch fix.
@@ -6161,7 +6050,7 @@ class EconomyController extends Controller
             'staff_hired'   => $staff,
             'coach_review'  => (string) ($coachReview['status'] ?? 'skipped'),
             'coach_review_reason' => (string) ($coachReview['reason'] ?? ''),
-            'sponsors'      => (int) ($sponsors['accepted'] ?? 0),
+            'sponsors'      => (int) $sponsors['accepted'],
             'renewed'       => $renewed,
             'rescued'       => $rescued,
             'infra'         => $infra,
@@ -6637,7 +6526,7 @@ class EconomyController extends Controller
 
         $rosterData = [];
         foreach ($players as $p) {
-            $contractEnd = $p->activeContract?->season_end ?? 0;
+            $contractEnd = $p->activeContract->season_end ?? 0;
             $rosterData[] = [
                 'id'            => (int) $p->id,
                 'pos'           => (string) ($p->position ?? 'MF'),
@@ -6645,7 +6534,7 @@ class EconomyController extends Controller
                 'ovr'           => (int) $p->general_skill,
                 'form'          => (int) $p->form,
                 'contract_ends' => $contractEnd,
-                'salary'        => (int) ($p->activeContract?->salary ?? 0),
+                'salary'        => (int) ($p->activeContract->salary ?? 0),
             ];
         }
 
@@ -6769,7 +6658,7 @@ class EconomyController extends Controller
             (int) $formation->offside_trap,
             (string) ($formation->trained_tactic ?? '')
         );
-        if ((int) ($result['assigned'] ?? 0) < 11) {
+        if ((int) $result['assigned'] < 11) {
             throw new \RuntimeException('Formation could not assign eleven eligible players');
         }
     }
