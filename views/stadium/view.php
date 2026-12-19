@@ -8,11 +8,14 @@ declare(strict_types=1);
 /** @var app\models\ClubInfrastructure[] $amenities */
 /** @var app\models\ClubInfrastructure[] $infrastructure */
 /** @var app\models\StadiumDamageIncident[] $damageIncidents */
+/** @var app\models\ClubInfrastructureIncident[] $buildingIncidentsByBuilding */
 
 use app\assets\StadiumAsset;
+use app\components\ClubInfrastructureIncidentService;
 use app\components\SeasonHelper;
 use app\components\StadiumDamageService;
 use app\models\ClubInfrastructure;
+use app\models\ClubInfrastructureIncident;
 use app\models\Stadium;
 use app\models\StadiumDamageIncident;
 use app\models\Team;
@@ -395,6 +398,54 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                                 <?= $team->budget >= $quote['cost'] ? '' : 'disabled' ?>
                                 onclick="window.gmConfirm('<?= Yii::t('app', 'Repair for €{amount}, back in {days} days?', ['amount' => number_format($quote['cost'], 0, ',', '.'), 'days' => $quote['days']]) ?>').then(function(ok){if(ok){document.getElementById('stadium-damage-mode-<?= $incident->id ?>').value='<?= $mode ?>';document.getElementById('frmStadiumDamageRepair<?= $incident->id ?>').submit();}})">
                             <?= StadiumDamageIncident::getRepairModeLabel($mode) ?>
+                            — €<?= number_format($quote['cost'], 0, ',', '.') ?>
+                            (<?= Yii::t('app', '{days} days', ['days' => $quote['days']]) ?>)
+                        </button>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+
+            <?php $buildingIncidents = array_values(array_filter($infrastructure, fn($b) => isset($buildingIncidentsByBuilding[$b->id]))); ?>
+            <?php if ($buildingIncidents): ?>
+            <!-- SIP-0289 DEP-11.B: extraordinary building incidents (weather/equipment/water) -->
+            <div class="gm-card" id="stadium-building-incidents">
+                <h3 class="h5 fw-bold text-white mb-3"><i class="bi bi-tools text-gold me-2"></i><?= Yii::t('app', 'Building incidents') ?></h3>
+
+                <?php foreach ($buildingIncidents as $building):
+                    $incident = $buildingIncidentsByBuilding[$building->id]; ?>
+                <div class="mb-3 pb-3" style="border-bottom:1px solid var(--border)">
+                    <div style="background:rgba(239,68,68,.08);border:1px solid var(--accent-red);border-radius:.6rem;padding:.8rem;margin-bottom:.8rem;font-size:.78rem;color:var(--accent-red);font-weight:700">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        <?= Yii::t('app', '{name} — {category}.', [
+                            'name' => $building->typeLabel(),
+                            'category' => ClubInfrastructureIncident::getCategoryLabel((string) $incident->category),
+                        ]) ?>
+                    </div>
+
+                    <?php if ($incident->status === ClubInfrastructureIncident::STATUS_REPAIRING): ?>
+                    <div style="font-size:.76rem;color:var(--text-secondary)">
+                        <i class="bi bi-wrench-adjustable me-1"></i>
+                        <?= Yii::t('app', 'Repair in progress ({mode}) — back in service {date}.', [
+                            'mode' => ClubInfrastructureIncident::getRepairModeLabel((string) $incident->repair_mode),
+                            'date' => Yii::$app->formatter->asDate($incident->repair_ends_at, 'dd MMM yyyy'),
+                        ]) ?>
+                    </div>
+                    <?php else: ?>
+                        <?= Html::beginForm(['stadium/start-building-repair'], 'post', ['id' => 'frmBuildingRepair' . $incident->id]) ?>
+                        <?= Html::hiddenInput('incident_id', (string) $incident->id) ?>
+                        <?= Html::hiddenInput('mode', '', ['id' => 'building-repair-mode-' . $incident->id]) ?>
+                        <?= Html::endForm() ?>
+                    <div class="d-flex flex-column gap-2">
+                        <?php foreach (ClubInfrastructureIncident::REPAIR_MODES as $mode):
+                            $quote = ClubInfrastructureIncidentService::quoteRepair($incident, $mode); ?>
+                        <button type="button" class="btn <?= $team->budget >= $quote['cost'] ? 'btn-gold' : 'btn-outline-secondary' ?> w-100 fw-bold py-2"
+                                <?= $team->budget >= $quote['cost'] ? '' : 'disabled' ?>
+                                onclick="window.gmConfirm('<?= Yii::t('app', 'Repair for €{amount}, back in {days} days?', ['amount' => number_format($quote['cost'], 0, ',', '.'), 'days' => $quote['days']]) ?>').then(function(ok){if(ok){document.getElementById('building-repair-mode-<?= $incident->id ?>').value='<?= $mode ?>';document.getElementById('frmBuildingRepair<?= $incident->id ?>').submit();}})">
+                            <?= ClubInfrastructureIncident::getRepairModeLabel($mode) ?>
                             — €<?= number_format($quote['cost'], 0, ',', '.') ?>
                             (<?= Yii::t('app', '{days} days', ['days' => $quote['days']]) ?>)
                         </button>

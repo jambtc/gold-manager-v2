@@ -7,6 +7,7 @@ namespace app\models;
 use Yii;
 use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveRecord;
+use app\components\SeasonHelper;
 use app\models\TeamTransaction;
 
 /**
@@ -119,6 +120,28 @@ class ClubInfrastructure extends ActiveRecord
             740000, 1170000, 1780000, 2600000, 3640000, 4920000, 6400000],
         self::TYPE_SCREEN_UPGRADE  => [90000,  220000,  500000,
             830000, 1300000, 1980000, 2890000, 4050000, 5470000, 7110000],
+    ];
+
+    // SIP-0289 DEP-11.A: seasonal maintenance rate per type, replacing the old single
+    // global GM_INFRA_MAINTENANCE_RATE (which was 1% PER WEEK — about 12.9% per season,
+    // identical for all 13 types). A parking lot costs less to keep up than a medical
+    // lab; see SIP-0289 for the per-type rationale. academy_support/physio_room were not
+    // in the original 1-6% draft discussion and were assigned here by analogy (building-
+    // heavy vs equipment-heavy), flagged in the SIP as open for correction.
+    private const MAINTENANCE_RATE_SEASONAL = [
+        self::TYPE_PARKING         => 0.01,
+        self::TYPE_MUSEUM         => 0.02,
+        self::TYPE_MEDIA_ROOM     => 0.02,
+        self::TYPE_SHOPPING_MALL  => 0.03,
+        self::TYPE_GATES          => 0.03,
+        self::TYPE_ROOF_UPGRADE   => 0.03,
+        self::TYPE_ACADEMY_SUPPORT => 0.03,
+        self::TYPE_TRAINING_FIELDS => 0.04,
+        self::TYPE_SCREEN_UPGRADE => 0.05,
+        self::TYPE_HEATED_PITCH   => 0.05,
+        self::TYPE_PHYSIO_ROOM    => 0.05,
+        self::TYPE_MEDICAL_CENTER => 0.06,
+        self::TYPE_PERFORMANCE_LAB => 0.06,
     ];
 
     // days[type][level_index] → construction days to reach that level.
@@ -659,18 +682,24 @@ class ClubInfrastructure extends ActiveRecord
 
     // ── SIP-0164: Maintenance, condition decay and random failures ───────────
 
-    /** Weekly maintenance cost: GM_INFRA_MAINTENANCE_RATE * cumulative cost invested so far. */
+    /**
+     * SIP-0289 DEP-11.A: weekly maintenance cost = invested capital * a per-type seasonal
+     * rate, prorated to one week by real days (WAGE_PERIOD_DAYS / SeasonHelper::seasonDays())
+     * rather than a cycle count — stays correct regardless of GM_SEASON_DAYS, with no risk of
+     * assuming 12 or 13 maintenance installments per season (the SIP warns against both).
+     */
     public function maintenanceCost(): int
     {
         if ($this->level <= 0) {
             return 0;
         }
 
-        $costs    = self::COSTS[$this->type] ?? [];
-        $invested = array_sum(array_slice($costs, 0, (int) $this->level));
-        $rate     = (float) (getenv('GM_INFRA_MAINTENANCE_RATE') ?: 0.01);
+        $costs        = self::COSTS[$this->type] ?? [];
+        $invested     = array_sum(array_slice($costs, 0, (int) $this->level));
+        $seasonalRate = self::MAINTENANCE_RATE_SEASONAL[$this->type] ?? 0.03;
+        $weeklyRate   = $seasonalRate * (SeasonHelper::WAGE_PERIOD_DAYS / SeasonHelper::seasonDays());
 
-        return (int) round($invested * $rate);
+        return (int) round($invested * $weeklyRate);
     }
 
     /** Human-readable label for transactions/news. */
@@ -710,9 +739,51 @@ class ClubInfrastructure extends ActiveRecord
             $this->condition = max(0, (int) $this->condition - (int) (getenv('GM_INFRA_CONDITION_DECAY_UNPAID') ?: 15));
         }
 
+        $this->maybeRollIncident();
         $this->maybeRollFailure();
         $this->last_maintenance_at = time();
         $this->save(false);
+    }
+
+    /**
+     * SIP-0289 DEP-11.B: independent weekly risk of an extraordinary event (weather
+     * damage, equipment failure, water infiltration), separate from maybeRollFailure()'s
+     * neglect-only risk below — this one has a nonzero base chance even at good condition,
+     * which the SIP calls out as a real gap in the existing neglect-only mechanic. Shares
+     * the SAME failure_active flag as the mutex (never two concurrent incidents, never a
+     * double bonus-halving): if this fires, failure_active is set here and the immediately
+     * following maybeRollFailure() call becomes a no-op for this same tick.
+     */
+    private function maybeRollIncident(): void
+    {
+        if ($this->failure_active) {
+            return;
+        }
+        $category = ClubInfrastructureIncident::categoryForType((string) $this->type);
+        if ($category === null) {
+            return;
+        }
+
+        $chance = min(0.05, 0.02 + max(0, 80 - (int) $this->condition) * 0.0003);
+        if (mt_rand() / mt_getrandmax() >= $chance) {
+            return;
+        }
+
+        // SIP-0289 DEP-11.B: severity rolled ONCE here and stored, not re-derived from a
+        // live maintenanceCost() later (see migration comment) — cost/days for any repair
+        // mode are ClubInfrastructureIncidentService::quoteRepair()'s job, from these two.
+        $severity = 3 + (mt_rand() / mt_getrandmax()) * 5; // random(3, 8)
+        $incident = new ClubInfrastructureIncident([
+            'club_infrastructure_id' => (int) $this->id,
+            'team_id'                => (int) $this->team_id,
+            'category'               => $category,
+            'status'                 => ClubInfrastructureIncident::STATUS_ACTIVE,
+            'base_cost'              => (int) round($this->maintenanceCost() * $severity),
+            'base_days'              => max(1, (int) round($severity)),
+        ]);
+        if ($incident->save(false)) {
+            $this->failure_active = 1;
+        }
     }
 
     /** Rolls a chance of random failure, increasing as condition drops below the threshold. */
@@ -756,6 +827,19 @@ class ClubInfrastructure extends ActiveRecord
             }
             $building = self::findBySql('SELECT * FROM {{%club_infrastructure}} WHERE id = :id AND team_id = :team FOR UPDATE', [':id' => $this->id, ':team' => $wallet->id])->one();
             if ($building === null || !$building->failure_active) {
+                return null;
+            }
+            // SIP-0289 DEP-11.B: failure_active is now a shared mutex with
+            // ClubInfrastructureIncident (weather/equipment/water events). If an incident
+            // owns this flag, it must be repaired through ClubInfrastructureIncidentService
+            // (category-appropriate cost/duration, manager-chosen mode) — not through this
+            // flat 50%-of-maintenance neglect repair, which would otherwise be a much
+            // cheaper unintended bypass of the new repair flow.
+            if (ClubInfrastructureIncident::find()
+                ->where(['club_infrastructure_id' => $building->id])
+                ->andWhere(['in', 'status', [ClubInfrastructureIncident::STATUS_ACTIVE, ClubInfrastructureIncident::STATUS_REPAIRING]])
+                ->exists()
+            ) {
                 return null;
             }
             $cost = $building->repairCost();

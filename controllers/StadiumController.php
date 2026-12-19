@@ -7,8 +7,10 @@ namespace app\controllers;
 use app\components\TeamAccessTrait;
 use Yii;
 use app\components\ContentModerationService;
+use app\components\ClubInfrastructureIncidentService;
 use app\components\StadiumDamageService;
 use app\models\ClubInfrastructure;
+use app\models\ClubInfrastructureIncident;
 use app\models\Team;
 use app\models\Stadium;
 use app\models\StadiumDamageIncident;
@@ -44,6 +46,7 @@ class StadiumController extends Controller
                     'rename' => ['POST'],
                     'repair' => ['POST'],
                     'start-damage-repair' => ['POST'],
+                    'start-building-repair' => ['POST'],
                 ],
             ],
         ];
@@ -112,12 +115,30 @@ class StadiumController extends Controller
             return $this->refresh();
         }
 
+        // SIP-0289 DEP-11.B: lazy-complete any building repair whose timer has elapsed.
+        $buildingIncidents = ClubInfrastructureIncident::findUnresolvedForTeam((int) $team->id);
+        $buildingsRepaired = [];
+        foreach ($buildingIncidents as $incident) {
+            if ($incident->status === ClubInfrastructureIncident::STATUS_REPAIRING && ClubInfrastructureIncidentService::checkAndCompleteRepair($incident)) {
+                $buildingsRepaired[] = $incident->building->typeLabel();
+            }
+        }
+        if ($buildingsRepaired) {
+            Yii::$app->session->setFlash('success', Yii::t('app', 'Repair complete: {names} back in service.', ['names' => implode(', ', $buildingsRepaired)]));
+            return $this->refresh();
+        }
+        $buildingIncidentsByBuilding = [];
+        foreach ($buildingIncidents as $incident) {
+            $buildingIncidentsByBuilding[(int) $incident->club_infrastructure_id] = $incident;
+        }
+
         return $this->render('view', [
             'team' => $team,
             'stadium' => $stadium,
             'amenities' => $amenities,
             'infrastructure' => $infrastructure,
             'damageIncidents' => $damageIncidents,
+            'buildingIncidentsByBuilding' => $buildingIncidentsByBuilding,
         ]);
     }
 
@@ -314,6 +335,41 @@ class StadiumController extends Controller
             Yii::$app->session->setFlash('error', Yii::t('app', 'Insufficient budget. Required: €{amount}.', ['amount' => number_format($quote['cost'], 0, ',', '.')]));
         } elseif (StadiumDamageService::startRepair($incident, $mode)) {
             Yii::$app->session->setFlash('success', Yii::t('app', 'Repair started: {seats} seats, back in {days} days.', ['seats' => $incident->seats_damaged, 'days' => $quote['days']]));
+        } else {
+            Yii::$app->session->setFlash('error', Yii::t('app', 'Unable to start repair.'));
+        }
+
+        return $this->redirect(['view']);
+    }
+
+    /**
+     * SIP-0289 DEP-11.B: start repairing an extraordinary building incident
+     * (weather/equipment/water infiltration).
+     */
+    public function actionStartBuildingRepair(): Response
+    {
+        $team = $this->currentTeam();
+        if (!$team) {
+            return $this->redirect(['/site/index']);
+        }
+
+        $incident = ClubInfrastructureIncident::findOne([
+            'id' => (int) Yii::$app->request->post('incident_id'),
+            'team_id' => $team->id,
+        ]);
+        if ($incident === null) {
+            throw new NotFoundHttpException(Yii::t('app', 'Building incident not found.'));
+        }
+
+        $mode = (string) Yii::$app->request->post('mode', '');
+        $quote = ClubInfrastructureIncidentService::quoteRepair($incident, $mode);
+
+        if ($incident->status !== ClubInfrastructureIncident::STATUS_ACTIVE || $quote['cost'] <= 0) {
+            Yii::$app->session->setFlash('error', Yii::t('app', 'Unable to start repair.'));
+        } elseif ($team->budget < $quote['cost']) {
+            Yii::$app->session->setFlash('error', Yii::t('app', 'Insufficient budget. Required: €{amount}.', ['amount' => number_format($quote['cost'], 0, ',', '.')]));
+        } elseif (ClubInfrastructureIncidentService::startRepair($incident, $mode)) {
+            Yii::$app->session->setFlash('success', Yii::t('app', 'Repair started: {name}, back in {days} days.', ['name' => $incident->building->typeLabel(), 'days' => $quote['days']]));
         } else {
             Yii::$app->session->setFlash('error', Yii::t('app', 'Unable to start repair.'));
         }
