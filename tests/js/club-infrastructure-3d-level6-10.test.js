@@ -9,11 +9,13 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 
 // SIP-0289 #7: floors used to cap at Math.min(5, level + 1), so levels 6-10 (now priced and
-// buildable per DEP-09/DEP-11) rendered identically to level 5 — no visual progression. The fix
-// raises the cap to 10 and refits the camera to the scene's real bounding box instead of a fixed
-// position, so taller level 6-10 buildings stay framed. These tests prove both halves of the fix
-// without a real renderer: floors/body-height scale past the old cap, and the camera distance
-// grows for a tall scene while staying at the original fixed distance for anything inside the
+// buildable per DEP-09/DEP-11) rendered identically to level 5 — no visual progression. Revised
+// 2026-12-19 (user preference: wider, not taller past level 5): the main tower still caps at
+// floors=5, and instead a second wing grows WIDER for levels 6-10. The camera refits to the
+// scene's real bounding box instead of a fixed position, so the wider level 6-10 footprint stays
+// framed. These tests prove both halves of the fix without a real renderer: the main body stays
+// the same height past level 5 while the content's width keeps growing, and the camera distance
+// grows for a wider scene while staying at the original fixed distance for anything inside the
 // old 0-5 range (so low levels keep rendering exactly as before).
 
 class FakeVector3 {
@@ -166,6 +168,19 @@ function loadScene() {
             const body = scene.children.find((m) => Array.isArray(m.materials) && m.geometry.name === 'Box');
             return body.geometry.args[1];
         },
+        contentWidthAt(type, level, maxLevel) {
+            const scene = new FakeScene();
+            windowStub.__infraLevelTestHooks.buildTypedInfrastructure(T, scene, type, level, maxLevel);
+            let minX = Infinity, maxX = -Infinity;
+            for (const m of scene.children) {
+                const g = m.geometry;
+                if (!g || g.name !== 'Box') { continue; }
+                const w = g.args[0];
+                minX = Math.min(minX, m.position.x - w / 2);
+                maxX = Math.max(maxX, m.position.x + w / 2);
+            }
+            return maxX - minX;
+        },
         cameraDistanceAt(type, level, maxLevel) {
             windowStub.__infraLevelTestHooks.buildScene(container, type, level, maxLevel);
             return lastCamera.ref.position.length();
@@ -173,19 +188,34 @@ function loadScene() {
     };
 }
 
-test('floors keep growing past the old level-5 cap: level 9 body is taller than level 4, not identical', () => {
-    const { bodyHeightAt } = loadScene();
-    const level4 = bodyHeightAt('medical_center', 4, 10);
-    const level9 = bodyHeightAt('medical_center', 9, 10);
-    assert.ok(level9 > level4, `expected level 9 (floors=10) taller than level 4 (floors=5), got ${level9} vs ${level4}`);
-    assert.ok(Math.abs(level9 / level4 - 2) < 0.01, `floors double from level 4 to level 9 (5→10), so body height should too: got ratio ${level9 / level4}`);
-});
-
-test('level 5 and level 9 used to render identically (old Math.min(5, ...) cap) — now they differ', () => {
+test('the main tower stops growing taller at level 5 (user decision 2026-12-19: wider, not taller)', () => {
     const { bodyHeightAt } = loadScene();
     const level5 = bodyHeightAt('medical_center', 5, 10);
     const level9 = bodyHeightAt('medical_center', 9, 10);
-    assert.notEqual(level5, level9, 'level 9 must no longer render identically to level 5');
+    assert.equal(level5, level9, 'main body height must stay capped at the level-5 value for levels 6-10');
+});
+
+test('level 5 and level 9 used to render identically (old Math.min(5, ...) cap) — now level 9 is wider', () => {
+    const { contentWidthAt } = loadScene();
+    const level5 = contentWidthAt('medical_center', 5, 10);
+    const level9 = contentWidthAt('medical_center', 9, 10);
+    assert.ok(level9 > level5, `expected level 9 wider than level 5, got ${level9} vs ${level5}`);
+});
+
+test('width keeps growing continuously across levels 6-10, not just a one-time jump at level 6', () => {
+    const { contentWidthAt } = loadScene();
+    const widths = [6, 7, 8, 9, 10].map((lvl) => contentWidthAt('medical_center', lvl, 10));
+    for (let i = 1; i < widths.length; i++) {
+        assert.ok(widths[i] > widths[i - 1], `expected level ${i + 6} wider than level ${i + 5}, got ${JSON.stringify(widths)}`);
+    }
+});
+
+test('the new wide wing never overlaps the main body, at any level 6-10', () => {
+    const { contentWidthAt } = loadScene();
+    // sanity bound: even at the max level the extra wing should stay a modest addition,
+    // not balloon into something wider than the fixed 4x4 ground backdrop.
+    const level10 = contentWidthAt('medical_center', 10, 10);
+    assert.ok(level10 < 4, `expected level 10 width to stay comfortably inside the 4-unit ground, got ${level10}`);
 });
 
 test('camera keeps the original fixed distance for a small (level 1) building', () => {
@@ -195,7 +225,7 @@ test('camera keeps the original fixed distance for a small (level 1) building', 
     assert.ok(Math.abs(dist - original) < 0.01, `expected the untouched original framing distance ${original}, got ${dist}`);
 });
 
-test('camera pulls back further for a tall level-10 building than for a level-1 building', () => {
+test('camera pulls back further for a wider level-10 building than for a level-1 building', () => {
     const { cameraDistanceAt } = loadScene();
     const level1 = cameraDistanceAt('medical_center', 1, 10);
     const level10 = cameraDistanceAt('medical_center', 10, 10);

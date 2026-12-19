@@ -287,10 +287,14 @@
     }
 
     function buildTypedInfrastructure(T, scene, type, level, maxLevel) {
-        // SIP-0289 #7: levels 6-10 now exist (DEP-09/DEP-11); floors used to cap at 5
-        // (Math.min(5, level + 1)), so every level above 5 rendered identically. Raised
-        // to 10 so the progression stays visible up to the real max level.
-        var floors = Math.min(10, level + 1);
+        // SIP-0289 #7 (revised 2026-12-19 — user preferred wider over taller): the main
+        // tower stops growing at level 5, same cap as before DEP-09 (Math.min(5, level+1)).
+        // Levels 6-10 instead grow a second wing sideways (see below), so the progression
+        // stays visible without the main body/windows/roof/emblem ever changing proportions.
+        var floors = Math.min(5, level + 1);
+        // Wing height also used to grow forever with level; freeze it at the level-5 value
+        // so "taller" stops exactly where the main tower stops, and only width keeps growing.
+        var heightLevel = Math.min(level, 5);
         var accent = ACCENT[type] || '#f59e0b';
         switch (type) {
             case 'physio_room': buildPhysioRoom(T, scene, type, level, floors); break;
@@ -302,14 +306,25 @@
             default:
                 buildMedicalCenter(T, scene, type, level, floors);
         }
+        var wingH = 0.35 + heightLevel * 0.06;
         if (level >= 3 && type !== 'training_fields') {
-            var wing = addBoxBody(T, scene, type, level, 2, 0.5, 0.65, 0.35 + level * 0.06);
-            wing.position.set(-0.75, (0.35 + level * 0.06) / 2, 0);
+            var wing = addBoxBody(T, scene, type, level, 2, 0.5, 0.65, wingH);
+            wing.position.set(-0.75, wingH / 2, 0);
+        }
+        if (level >= 6 && type !== 'training_fields') {
+            // SIP-0289 #7: a second wing on the opposite side, whose WIDTH (not height)
+            // grows with level 6-10 — the building gets wider, not taller, past level 5.
+            // Its inner edge stays fixed against the main body (same spot the old
+            // level>=3 wing's outer edge would sit if mirrored); only the outer edge
+            // moves outward as level rises, so this never overlaps the main body.
+            var wideW = 0.3 + (level - 5) * 0.08;
+            var wideWing = addBoxBody(T, scene, type, level, 2, wideW, 0.65, wingH);
+            wideWing.position.set(0.75 + (wideW - 0.5) / 2, wingH / 2, 0);
         }
         if (level >= maxLevel && type !== 'training_fields') {
             var solar = new T.Mesh(new T.BoxGeometry(0.35, 0.04, 0.24),
                 new T.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.3, roughness: 0.3 }));
-            solar.position.set(-0.75, 0.4 + level * 0.06, 0);
+            solar.position.set(-0.75, wingH + 0.05, 0);
             solar.rotation.z = -0.15;
             scene.add(solar);
         }
@@ -365,10 +380,12 @@
         }
 
         // SIP-0289 #7: the camera used to sit at a fixed position/target tuned for the old
-        // 5-floor cap. Levels 6-10 can now be noticeably taller, so fit the camera to the
-        // built content's real bounding box instead — distance is floored at the original
-        // fixed camera's own distance from the origin, so levels 0-5 render pixel-identical
-        // to before; only taller level 6-10 buildings pull the camera back further.
+        // 5-floor cap. Levels 6-10 can now be noticeably wider (the sideways wing grows
+        // instead of the tower), so fit the camera to the built content's real bounding box
+        // instead — distance is floored at the original fixed camera's own distance from the
+        // origin, so levels 0-5 render pixel-identical to before; only the wider level 6-10
+        // footprint pulls the camera back further. Generic to any growth axis, so it would
+        // keep working even if a future change grew height again instead of width.
         var box = new T.Box3().setFromObject(content);
         var size = box.getSize(new T.Vector3());
         var center = box.getCenter(new T.Vector3());
