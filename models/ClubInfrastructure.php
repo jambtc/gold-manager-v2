@@ -85,37 +85,40 @@ class ClubInfrastructure extends ActiveRecord
     // costs[type][level_index] → cost to build level (level_index+1).
     // SIP-0289 DEP-09: levels 1-5 (or 1-3) are the original values, untouched.
     // Levels beyond that follow the same convergent growth already present in
-    // this data (early jumps ~x2.5, settling toward x2.0), tapered from x1.9
-    // down to x1.35 instead of holding x2 forever, so the 3-level types don't
-    // compound into nine-figure level-10 costs. Proposed in SIP-0289,
-    // pending a sanity check against real economy numbers before going live.
+    // this data (early jumps ~x2.5, settling toward x2.0). SIP-0289 DEP-11.C
+    // (user decision 2026-12-19, "opzione B"): the level 6-10 taper was pulled
+    // in further (x1.70..x1.30 for the 5-level types, x1.65..x1.30 for the
+    // 3-level types) after verifying against real production budgets — the
+    // original taper (x1.9..x1.35) put level 10 above the combined budget +
+    // max-loan ceiling for every type; this one keeps every type's level 10
+    // under that ceiling.
     private const COSTS = [
         self::TYPE_MEDICAL_CENTER  => [50000,  120000, 250000,  500000, 1000000,
-            1900000, 3300000, 5300000, 8000000, 11600000],
+            1700000, 2720000, 4080000, 5710000, 7430000],
         self::TYPE_PHYSIO_ROOM     => [40000,   90000, 180000,  350000,  700000,
-            1350000, 2350000, 3700000, 5600000, 8100000],
+            1190000, 1900000, 2860000, 4000000, 5200000],
         self::TYPE_TRAINING_FIELDS => [80000,  200000, 450000,  900000, 1800000,
-            3400000, 6000000, 9600000, 14400000, 20800000],
+            3060000, 4900000, 7340000, 10280000, 13370000],
         self::TYPE_PERFORMANCE_LAB => [100000, 250000, 600000, 1200000, 2500000,
-            4750000, 8300000, 13300000, 20000000, 28900000],
+            4250000, 6800000, 10200000, 14280000, 18560000],
         self::TYPE_ACADEMY_SUPPORT => [150000, 400000, 1000000,
-            1900000, 3300000, 5300000, 8000000, 11600000, 16200000, 21900000],
+            1650000, 2610000, 3960000, 5790000, 8100000, 10930000, 14210000],
         self::TYPE_MEDIA_ROOM      => [30000,   80000,  200000,
-            380000, 660000, 1050000, 1600000, 2300000, 3250000, 4350000],
+            330000, 520000, 790000, 1160000, 1620000, 2190000, 2840000],
         self::TYPE_PARKING         => [60000,  150000,  350000,
-            660000, 1150000, 1850000, 2800000, 4050000, 5700000, 7700000],
+            580000, 910000, 1390000, 2020000, 2830000, 3830000, 4970000],
         self::TYPE_MUSEUM          => [120000, 300000,  700000,
-            1350000, 2350000, 3700000, 5600000, 8100000, 11300000, 15300000],
+            1160000, 1820000, 2770000, 4050000, 5670000, 7650000, 9950000],
         self::TYPE_SHOPPING_MALL   => [200000, 500000, 1200000,
-            2300000, 4000000, 6400000, 9600000, 13900000, 19400000, 26200000],
+            1980000, 3130000, 4760000, 6940000, 9720000, 13120000, 17060000],
         self::TYPE_GATES           => [40000,  100000,  220000,
-            420000, 730000, 1150000, 1750000, 2550000, 3550000, 4800000],
+            360000, 570000, 870000, 1270000, 1780000, 2410000, 3130000],
         self::TYPE_ROOF_UPGRADE    => [150000, 400000,  900000,
-            1700000, 3000000, 4800000, 7200000, 10400000, 14600000, 19700000],
+            1490000, 2350000, 3570000, 5210000, 7290000, 9840000, 12790000],
         self::TYPE_HEATED_PITCH    => [80000,  200000,  450000,
-            860000, 1500000, 2400000, 3600000, 5200000, 7300000, 9800000],
+            740000, 1170000, 1780000, 2600000, 3640000, 4920000, 6400000],
         self::TYPE_SCREEN_UPGRADE  => [90000,  220000,  500000,
-            950000, 1650000, 2650000, 4000000, 5800000, 8100000, 10900000],
+            830000, 1300000, 1980000, 2890000, 4050000, 5470000, 7110000],
     ];
 
     // days[type][level_index] → construction days to reach that level.
