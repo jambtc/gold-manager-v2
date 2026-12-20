@@ -1,6 +1,9 @@
 package engine
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 // SIP-0306 Phase 4: offside communicated in the chronicle + defensive-line push-up staging.
 
@@ -119,5 +122,108 @@ func TestSynthesizeFrameTrapPushHomeSideDirection(t *testing.T) {
 	if !(byID(pushed, 2).X > byID(baseline, 2).X) {
 		t.Fatalf("home defender should push forward (higher x): baseline=%.3f pushed=%.3f",
 			byID(baseline, 2).X, byID(pushed, 2).X)
+	}
+}
+
+// ── SIP-0306 Phase 4 part 2: freekick/penalty staging ─────────────────────────
+
+func TestSetPieceBallDepth_PenaltyDeeperThanFreekick(t *testing.T) {
+	if got := setPieceBallDepth("home", "penalty_awarded"); got <= setPieceBallDepth("home", "freekick") {
+		t.Fatalf("penalty should sit deeper than a free kick: penalty=%.3f freekick=%.3f", got, setPieceBallDepth("home", "freekick"))
+	}
+}
+
+func TestSetPieceBallDepth_FlipsForAwaySide(t *testing.T) {
+	for _, kind := range []string{"freekick", "penalty_awarded"} {
+		homeDepth := setPieceBallDepth("home", kind)
+		awayDepth := setPieceBallDepth("away", kind)
+		if math.Abs((homeDepth+awayDepth)-1) > 1e-9 {
+			t.Errorf("kind=%s: home/away depths should mirror around 0.5, got home=%.3f away=%.3f", kind, homeDepth, awayDepth)
+		}
+	}
+}
+
+func TestAnchorPlayerToBall_MovesOnlyTheNamedPlayer(t *testing.T) {
+	frame := MatchFrame{
+		BallX: 0.81, BallY: 0.5,
+		Players: []PlayerPos{
+			{ID: 7, Side: "home", X: 0.5, Y: 0.5},
+			{ID: 8, Side: "home", X: 0.3, Y: 0.4},
+		},
+	}
+	anchorPlayerToBall(&frame, "home", 7)
+	if frame.Players[0].X != 0.81 || frame.Players[0].Y != 0.5 {
+		t.Fatalf("taker should be moved onto the ball spot, got x=%.3f y=%.3f", frame.Players[0].X, frame.Players[0].Y)
+	}
+	if frame.Players[1].X != 0.3 || frame.Players[1].Y != 0.4 {
+		t.Fatalf("other player must be untouched, got x=%.3f y=%.3f", frame.Players[1].X, frame.Players[1].Y)
+	}
+}
+
+func TestAnchorPlayerToBall_NoOpWhenPlayerIDMissingOrNotFound(t *testing.T) {
+	frame := MatchFrame{BallX: 0.9, BallY: 0.5, Players: []PlayerPos{{ID: 7, Side: "home", X: 0.5, Y: 0.5}}}
+	anchorPlayerToBall(&frame, "home", 0)
+	if frame.Players[0].X != 0.5 {
+		t.Fatalf("id<=0 must be a no-op, got x=%.3f", frame.Players[0].X)
+	}
+	anchorPlayerToBall(&frame, "away", 7) // right id, wrong side
+	if frame.Players[0].X != 0.5 {
+		t.Fatalf("side mismatch must be a no-op, got x=%.3f", frame.Players[0].X)
+	}
+}
+
+func TestApplyFreekickWall_LinesUpDefenseLineOnlyOnDefendingSide(t *testing.T) {
+	defendingSlots := []SlotPos{
+		{PlayerID: 21, Zone: 1055}, // defenseLine
+		{PlayerID: 22, Zone: 1056}, // defenseLine
+		{PlayerID: 23, Zone: 1025}, // midfieldLine -- must stay untouched
+		{PlayerID: 24, Zone: 1057}, // defenseLine, 3rd and last wall slot
+		{PlayerID: 25, Zone: 1058}, // defenseLine, 4th -- wall caps at 3, must stay untouched
+	}
+	frame := MatchFrame{
+		BallX: 0.78, BallY: 0.5,
+		Players: []PlayerPos{
+			{ID: 21, Side: "away", X: 0.9, Y: 0.5},
+			{ID: 22, Side: "away", X: 0.91, Y: 0.6},
+			{ID: 23, Side: "away", X: 0.6, Y: 0.5},
+			{ID: 24, Side: "away", X: 0.92, Y: 0.4},
+			{ID: 25, Side: "away", X: 0.93, Y: 0.45},
+		},
+	}
+	applyFreekickWall(&frame, "away", defendingSlots)
+
+	// away defends x=1: the wall must sit BETWEEN the ball (0.78) and the goal (1), so above 0.78.
+	for _, id := range []int{21, 22, 24} {
+		var p PlayerPos
+		for _, pp := range frame.Players {
+			if pp.ID == id {
+				p = pp
+			}
+		}
+		if !(p.X > frame.BallX) {
+			t.Errorf("wall player %d should sit between the ball and away's own goal (x>%.3f), got x=%.3f", id, frame.BallX, p.X)
+		}
+	}
+	// the midfielder must never be pulled into the wall.
+	for _, pp := range frame.Players {
+		if pp.ID == 23 && pp.X != 0.6 {
+			t.Fatalf("midfielder must be untouched by the wall, got x=%.3f", pp.X)
+		}
+		if pp.ID == 25 && pp.X != 0.93 {
+			t.Fatalf("4th defenseLine player must stay out of a 3-player wall, got x=%.3f", pp.X)
+		}
+	}
+}
+
+func TestApplyFreekickWall_SidesBetweenBallAndHomeGoal(t *testing.T) {
+	defendingSlots := []SlotPos{{PlayerID: 2, Zone: 1055}}
+	frame := MatchFrame{
+		BallX: 0.22, BallY: 0.5,
+		Players: []PlayerPos{{ID: 2, Side: "home", X: 0.1, Y: 0.5}},
+	}
+	applyFreekickWall(&frame, "home", defendingSlots)
+	// home defends x=0: the wall must sit between the ball (0.22) and the goal (0), so below 0.22.
+	if !(frame.Players[0].X < frame.BallX) {
+		t.Fatalf("wall player should sit between the ball and home's own goal (x<%.3f), got x=%.3f", frame.BallX, frame.Players[0].X)
 	}
 }

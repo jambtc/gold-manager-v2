@@ -2774,6 +2774,24 @@ func (e *MatchEngine) commitSetPieceSetup(fixtureID int, state *models.MatchStat
 	state.TickSequence++
 	*committedState = *state
 	e.broadcastEvent(fixtureID, eventID, state.CurrentMinute, "setpiece_setup", side, description, state.HomeScore, state.AwayScore, "")
+
+	// SIP-0306 Phase 4 (part 2): stage the dead ball for this tick -- wall (freekick only) +
+	// taker over the restart spot -- the two kinds SIP-0297 already fixes a taker for. Corners
+	// keep today's behaviour (no frame), scoped to what was asked.
+	if awardKind == "freekick" || awardKind == "penalty_awarded" {
+		frame := e.setPieceFrame(fixtureID, state.CurrentMinute, side, awardKind, takerID, state.HomeFormationID, state.AwayFormationID)
+		e.updateSpatialTarget(fixtureID, frame)
+		e.broadcast(fixtureID, streamPayload{
+			"type":          "state",
+			"minute":        state.CurrentMinute,
+			"home_score":    state.HomeScore,
+			"away_score":    state.AwayScore,
+			"attack_side":   side,
+			"ball_position": frame.BallX * 100,
+			"attack_lane":   "c",
+			"positions":     frame,
+		})
+	}
 	return true, nil
 }
 
@@ -3033,7 +3051,7 @@ func (e *MatchEngine) resolvePendingSetPiece(fixtureID int, state *models.MatchS
 	}
 	// SIP-0137: include telemetry in set-piece state broadcast
 	spHomePct, spAwayPct := possessionPct(*state)
-	e.broadcast(fixtureID, streamPayload{
+	setPiecePayload := streamPayload{
 		"type":                "state",
 		"minute":              state.CurrentMinute,
 		"home_score":          state.HomeScore,
@@ -3043,7 +3061,18 @@ func (e *MatchEngine) resolvePendingSetPiece(fixtureID int, state *models.MatchS
 		"away_possession_pct": spAwayPct,
 		"home_avg_freshness":  e.avgFreshnessForSide(fixtureID, "home", state.HomeFreshnessSpent),
 		"away_avg_freshness":  e.avgFreshnessForSide(fixtureID, "away", state.AwayFreshnessSpent),
-	})
+	}
+	// SIP-0306 Phase 4 (part 2): this is the resolution tick for the same dead ball staged in
+	// commitSetPieceSetup above -- keep the pitch showing the same staged scene (wall + taker at
+	// the spot) rather than snapping back to whatever ordinary-play frame preceded the award.
+	if setup.SetpieceKind == "freekick" || setup.SetpieceKind == "penalty_awarded" {
+		frame := e.setPieceFrame(fixtureID, state.CurrentMinute, side, setup.SetpieceKind, takerID, state.HomeFormationID, state.AwayFormationID)
+		e.updateSpatialTarget(fixtureID, frame)
+		setPiecePayload["positions"] = frame
+		setPiecePayload["ball_position"] = frame.BallX * 100
+		setPiecePayload["attack_lane"] = "c"
+	}
+	e.broadcast(fixtureID, setPiecePayload)
 	return true, nil
 }
 

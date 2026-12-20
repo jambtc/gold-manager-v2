@@ -410,3 +410,90 @@ func (e *MatchEngine) positionFrame(fixtureID, minute int, attackSide, branch, l
 	ballDepth := clampFloat(ballPositionForTick(attackSide, branch)/100.0, 0, 1)
 	return SynthesizeFrame(minute, attackSide, ballDepth, lane, home, away, trapPushSide)
 }
+
+// setPieceBallDepth places a free kick or penalty's dead ball at a plausible depth for the kind,
+// already flipped for the kicking side exactly like ballPositionForTick (0 = home goal line, 1 =
+// away goal line). Untuned, like the other Phase 1-4 staging constants (e.g. trapPushAmount) --
+// the engine does not track the real foul location, so this is a stand-in distance, not a fact;
+// Phase 5 is where cosmetic constants like this get tuned.
+func setPieceBallDepth(side, kind string) float64 {
+	depth := 0.78 // freekick: a plausible dangerous-area distance
+	if kind == "penalty_awarded" {
+		depth = 0.88 // the penalty spot -- same depth already used for a shot taken near the box
+	}
+	if side == "away" {
+		return clampFloat(1-depth, 0, 1)
+	}
+	return clampFloat(depth, 0, 1)
+}
+
+// anchorPlayerToBall moves the named player (not the ball) onto the frame's ball position. It is
+// the mirror of anchorBallToPlayer: there, the ball snaps to a player because the player's spot is
+// known and the ball's isn't; here the dead-ball spot is the known, fixed thing, and it's the
+// taker standing at it. No-op if the player cannot be found (e.g. already resolved to id 0).
+func anchorPlayerToBall(frame *MatchFrame, side string, playerID int) {
+	if playerID <= 0 {
+		return
+	}
+	for i := range frame.Players {
+		if frame.Players[i].ID == playerID && frame.Players[i].Side == side {
+			frame.Players[i].X, frame.Players[i].Y = frame.BallX, frame.BallY
+			return
+		}
+	}
+}
+
+// applyFreekickWall lines up to 3 of the defending side's own back-line players between the ball
+// and their own goal, cosmetic only -- like trapPushSide above, a real wall's exact headcount and
+// spacing is a Phase 5 tuning question, not a correctness one. defendingSlots must be that side's
+// own lineup slots (the same ones passed to SynthesizeFrame), not the attacking side's.
+func applyFreekickWall(frame *MatchFrame, defendingSide string, defendingSlots []SlotPos) {
+	const wallSize = 3
+	const wallDistance = 0.08
+	wallX := frame.BallX + wallDistance
+	if defendingSide == "home" {
+		wallX = frame.BallX - wallDistance
+	}
+	wallX = clampFloat(wallX, 0.02, 0.98)
+	offsets := [wallSize]float64{-0.04, 0, 0.04}
+	placed := 0
+	for _, slot := range defendingSlots {
+		if placed >= wallSize {
+			break
+		}
+		if lineForZone(slot.Zone) != defenseLine {
+			continue
+		}
+		for i := range frame.Players {
+			if frame.Players[i].ID == slot.PlayerID && frame.Players[i].Side == defendingSide {
+				frame.Players[i].X = wallX
+				frame.Players[i].Y = clampFloat(frame.BallY+offsets[placed], 0.02, 0.98)
+				placed++
+				break
+			}
+		}
+	}
+}
+
+// setPieceFrame (SIP-0306 Phase 4, part 2): a dedicated staged frame for the two-tick
+// freekick/penalty sequence (SIP-0297's setpiece_setup and its own resolution tick), which
+// today broadcast no "positions" at all -- the pitch freezes on whatever frame the award tick
+// left behind for both ticks. Reuses SynthesizeFrame as a baseline (keeps the rest of the
+// formation plausible) then overrides only what a dead ball visibly changes: the taker stands
+// over the restart spot, and for a free kick the nearest defenders form a wall. Cosmetic only --
+// the outcome (goal/save/miss) is resolved elsewhere in match.go and never influenced by this.
+func (e *MatchEngine) setPieceFrame(fixtureID, minute int, side, kind string, takerID int, homeFormID, awayFormID *int) MatchFrame {
+	home, away := e.lineupFor(fixtureID, intOr0(homeFormID), intOr0(awayFormID))
+	ballDepth := setPieceBallDepth(side, kind)
+	frame := SynthesizeFrame(minute, side, ballDepth, "c", home, away, "")
+	anchorPlayerToBall(&frame, side, takerID)
+	if kind == "freekick" {
+		defendingSide := oppositeSide(side)
+		defendingSlots := home
+		if defendingSide == "away" {
+			defendingSlots = away
+		}
+		applyFreekickWall(&frame, defendingSide, defendingSlots)
+	}
+	return frame
+}
