@@ -1365,6 +1365,9 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 
 	var eventType, teamSide, detail, fallback, suspenseText string
 	var eventPlayerID *int
+	// shotPlayerID: the player who actually struck the ball, for the position frame below --
+	// distinct from eventPlayerID on a gk_save, where eventPlayerID is the goalkeeper instead.
+	var shotPlayerID *int
 	var goalNotifications []func()
 	queueGoalNotification := func(fixtureID, userID int, category, icon, title, body, telegramText, telegramCategory string) {
 		goalNotifications = append(goalNotifications, func() {
@@ -1387,6 +1390,7 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 		}
 		if scorerID > 0 {
 			eventPlayerID = &scorerID
+			shotPlayerID = &scorerID
 		}
 		suspense := pickSuspense(homeSuspense)
 		suspenseText = suspense
@@ -1451,6 +1455,7 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 		}
 		if scorerID > 0 {
 			eventPlayerID = &scorerID
+			shotPlayerID = &scorerID
 		}
 		suspense := pickSuspense(awaySuspense)
 		suspenseText = suspense
@@ -1504,6 +1509,9 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	case "home_critical_save_or_miss":
 		attackSide = "home"
 		shooterID, shooter := e.weightedScorerIDName(fixtureID, "home", 0)
+		if shooterID > 0 {
+			shotPlayerID = &shooterID
+		}
 		gkID, gk := e.randomPlayerIDName(fixtureID, "away", "GK")
 		if phase.TalentCredit == "riflessi" && phase.TalentSide == "away" {
 			gkID, gk = phase.TalentPlayerID, phase.TalentPlayerName
@@ -1555,6 +1563,9 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	case "away_critical_save_or_miss":
 		attackSide = "away"
 		shooterID, shooter := e.weightedScorerIDName(fixtureID, "away", 0)
+		if shooterID > 0 {
+			shotPlayerID = &shooterID
+		}
 		gkID, gk := e.randomPlayerIDName(fixtureID, "home", "GK")
 		if phase.TalentCredit == "riflessi" && phase.TalentSide == "home" {
 			gkID, gk = phase.TalentPlayerID, phase.TalentPlayerName
@@ -1893,6 +1904,12 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 			homeSlots, awaySlots := e.lineupFor(fixtureID, intOr0(state.HomeFormationID), intOr0(state.AwayFormationID))
 			applyMidfieldDuelChallenge(&frame, teamSide, homeSlots, awaySlots)
 		}
+	} else if (eventType == "goal" || eventType == "near_miss" || eventType == "gk_save") && shotPlayerID != nil {
+		// Bugfix 2026-12-20, reported live: the ball for a shot outcome was placed at a generic
+		// depth near the box, never anchored to any real player, so it visibly came "from nowhere"
+		// instead of reaching the actual shooter's feet before the result. shotPlayerID is always
+		// the shooter, even on a gk_save where eventPlayerID is the goalkeeper instead.
+		anchorBallToPlayer(&frame, teamSide, *shotPlayerID)
 	}
 	// SIP-0306 Phase 4 part 5: a dribble or pace burst that just beat an opponent -- independent
 	// of eventType, since phase.TalentEvent can co-occur with an "attack_attempt" (offside-blocked)
