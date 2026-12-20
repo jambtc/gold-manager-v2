@@ -1,6 +1,9 @@
 package engine
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 // SIP-0306 Phase 2 -- per-fixture animation driver, run independently of the logical tick
 // dispatcher (worker-go/match_scheduler.go wires this on its own interval, default 4 Hz). It
@@ -44,6 +47,30 @@ func (e *MatchEngine) updateSpatialTargetSequence(fixtureID int, frames []MatchF
 	state := NewSpatialState(frames[0])
 	state.SetTargetSequence(frames, holdSeconds)
 	e.spatial.Store(fixtureID, state)
+}
+
+// InitialSnapshot (SIP-0306 section 4, "Riconnessione e coerenza"): the message a brand-new
+// subscriber should receive immediately on connect, wired as stream.Hub's onSubscribe hook
+// (main.go) -- so a page opened mid-match, or a reconnect, is not left on a stale/default pitch
+// for up to one logical tick (today 5s) waiting for the next broadcast. false when there is
+// nothing to send yet (no logical tick has reached this fixture since the worker last started,
+// or the fixture isn't live at all) -- the regular tick/animation broadcasts take over from
+// there exactly as before. Only the spatial "positions" layer is covered here: the rest of a
+// freshly opened page (score, minute, cronaca so far) is already rendered server-side before the
+// stream even connects.
+func (e *MatchEngine) InitialSnapshot(fixtureID int) (string, bool) {
+	v, ok := e.spatial.Load(fixtureID)
+	if !ok {
+		return "", false
+	}
+	raw, err := json.Marshal(streamPayload{
+		"type":      "positions",
+		"positions": v.(*SpatialState).Frame(),
+	})
+	if err != nil {
+		return "", false
+	}
+	return string(raw), true
 }
 
 // AnimateSpectatedFixtures advances one animation step (dt) for every fixture that currently has

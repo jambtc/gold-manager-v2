@@ -141,3 +141,45 @@ func TestAnimateSpectatedFixturesNoopWithNonPositiveDt(t *testing.T) {
 	default:
 	}
 }
+
+// SIP-0306 section 4 ("Riconnessione e coerenza"): InitialSnapshot is what a brand-new
+// subscriber is sent immediately on connect (wired as stream.Hub's onSubscribe in main.go).
+
+func TestInitialSnapshotFalseWhenFixtureHasNoSpatialStateYet(t *testing.T) {
+	e := &MatchEngine{}
+	if _, ok := e.InitialSnapshot(42); ok {
+		t.Fatal("expected false when no logical tick has reached this fixture yet")
+	}
+}
+
+func TestInitialSnapshotReturnsCurrentPositionsFrame(t *testing.T) {
+	e := &MatchEngine{}
+	e.updateSpatialTarget(42, sampleFrame(10, 0.2, 0.3, 0.7, 0.6, 0.5, 0.5))
+
+	msg, ok := e.InitialSnapshot(42)
+	if !ok {
+		t.Fatal("expected true once the fixture has a spatial target")
+	}
+	var payload map[string]interface{}
+	if err := json.Unmarshal([]byte(msg), &payload); err != nil {
+		t.Fatalf("not valid JSON: %v (%s)", err, msg)
+	}
+	if payload["type"] != "positions" {
+		t.Fatalf("want type=positions, got %v", payload["type"])
+	}
+	positions, ok := payload["positions"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("want a positions object, got %v", payload["positions"])
+	}
+	if positions["ball_x"] != 0.5 || positions["ball_y"] != 0.5 {
+		t.Fatalf("expected the ball at the stored frame's position, got %v", positions)
+	}
+}
+
+func TestInitialSnapshotIndependentPerFixture(t *testing.T) {
+	e := &MatchEngine{}
+	e.updateSpatialTarget(42, sampleFrame(10, 0.2, 0.3, 0.7, 0.6, 0.5, 0.5))
+	if _, ok := e.InitialSnapshot(99); ok {
+		t.Fatal("must not leak another fixture's snapshot")
+	}
+}
