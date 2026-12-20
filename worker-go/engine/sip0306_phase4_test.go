@@ -440,3 +440,95 @@ func TestApplyTalentBreakthrough_ClampsAtPitchEdge(t *testing.T) {
 		t.Fatalf("must stay clamped inside the pitch, got x=%.3f", frame.Players[0].X)
 	}
 }
+
+// ── Bugfix 2026-12-20, reported live: penalty staging and shot-from-the-box ─
+
+func TestApplyPenaltyClearArea_ClearsDefendersAndPlantsGoalkeeperOnTheLine(t *testing.T) {
+	frame := MatchFrame{
+		Players: []PlayerPos{
+			{ID: 1, Side: "away", GK: true, X: 0.90, Y: 0.6}, // defending GK, off its line
+			{ID: 2, Side: "away", X: 0.95, Y: 0.4},            // defender inside the box
+			{ID: 3, Side: "away", X: 0.5, Y: 0.4},              // already outside, must stay put
+			{ID: 9, Side: "home", X: 0.895, Y: 0.5},            // the taker, must be left alone
+		},
+	}
+	applyPenaltyClearArea(&frame, "away", 9)
+
+	byID := func(id int) PlayerPos {
+		for _, p := range frame.Players {
+			if p.ID == id {
+				return p
+			}
+		}
+		t.Fatalf("player %d not found", id)
+		return PlayerPos{}
+	}
+	const boxEdge = 16.5 / 105.0
+	if gk := byID(1); gk.X != 0.98 || gk.Y != 0.5 {
+		t.Fatalf("defending goalkeeper must be planted on the line, centred, got x=%.3f y=%.3f", gk.X, gk.Y)
+	}
+	if d := byID(2); d.X > 1-boxEdge {
+		t.Fatalf("defender inside the box must be pushed to its edge, got x=%.3f", d.X)
+	}
+	if d := byID(3); d.X != 0.5 {
+		t.Fatalf("defender already outside the box must be untouched, got x=%.3f", d.X)
+	}
+	if taker := byID(9); taker.X != 0.895 || taker.Y != 0.5 {
+		t.Fatalf("the taker must never be moved by this function, got x=%.3f y=%.3f", taker.X, taker.Y)
+	}
+}
+
+func TestApplyPenaltyClearArea_HomeSideMirrored(t *testing.T) {
+	frame := MatchFrame{
+		Players: []PlayerPos{
+			{ID: 1, Side: "home", GK: true, X: 0.10, Y: 0.4},
+			{ID: 2, Side: "home", X: 0.05, Y: 0.6},
+		},
+	}
+	applyPenaltyClearArea(&frame, "home", 0)
+	if frame.Players[0].X != 0.02 || frame.Players[0].Y != 0.5 {
+		t.Fatalf("home goalkeeper must be planted on its own line, centred, got x=%.3f y=%.3f", frame.Players[0].X, frame.Players[0].Y)
+	}
+	const boxEdge = 16.5 / 105.0
+	if frame.Players[1].X < boxEdge {
+		t.Fatalf("home defender inside the box must be pushed out to the edge, got x=%.3f", frame.Players[1].X)
+	}
+}
+
+func TestApplyShooterRun_MovesPlayerAndBallIntoTheBox(t *testing.T) {
+	// A defender's own formation depth (lineBounds(defenseLine,"home") = 0.1..0.3) is nowhere near
+	// the box -- this is exactly the "can't shoot from defense" case reported live.
+	frame := MatchFrame{
+		BallX: 0.2, BallY: 0.2,
+		Players: []PlayerPos{{ID: 4, Side: "home", X: 0.18, Y: 0.2}},
+	}
+	applyShooterRun(&frame, "home", 4, "c")
+	const boxEdge = 16.5 / 105.0
+	if frame.Players[0].X < 1-boxEdge {
+		t.Fatalf("shooter must be moved inside the opponent's box, got x=%.3f", frame.Players[0].X)
+	}
+	if frame.BallX != frame.Players[0].X || frame.BallY != frame.Players[0].Y {
+		t.Fatalf("ball must be anchored to the shooter's new position, player=(%.3f,%.3f) ball=(%.3f,%.3f)",
+			frame.Players[0].X, frame.Players[0].Y, frame.BallX, frame.BallY)
+	}
+}
+
+func TestApplyShooterRun_AwaySideMirrored(t *testing.T) {
+	frame := MatchFrame{Players: []PlayerPos{{ID: 4, Side: "away", X: 0.8, Y: 0.5}}}
+	applyShooterRun(&frame, "away", 4, "c")
+	const boxEdge = 16.5 / 105.0
+	if frame.Players[0].X > boxEdge {
+		t.Fatalf("away shooter must be moved inside home's box, got x=%.3f", frame.Players[0].X)
+	}
+}
+
+func TestApplyShooterRun_NoOpWhenPlayerNotFound(t *testing.T) {
+	frame := MatchFrame{
+		BallX: 0.5, BallY: 0.5,
+		Players: []PlayerPos{{ID: 4, Side: "home", X: 0.2, Y: 0.2}},
+	}
+	applyShooterRun(&frame, "home", 999, "c")
+	if frame.Players[0].X != 0.2 || frame.Players[0].Y != 0.2 {
+		t.Fatalf("must not move an unrelated player, got x=%.3f y=%.3f", frame.Players[0].X, frame.Players[0].Y)
+	}
+}

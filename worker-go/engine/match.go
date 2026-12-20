@@ -1368,6 +1368,9 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	// shotPlayerID: the player who actually struck the ball, for the position frame below --
 	// distinct from eventPlayerID on a gk_save, where eventPlayerID is the goalkeeper instead.
 	var shotPlayerID *int
+	// shotAssisterID: set only for a goal with a real, different assister -- drives the two-leg
+	// pass hand-off below (ball to the assister, then to the shooter), not just a single anchor.
+	var shotAssisterID int
 	var goalNotifications []func()
 	queueGoalNotification := func(fixtureID, userID int, category, icon, title, body, telegramText, telegramCategory string) {
 		goalNotifications = append(goalNotifications, func() {
@@ -1400,6 +1403,7 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 		if assisterID == scorerID {
 			assisterID, assisterName = 0, ""
 		}
+		shotAssisterID = assisterID
 
 		// Build fallback with assister when available
 		if assisterName != "" {
@@ -1465,6 +1469,7 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 		if assisterIDa == scorerID {
 			assisterIDa, assisterNamea = 0, ""
 		}
+		shotAssisterID = assisterIDa
 
 		if assisterNamea != "" {
 			fallback = fmt.Sprintf(loc.GoalWithAssist,
@@ -1896,6 +1901,10 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	// tickBallPosition were computed once, before the transaction (SIP-0270 step 1), and reused here
 	// unchanged — not recomputed, so this stays the same single source of truth for the tick.
 	frame := e.positionFrame(fixtureID, state.CurrentMinute, attackSide, branch, tickLane, state.HomeFormationID, state.AwayFormationID, trapPushSide, homeTactics.ManMarking, awayTactics.ManMarking)
+	// preShotFrame, when set, is chased BEFORE frame instead of jumping straight to it -- the
+	// assist's penultimate pass, shown at the real passer's position, ahead of the final one that
+	// reaches the shooter (see the goal branch below).
+	var preShotFrame *MatchFrame
 	if (eventType == "midfield_duel" || eventType == "possession_control") && eventPlayerID != nil {
 		anchorBallToPlayer(&frame, teamSide, *eventPlayerID)
 		// SIP-0306 Phase 4 part 4: only midfield_duel is a real contested battle -- possession_control
@@ -1909,7 +1918,20 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 		// depth near the box, never anchored to any real player, so it visibly came "from nowhere"
 		// instead of reaching the actual shooter's feet before the result. shotPlayerID is always
 		// the shooter, even on a gk_save where eventPlayerID is the goalkeeper instead.
-		anchorBallToPlayer(&frame, teamSide, *shotPlayerID)
+		//
+		// Also reported live, same day: a defender or midfielder who scores cannot be shown shooting
+		// from their own normal (deep) formation zone -- the goal must read as a move that reaches
+		// the box, assister's penultimate pass included when there is a real one. applyShooterRun
+		// moves the shooter (and the ball with them) to a believable in-the-box spot regardless of
+		// their role; for a goal with a genuine, different assister, the ball is chased to the
+		// assister's own (unmodified, realistic) position first, then to the shooter's new one.
+		if eventType == "goal" && shotAssisterID > 0 && shotAssisterID != *shotPlayerID {
+			assist := frame
+			assist.Players = append([]PlayerPos(nil), frame.Players...)
+			anchorBallToPlayer(&assist, teamSide, shotAssisterID)
+			preShotFrame = &assist
+		}
+		applyShooterRun(&frame, teamSide, *shotPlayerID, tickLane)
 	}
 	// SIP-0306 Phase 4 part 5: a dribble or pace burst that just beat an opponent -- independent
 	// of eventType, since phase.TalentEvent can co-occur with an "attack_attempt" (offside-blocked)
@@ -1922,7 +1944,11 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	// target. Purely additive -- frame itself is unchanged, still broadcast as "state" below
 	// exactly as before; a separate animation driver (AnimateSpectatedFixtures) decides
 	// independently whether/when to broadcast the resulting interpolated "positions" snapshots.
-	e.updateSpatialTarget(fixtureID, frame)
+	if preShotFrame != nil {
+		e.updateSpatialTargetSequence(fixtureID, []MatchFrame{*preShotFrame, frame}, 0.2)
+	} else {
+		e.updateSpatialTarget(fixtureID, frame)
+	}
 
 	e.broadcast(fixtureID, streamPayload{
 		"type":          "state",

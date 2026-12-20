@@ -27,6 +27,25 @@ func (e *MatchEngine) updateSpatialTarget(fixtureID int, frame MatchFrame) {
 	e.spatial.Store(fixtureID, NewSpatialState(frame))
 }
 
+// updateSpatialTargetSequence is updateSpatialTarget's staged-hand-off sibling (SIP-0306 Phase 4
+// bugfix, 2026-12-20): frames[0] becomes the immediate chase target, the rest are queued to be
+// chased afterward, in order, once the animation loop's own Step calls settle on each one -- used
+// for a goal's assist-then-shooter pass, so the ball visibly passes through the assister before
+// reaching the shooter, instead of jumping straight there. Same "creates on first use" behaviour
+// as updateSpatialTarget.
+func (e *MatchEngine) updateSpatialTargetSequence(fixtureID int, frames []MatchFrame, holdSeconds float64) {
+	if existing, ok := e.spatial.Load(fixtureID); ok {
+		existing.(*SpatialState).SetTargetSequence(frames, holdSeconds)
+		return
+	}
+	if len(frames) == 0 {
+		return
+	}
+	state := NewSpatialState(frames[0])
+	state.SetTargetSequence(frames, holdSeconds)
+	e.spatial.Store(fixtureID, state)
+}
+
 // AnimateSpectatedFixtures advances one animation step (dt) for every fixture that currently has
 // at least one connected spectator AND has already received a logical tick (updateSpatialTarget)
 // to chase. Fixtures with spectators but no target yet (e.g. a viewer connected before kickoff)

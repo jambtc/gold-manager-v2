@@ -386,6 +386,30 @@ func intOr0(p *int) int {
 	return *p
 }
 
+// applyShooterRun (bugfix 2026-12-20, reported live): a defender or midfielder's own formation
+// zone sits deep -- showing them strike a shot from there reads as shooting from defense, which
+// cannot happen. The player who actually gets the shot away is moved to a believable in-the-box
+// spot for this frame only (a late run meeting the ball), regardless of their normal zone, and
+// the ball is anchored there too (via anchorBallToPlayer, which already knows the away-side Y
+// mirroring). inBoxDepth sits well inside the box; there's no rulebook answer for exactly where a
+// shot is struck from, so this is a look/feel pick like the rest of this file's staging spreads.
+// No-op if the player cannot be found.
+func applyShooterRun(frame *MatchFrame, side string, playerID int, lane string) {
+	const inBoxDepth = 0.90
+	depth := inBoxDepth
+	if side == "away" {
+		depth = 1 - inBoxDepth
+	}
+	y := clampFloat(0.5+laneBiasY(lane)*0.15, 0.22, 0.78)
+	for i := range frame.Players {
+		if frame.Players[i].ID == playerID && frame.Players[i].Side == side {
+			frame.Players[i].X, frame.Players[i].Y = depth, y
+			break
+		}
+	}
+	anchorBallToPlayer(frame, side, playerID)
+}
+
 // anchorBallToPlayer keeps cosmetic possession/duel ticks at the named player's feet.
 // If the player left the pitch, the frame keeps its synthesized ball position.
 func anchorBallToPlayer(frame *MatchFrame, side string, playerID int) bool {

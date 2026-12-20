@@ -101,6 +101,14 @@ type SpatialState struct {
 	players []spatialPlayer
 	ball    mover
 	minute  int
+	// queue/queueHoldS/queueWaitS (SIP-0306 Phase 4 bugfix, 2026-12-20): remaining waypoints for
+	// a staged hand-off (e.g. a goal's assist-then-shooter pass) set by SetTargetSequence. Advanced
+	// only by Step, the same single caller that already advances players/ball -- no new goroutine,
+	// no wall clock, same producer (match.go via SetTarget*) / consumer (the animation loop's Step)
+	// split this whole struct already relies on.
+	queue      []MatchFrame
+	queueHoldS float64
+	queueWaitS float64
 }
 
 // NewSpatialState builds a spatial layer already AT the given frame: a brand-new match (or a
@@ -162,12 +170,32 @@ func (s *SpatialState) SetTarget(frame MatchFrame) {
 	}
 	s.players = kept
 	s.ball.TargetX, s.ball.TargetY = frame.BallX, frame.BallY
+	// A plain SetTarget (an ordinary logical tick) always supersedes any waypoints left over from
+	// an earlier staged sequence that never finished playing out within its tick's time budget --
+	// SetTargetSequence re-queues its own right after calling this, so this never fights it.
+	s.queue = nil
+	s.queueWaitS = 0
+}
+
+// SetTargetSequence sets frames[0] as the immediate target, exactly like SetTarget, and queues
+// the rest to be chased in order: once every mover has SETTLED on the current target and held
+// there for holdSeconds, Step advances to the next one. holdSeconds <= 0 advances the instant
+// movers settle. A nil/empty frames is a no-op. Replaces any previously queued waypoints.
+func (s *SpatialState) SetTargetSequence(frames []MatchFrame, holdSeconds float64) {
+	if len(frames) == 0 {
+		return
+	}
+	s.SetTarget(frames[0])
+	s.queue = append([]MatchFrame(nil), frames[1:]...)
+	s.queueHoldS = holdSeconds
+	s.queueWaitS = 0
 }
 
 // Step advances every player and the ball toward its current target by dt seconds, each at its
 // own speed cap (goalkeeper vs. outfield; the ball separately and faster). Call this on the
 // animation cadence (4 Hz, i.e. dt=0.25, to start) — NOT on the logical tick cadence, which
-// stays at MinSpacing and only supplies new targets via SetTarget.
+// stays at MinSpacing and only supplies new targets via SetTarget. Also advances any queued
+// waypoint set by SetTargetSequence once the current target is reached and held.
 func (s *SpatialState) Step(dt float64) {
 	for i := range s.players {
 		speed := OutfieldMaxSpeed
@@ -177,6 +205,15 @@ func (s *SpatialState) Step(dt float64) {
 		s.players[i].step(dt, speed)
 	}
 	s.ball.step(dt, BallMaxSpeed)
+	if len(s.queue) > 0 && s.Settled() {
+		s.queueWaitS += dt
+		if s.queueWaitS >= s.queueHoldS {
+			next := s.queue[0]
+			s.queue = s.queue[1:]
+			s.queueWaitS = 0
+			s.SetTarget(next)
+		}
+	}
 }
 
 // Frame renders the CURRENT interpolated positions in the same MatchFrame shape SynthesizeFrame

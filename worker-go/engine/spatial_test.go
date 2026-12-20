@@ -260,3 +260,83 @@ func TestSpatialStateKeysPlayersByIDAndSideNotIDAlone(t *testing.T) {
 		t.Fatalf("away GK did not reach its own (different) target: (%v,%v)", awayGK.X, awayGK.Y)
 	}
 }
+
+// ── SIP-0306 Phase 4 bugfix (2026-12-20): staged waypoint sequence (goal assist → shooter) ──
+
+func TestSetTargetSequenceChasesWaypointsInOrder(t *testing.T) {
+	start := sampleFrame(10, 0.1, 0.5, 0.9, 0.5, 0.2, 0.5) // ball starts at 0.2
+	s := NewSpatialState(start)
+	waypointA := sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.5, 0.5) // ball to assister
+	waypointB := sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.9, 0.5) // ball on to the shooter
+	s.SetTargetSequence([]MatchFrame{waypointA, waypointB}, 0)
+
+	// Ball must pass through (settle on) waypointA before ever reaching waypointB's depth.
+	sawWaypointA := false
+	for step := 0; step < 400; step++ {
+		s.Step(0.25)
+		f := s.Frame()
+		if approxEqual(f.BallX, 0.5, 1e-6) {
+			sawWaypointA = true
+		}
+		if approxEqual(f.BallX, 0.9, 1e-6) {
+			if !sawWaypointA {
+				t.Fatal("ball reached the shooter's waypoint without ever settling on the assister's first")
+			}
+			return
+		}
+	}
+	t.Fatal("never reached the final queued waypoint within 400 steps")
+}
+
+func TestSetTargetSequenceHoldDelaysAdvanceUntilElapsed(t *testing.T) {
+	start := sampleFrame(10, 0.1, 0.5, 0.9, 0.5, 0.49, 0.5) // already basically at waypointA
+	s := NewSpatialState(start)
+	waypointA := sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.5, 0.5)
+	waypointB := sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.9, 0.5)
+	s.SetTargetSequence([]MatchFrame{waypointA, waypointB}, 1.0) // hold 1s once settled
+
+	s.Step(0.25) // settles on waypointA almost immediately, but the hold has not elapsed
+	if approxEqual(s.Frame().BallX, 0.9, 1e-6) {
+		t.Fatal("advanced to the next waypoint before the hold elapsed")
+	}
+	for i := 0; i < 3; i++ {
+		s.Step(0.25) // 0.25*3 = 0.75s more, still under the 1s hold
+	}
+	if approxEqual(s.Frame().BallX, 0.9, 1e-6) {
+		t.Fatal("advanced to the next waypoint before the hold fully elapsed")
+	}
+	s.Step(0.5) // crosses the 1s hold threshold
+	for step := 0; step < 200 && !approxEqual(s.Frame().BallX, 0.9, 1e-6); step++ {
+		s.Step(0.25)
+	}
+	if !approxEqual(s.Frame().BallX, 0.9, 1e-6) {
+		t.Fatal("never advanced to the queued waypoint after the hold elapsed")
+	}
+}
+
+func TestSetTargetSequenceEmptyIsNoOp(t *testing.T) {
+	start := sampleFrame(10, 0.1, 0.5, 0.9, 0.5, 0.5, 0.5)
+	s := NewSpatialState(start)
+	s.SetTargetSequence(nil, 0)
+	if !s.Settled() {
+		t.Fatal("an empty sequence must be a no-op, state should remain settled")
+	}
+}
+
+func TestPlainSetTargetClearsAnyPendingQueue(t *testing.T) {
+	// A fresh ordinary logical tick (plain SetTarget) must supersede any waypoints left over from
+	// an earlier staged sequence that never finished playing out in time.
+	start := sampleFrame(10, 0.1, 0.5, 0.9, 0.5, 0.2, 0.5)
+	s := NewSpatialState(start)
+	s.SetTargetSequence([]MatchFrame{
+		sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.5, 0.5),
+		sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.9, 0.5),
+	}, 0)
+	s.SetTarget(sampleFrame(12, 0.1, 0.5, 0.9, 0.5, 0.3, 0.5))
+	for step := 0; step < 400 && !s.Settled(); step++ {
+		s.Step(0.25)
+	}
+	if !approxEqual(s.Frame().BallX, 0.3, 1e-6) {
+		t.Fatalf("must settle on the new plain target (0.3), got %v -- stale queue leaked through", s.Frame().BallX)
+	}
+}
