@@ -405,21 +405,38 @@ func anchorBallToPlayer(frame *MatchFrame, side string, playerID int) bool {
 
 // positionFrame builds the SIP-0259 synthesized frame for the current tick. Purely additive: it
 // reads the frozen XI and the already-computed ball depth, and never affects the simulation.
-func (e *MatchEngine) positionFrame(fixtureID, minute int, attackSide, branch, lane string, homeFormID, awayFormID *int, trapPushSide string) MatchFrame {
+// homeManMarking/awayManMarking (SIP-0306 Phase 4, part 3): only when a side's own tactic is
+// actually "man" (same flag the duel math already keys off) does that side's assigned markers
+// visibly track their opponent; a stale man_marking row left over from a tactic later switched
+// back to zone must not show a following behaviour the engine isn't mechanically applying.
+func (e *MatchEngine) positionFrame(fixtureID, minute int, attackSide, branch, lane string, homeFormID, awayFormID *int, trapPushSide string, homeManMarking, awayManMarking bool) MatchFrame {
 	home, away := e.lineupFor(fixtureID, intOr0(homeFormID), intOr0(awayFormID))
 	ballDepth := clampFloat(ballPositionForTick(attackSide, branch)/100.0, 0, 1)
-	return SynthesizeFrame(minute, attackSide, ballDepth, lane, home, away, trapPushSide)
+	frame := SynthesizeFrame(minute, attackSide, ballDepth, lane, home, away, trapPushSide)
+	if homeManMarking || awayManMarking {
+		homeMarkings, awayMarkings := e.markingsFor(fixtureID)
+		if homeManMarking {
+			applyManMarking(&frame, "home", home, homeMarkings)
+		}
+		if awayManMarking {
+			applyManMarking(&frame, "away", away, awayMarkings)
+		}
+	}
+	return frame
 }
 
-// setPieceBallDepth places a free kick or penalty's dead ball at a plausible depth for the kind,
-// already flipped for the kicking side exactly like ballPositionForTick (0 = home goal line, 1 =
-// away goal line). Untuned, like the other Phase 1-4 staging constants (e.g. trapPushAmount) --
-// the engine does not track the real foul location, so this is a stand-in distance, not a fact;
-// Phase 5 is where cosmetic constants like this get tuned.
+// setPieceBallDepth places a dead ball at a plausible depth for the kind, already flipped for
+// the kicking side exactly like ballPositionForTick (0 = home goal line, 1 = away goal line).
+// Untuned, like the other Phase 1-4 staging constants (e.g. trapPushAmount) -- the engine does
+// not track the real foul/corner location, so this is a stand-in distance, not a fact; Phase 5
+// is where cosmetic constants like this get tuned.
 func setPieceBallDepth(side, kind string) float64 {
 	depth := 0.78 // freekick: a plausible dangerous-area distance
-	if kind == "penalty_awarded" {
+	switch kind {
+	case "penalty_awarded":
 		depth = 0.88 // the penalty spot -- same depth already used for a shot taken near the box
+	case "corner":
+		depth = 0.97 // the corner flag, right at the byline
 	}
 	if side == "away" {
 		return clampFloat(1-depth, 0, 1)
@@ -475,25 +492,176 @@ func applyFreekickWall(frame *MatchFrame, defendingSide string, defendingSlots [
 	}
 }
 
-// setPieceFrame (SIP-0306 Phase 4, part 2): a dedicated staged frame for the two-tick
-// freekick/penalty sequence (SIP-0297's setpiece_setup and its own resolution tick), which
-// today broadcast no "positions" at all -- the pitch freezes on whatever frame the award tick
-// left behind for both ticks. Reuses SynthesizeFrame as a baseline (keeps the rest of the
+// applyCornerScrum congregates both boxes for a corner instead of leaving the normal attacking
+// disposition: a handful of attackers crowd the six-yard box, and the defending back line
+// tightens up right in front of their own goal to meet them. Cosmetic only, same bounded-
+// headcount pattern as applyFreekickWall. attackingSlots/defendingSlots must be each side's own
+// lineup slots (the same ones passed to SynthesizeFrame).
+func applyCornerScrum(frame *MatchFrame, attackingSide string, attackingSlots, defendingSlots []SlotPos) {
+	const scrumSize = 4
+	defendingSide := oppositeSide(attackingSide)
+	goalX := 0.16
+	if defendingSide == "away" {
+		goalX = 1 - 0.16
+	}
+	// Attackers crowd just ahead of the defenders (further from the defended goal), not on top
+	// of them, so the two groups read as separate rows instead of one overlapping blob.
+	attackX := goalX + 0.05
+	if defendingSide == "away" {
+		attackX = goalX - 0.05
+	}
+	offsets := [scrumSize]float64{-0.10, -0.03, 0.03, 0.10}
+
+	place := func(side string, slots []SlotPos, wantLine func(pitchLine) bool, x float64) {
+		placed := 0
+		for _, slot := range slots {
+			if placed >= scrumSize {
+				break
+			}
+			if !wantLine(lineForZone(slot.Zone)) {
+				continue
+			}
+			for i := range frame.Players {
+				if frame.Players[i].ID == slot.PlayerID && frame.Players[i].Side == side && !frame.Players[i].GK {
+					frame.Players[i].X = x
+					frame.Players[i].Y = clampFloat(0.5+offsets[placed], 0.02, 0.98)
+					placed++
+					break
+				}
+			}
+		}
+	}
+	place(attackingSide, attackingSlots, func(l pitchLine) bool { return l != defenseLine }, attackX)
+	place(defendingSide, defendingSlots, func(l pitchLine) bool { return l == defenseLine }, goalX)
+}
+
+// setPieceFrame (SIP-0306 Phase 4, parts 2 and 2-bis): a dedicated staged frame for the two-tick
+// corner/freekick/penalty sequence (SIP-0297's setpiece_setup and its own resolution tick),
+// which today broadcast no "positions" at all -- the pitch freezes on whatever frame the award
+// tick left behind for both ticks. Reuses SynthesizeFrame as a baseline (keeps the rest of the
 // formation plausible) then overrides only what a dead ball visibly changes: the taker stands
-// over the restart spot, and for a free kick the nearest defenders form a wall. Cosmetic only --
-// the outcome (goal/save/miss) is resolved elsewhere in match.go and never influenced by this.
+// over the restart spot; a free kick forms a wall; a corner congregates both boxes. The taker is
+// anchored last so it always wins even if the corner scrum would otherwise have picked them up.
+// Cosmetic only -- the outcome (goal/save/miss) is resolved elsewhere in match.go, never here.
 func (e *MatchEngine) setPieceFrame(fixtureID, minute int, side, kind string, takerID int, homeFormID, awayFormID *int) MatchFrame {
 	home, away := e.lineupFor(fixtureID, intOr0(homeFormID), intOr0(awayFormID))
 	ballDepth := setPieceBallDepth(side, kind)
 	frame := SynthesizeFrame(minute, side, ballDepth, "c", home, away, "")
-	anchorPlayerToBall(&frame, side, takerID)
-	if kind == "freekick" {
+	switch kind {
+	case "freekick":
 		defendingSide := oppositeSide(side)
 		defendingSlots := home
 		if defendingSide == "away" {
 			defendingSlots = away
 		}
 		applyFreekickWall(&frame, defendingSide, defendingSlots)
+	case "corner":
+		attackingSlots, defendingSlots := home, away
+		if side == "away" {
+			attackingSlots, defendingSlots = away, home
+		}
+		applyCornerScrum(&frame, side, attackingSlots, defendingSlots)
 	}
+	anchorPlayerToBall(&frame, side, takerID)
 	return frame
+}
+
+// ── Man marking (SIP-0306 Phase 4, part 3) ─────────────────────────────────────
+
+type markingSnapshot struct {
+	home map[int]int // marker_id (own player) -> marked_id (opponent) for the home side
+	away map[int]int
+}
+
+var (
+	markingCache   = map[int]markingSnapshot{}
+	markingCacheMu sync.RWMutex
+)
+
+func clearMarkingCache(fixtureID int) {
+	markingCacheMu.Lock()
+	delete(markingCache, fixtureID)
+	markingCacheMu.Unlock()
+}
+
+type markingRow struct {
+	MarkerID int `db:"marker_id"`
+	MarkedID int `db:"marked_id"`
+}
+
+// markingsFor loads this fixture's man-marking assignments (MarkingController only allows
+// creating/changing them before kickoff, frozen for the match exactly like the lineup cached
+// above), keyed by the marker's own player id -> the opponent they were assigned. Purely for
+// staging: the duel math this match already applies ManMarking as a flat team-level modifier,
+// independent of these specific pairs, and this never feeds back into it.
+func (e *MatchEngine) markingsFor(fixtureID int) (home, away map[int]int) {
+	markingCacheMu.RLock()
+	snap, ok := markingCache[fixtureID]
+	markingCacheMu.RUnlock()
+	if ok {
+		return snap.home, snap.away
+	}
+
+	load := func(side string) map[int]int {
+		teamID, err := e.teamID(fixtureID, side)
+		if err != nil || teamID <= 0 {
+			return nil
+		}
+		var rows []markingRow
+		if err := e.DB.Select(&rows, "SELECT marker_id, marked_id FROM man_marking WHERE fixture_id = ? AND team_id = ?", fixtureID, teamID); err != nil {
+			return nil
+		}
+		out := make(map[int]int, len(rows))
+		for _, r := range rows {
+			out[r.MarkerID] = r.MarkedID
+		}
+		return out
+	}
+
+	snap = markingSnapshot{home: load("home"), away: load("away")}
+	markingCacheMu.Lock()
+	markingCache[fixtureID] = snap
+	markingCacheMu.Unlock()
+	return snap.home, snap.away
+}
+
+// applyManMarking pulls each assigned marker toward the specific opponent they were given
+// before kickoff. A bounded pull, not a teleport: the marker is clamped back inside their own
+// formation line's normal band, so they never abandon their line entirely just because the
+// tracked opponent ran deep or wide -- cosmetic only, like the rest of this layer.
+func applyManMarking(frame *MatchFrame, side string, slots []SlotPos, markings map[int]int) {
+	if len(markings) == 0 {
+		return
+	}
+	const pullX, pullY = 0.5, 0.8
+	zoneFor := func(playerID int) int {
+		for _, s := range slots {
+			if s.PlayerID == playerID {
+				return s.Zone
+			}
+		}
+		return 0
+	}
+	for i := range frame.Players {
+		if frame.Players[i].Side != side || frame.Players[i].GK {
+			continue
+		}
+		markedID, ok := markings[frame.Players[i].ID]
+		if !ok {
+			continue
+		}
+		markedIdx := -1
+		for j := range frame.Players {
+			if frame.Players[j].ID == markedID && frame.Players[j].Side != side {
+				markedIdx = j
+				break
+			}
+		}
+		if markedIdx < 0 {
+			continue // marked opponent not on the pitch this frame (subbed off, sent off, ...)
+		}
+		low, high := lineBounds(lineForZone(zoneFor(frame.Players[i].ID)), side)
+		frame.Players[i].X = clampFloat(frame.Players[i].X+pullX*(frame.Players[markedIdx].X-frame.Players[i].X), low, high)
+		frame.Players[i].Y = clampFloat(frame.Players[i].Y+pullY*(frame.Players[markedIdx].Y-frame.Players[i].Y), 0.02, 0.98)
+	}
 }

@@ -147,7 +147,8 @@ func clearMatchStrengthCache(fixtureID int) {
 	matchStrengthCacheMu.Lock()
 	delete(matchStrengthCache, fixtureID)
 	matchStrengthCacheMu.Unlock()
-	clearLineupCache(fixtureID) // SIP-0259: drop the cached XI used by the position frame
+	clearLineupCache(fixtureID)  // SIP-0259: drop the cached XI used by the position frame
+	clearMarkingCache(fixtureID) // SIP-0306 Phase 4 part 3: drop the cached marker->marked pairs too
 }
 
 var (
@@ -1883,7 +1884,7 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	// SIP-0265/0267: one lane per tick, shared by the 2D ball and the 3D position frame. tickLane/
 	// tickBallPosition were computed once, before the transaction (SIP-0270 step 1), and reused here
 	// unchanged — not recomputed, so this stays the same single source of truth for the tick.
-	frame := e.positionFrame(fixtureID, state.CurrentMinute, attackSide, branch, tickLane, state.HomeFormationID, state.AwayFormationID, trapPushSide)
+	frame := e.positionFrame(fixtureID, state.CurrentMinute, attackSide, branch, tickLane, state.HomeFormationID, state.AwayFormationID, trapPushSide, homeTactics.ManMarking, awayTactics.ManMarking)
 	if (eventType == "midfield_duel" || eventType == "possession_control") && eventPlayerID != nil {
 		anchorBallToPlayer(&frame, teamSide, *eventPlayerID)
 	}
@@ -2775,10 +2776,10 @@ func (e *MatchEngine) commitSetPieceSetup(fixtureID int, state *models.MatchStat
 	*committedState = *state
 	e.broadcastEvent(fixtureID, eventID, state.CurrentMinute, "setpiece_setup", side, description, state.HomeScore, state.AwayScore, "")
 
-	// SIP-0306 Phase 4 (part 2): stage the dead ball for this tick -- wall (freekick only) +
-	// taker over the restart spot -- the two kinds SIP-0297 already fixes a taker for. Corners
-	// keep today's behaviour (no frame), scoped to what was asked.
-	if awardKind == "freekick" || awardKind == "penalty_awarded" {
+	// SIP-0306 Phase 4 (parts 2 and 2-bis): stage the dead ball for this tick -- wall (freekick),
+	// box scrum (corner), or just the taker over the spot (penalty) -- all three kinds SIP-0297
+	// already fixes a taker for.
+	if awardKind == "freekick" || awardKind == "penalty_awarded" || awardKind == "corner" {
 		frame := e.setPieceFrame(fixtureID, state.CurrentMinute, side, awardKind, takerID, state.HomeFormationID, state.AwayFormationID)
 		e.updateSpatialTarget(fixtureID, frame)
 		e.broadcast(fixtureID, streamPayload{
@@ -3065,7 +3066,7 @@ func (e *MatchEngine) resolvePendingSetPiece(fixtureID int, state *models.MatchS
 	// SIP-0306 Phase 4 (part 2): this is the resolution tick for the same dead ball staged in
 	// commitSetPieceSetup above -- keep the pitch showing the same staged scene (wall + taker at
 	// the spot) rather than snapping back to whatever ordinary-play frame preceded the award.
-	if setup.SetpieceKind == "freekick" || setup.SetpieceKind == "penalty_awarded" {
+	if setup.SetpieceKind == "freekick" || setup.SetpieceKind == "penalty_awarded" || setup.SetpieceKind == "corner" {
 		frame := e.setPieceFrame(fixtureID, state.CurrentMinute, side, setup.SetpieceKind, takerID, state.HomeFormationID, state.AwayFormationID)
 		e.updateSpatialTarget(fixtureID, frame)
 		setPiecePayload["positions"] = frame

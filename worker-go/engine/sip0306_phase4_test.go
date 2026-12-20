@@ -227,3 +227,102 @@ func TestApplyFreekickWall_SidesBetweenBallAndHomeGoal(t *testing.T) {
 		t.Fatalf("wall player should sit between the ball and home's own goal (x<%.3f), got x=%.3f", frame.BallX, frame.Players[0].X)
 	}
 }
+
+func TestSetPieceBallDepth_CornerDeepestOfAll(t *testing.T) {
+	corner := setPieceBallDepth("home", "corner")
+	penalty := setPieceBallDepth("home", "penalty_awarded")
+	freekick := setPieceBallDepth("home", "freekick")
+	if !(corner > penalty && penalty > freekick) {
+		t.Fatalf("expected corner > penalty > freekick, got corner=%.3f penalty=%.3f freekick=%.3f", corner, penalty, freekick)
+	}
+}
+
+func TestApplyCornerScrum_AttackersCrowdTheBoxAwayFromDefenseLine(t *testing.T) {
+	// away attacks (takes the corner) toward home's goal (x=0); home defends.
+	attackingSlots := []SlotPos{{PlayerID: 11, Zone: 1008}, {PlayerID: 12, Zone: 1055}} // FW line, then defenseLine (must be skipped)
+	defendingSlots := []SlotPos{{PlayerID: 2, Zone: 1055}, {PlayerID: 3, Zone: 1025}}    // defenseLine, then midfieldLine (must be skipped)
+	frame := MatchFrame{
+		Players: []PlayerPos{
+			{ID: 11, Side: "away", X: 0.5, Y: 0.5},
+			{ID: 12, Side: "away", X: 0.9, Y: 0.4},
+			{ID: 2, Side: "home", X: 0.1, Y: 0.5},
+			{ID: 3, Side: "home", X: 0.5, Y: 0.4},
+		},
+	}
+	applyCornerScrum(&frame, "away", attackingSlots, defendingSlots)
+
+	byID := func(id int) PlayerPos {
+		for _, p := range frame.Players {
+			if p.ID == id {
+				return p
+			}
+		}
+		t.Fatalf("player %d not found", id)
+		return PlayerPos{}
+	}
+	// home defends x=0: both groups must crowd near the goal, attackers slightly further out.
+	if !(byID(2).X < 0.3) {
+		t.Fatalf("defender should tighten up near its own goal, got x=%.3f", byID(2).X)
+	}
+	if !(byID(11).X > byID(2).X) {
+		t.Fatalf("attacker should sit further from the goal than the defender: attacker=%.3f defender=%.3f", byID(11).X, byID(2).X)
+	}
+	// the away defenseLine slot (12) and the home midfieldLine slot (3) must be left untouched.
+	if byID(12).X != 0.9 {
+		t.Fatalf("attacking side's own defenseLine player must stay out of the scrum, got x=%.3f", byID(12).X)
+	}
+	if byID(3).X != 0.5 {
+		t.Fatalf("defending side's midfielder must stay out of the scrum, got x=%.3f", byID(3).X)
+	}
+}
+
+func TestApplyManMarking_PullsMarkerTowardAssignedOpponentOnly(t *testing.T) {
+	slots := []SlotPos{{PlayerID: 2, Zone: 1055}, {PlayerID: 3, Zone: 1025}}
+	frame := MatchFrame{
+		Players: []PlayerPos{
+			{ID: 2, Side: "home", X: 0.2, Y: 0.3}, // marker, assigned to away id 99
+			{ID: 3, Side: "home", X: 0.5, Y: 0.4}, // unassigned -- must stay put
+			{ID: 99, Side: "away", X: 0.8, Y: 0.9}, // the marked opponent
+		},
+	}
+	applyManMarking(&frame, "home", slots, map[int]int{2: 99})
+
+	byID := func(id int) PlayerPos {
+		for _, p := range frame.Players {
+			if p.ID == id {
+				return p
+			}
+		}
+		t.Fatalf("player %d not found", id)
+		return PlayerPos{}
+	}
+	marker := byID(2)
+	// pulled toward the opponent (higher X, higher Y than its 0.2/0.3 start) but clamped inside
+	// its own defenseLine band (lineBounds(defenseLine,"home") = 0.1..0.3), so not all the way.
+	if !(marker.X > 0.2 && marker.X <= 0.3) {
+		t.Fatalf("marker should be pulled toward the opponent but clamped to its own line band, got x=%.3f", marker.X)
+	}
+	if !(marker.Y > 0.3) {
+		t.Fatalf("marker should be pulled toward the opponent's y, got y=%.3f", marker.Y)
+	}
+	if byID(3).X != 0.5 || byID(3).Y != 0.4 {
+		t.Fatalf("unassigned player must be untouched, got x=%.3f y=%.3f", byID(3).X, byID(3).Y)
+	}
+}
+
+func TestApplyManMarking_NoOpWhenMarkedOpponentNotOnPitch(t *testing.T) {
+	slots := []SlotPos{{PlayerID: 2, Zone: 1055}}
+	frame := MatchFrame{Players: []PlayerPos{{ID: 2, Side: "home", X: 0.2, Y: 0.3}}}
+	applyManMarking(&frame, "home", slots, map[int]int{2: 99}) // 99 not in frame.Players
+	if frame.Players[0].X != 0.2 || frame.Players[0].Y != 0.3 {
+		t.Fatalf("must be a no-op when the marked opponent isn't in the frame, got x=%.3f y=%.3f", frame.Players[0].X, frame.Players[0].Y)
+	}
+}
+
+func TestApplyManMarking_NoOpOnEmptyMarkings(t *testing.T) {
+	frame := MatchFrame{Players: []PlayerPos{{ID: 2, Side: "home", X: 0.2, Y: 0.3}}}
+	applyManMarking(&frame, "home", nil, nil)
+	if frame.Players[0].X != 0.2 {
+		t.Fatalf("nil markings must be a no-op, got x=%.3f", frame.Players[0].X)
+	}
+}
