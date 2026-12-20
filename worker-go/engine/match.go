@@ -25,6 +25,7 @@ type MatchEngine struct {
 	DB                *sqlx.DB
 	Hub               *stream.Hub
 	clocks            sync.Map
+	spatial           sync.Map // SIP-0306 Phase 2: fixtureID -> *SpatialState, the animation layer's state
 	optionalTasks     accessoryTaskLimiter
 	notificationTasks accessoryTaskLimiter
 }
@@ -1838,6 +1839,12 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	if (eventType == "midfield_duel" || eventType == "possession_control") && eventPlayerID != nil {
 		anchorBallToPlayer(&frame, teamSide, *eventPlayerID)
 	}
+
+	// SIP-0306 Phase 2: hand this tick's frame to the Phase 1 spatial layer as its new chase
+	// target. Purely additive -- frame itself is unchanged, still broadcast as "state" below
+	// exactly as before; a separate animation driver (AnimateSpectatedFixtures) decides
+	// independently whether/when to broadcast the resulting interpolated "positions" snapshots.
+	e.updateSpatialTarget(fixtureID, frame)
 
 	e.broadcast(fixtureID, streamPayload{
 		"type":          "state",
@@ -5504,6 +5511,7 @@ func (e *MatchEngine) endMatch(fixtureID int) error {
 	}
 	if status == 2 {
 		e.clocks.Delete(fixtureID)
+		e.spatial.Delete(fixtureID) // SIP-0306 Phase 2: drop the animation layer for a finished fixture
 		clearMatchStrengthCache(fixtureID)
 		clearFixtureRand(fixtureID)
 		return nil
@@ -5690,6 +5698,7 @@ func (e *MatchEngine) endMatch(fixtureID int) error {
 	// then release fixture caches before giving up the shared fixture lock.
 	defer func() {
 		e.clocks.Delete(fixtureID)
+		e.spatial.Delete(fixtureID) // SIP-0306 Phase 2: drop the animation layer for a finished fixture
 		clearMatchStrengthCache(fixtureID)
 	}()
 	for _, notify := range postCommit {
