@@ -402,3 +402,41 @@ func TestApplyMidfieldDuelChallenge_NoOpWhenNoDefendingOutfieldPlayer(t *testing
 		t.Fatalf("GK must never be pulled into a midfield duel, got x=%.3f", frame.Players[1].X)
 	}
 }
+
+// ── SIP-0306 Phase 4 part 5: talent breakthrough ───────────────────────────
+
+func TestApplyTalentBreakthrough_PushesHomeForward(t *testing.T) {
+	frame := MatchFrame{Players: []PlayerPos{{ID: 7, Side: "home", X: 0.5, Y: 0.5}}}
+	applyTalentBreakthrough(&frame, "home", 7)
+	if !(frame.Players[0].X > 0.5) {
+		t.Fatalf("home attacker should push forward (higher x), got x=%.3f", frame.Players[0].X)
+	}
+}
+
+func TestApplyTalentBreakthrough_PushesAwayForward(t *testing.T) {
+	frame := MatchFrame{Players: []PlayerPos{{ID: 7, Side: "away", X: 0.5, Y: 0.5}}}
+	applyTalentBreakthrough(&frame, "away", 7)
+	if !(frame.Players[0].X < 0.5) {
+		t.Fatalf("away attacker should push forward (lower x), got x=%.3f", frame.Players[0].X)
+	}
+}
+
+func TestApplyTalentBreakthrough_NoOpWhenPlayerIDMissingOrNotFound(t *testing.T) {
+	frame := MatchFrame{Players: []PlayerPos{{ID: 7, Side: "home", X: 0.5, Y: 0.5}}}
+	applyTalentBreakthrough(&frame, "home", 0)
+	if frame.Players[0].X != 0.5 {
+		t.Fatalf("id<=0 must be a no-op, got x=%.3f", frame.Players[0].X)
+	}
+	applyTalentBreakthrough(&frame, "away", 7) // right id, wrong side
+	if frame.Players[0].X != 0.5 {
+		t.Fatalf("side mismatch must be a no-op, got x=%.3f", frame.Players[0].X)
+	}
+}
+
+func TestApplyTalentBreakthrough_ClampsAtPitchEdge(t *testing.T) {
+	frame := MatchFrame{Players: []PlayerPos{{ID: 7, Side: "home", X: 0.97, Y: 0.5}}}
+	applyTalentBreakthrough(&frame, "home", 7)
+	if frame.Players[0].X > 0.98 {
+		t.Fatalf("must stay clamped inside the pitch, got x=%.3f", frame.Players[0].X)
+	}
+}

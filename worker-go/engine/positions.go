@@ -716,3 +716,29 @@ func applyMidfieldDuelChallenge(frame *MatchFrame, attackingSide string, home, a
 	frame.Players[nearest].X = clampFloat(frame.Players[nearest].X+pull*(targetX-frame.Players[nearest].X), low, high)
 	frame.Players[nearest].Y = clampFloat(frame.Players[nearest].Y+pull*(frame.BallY-frame.Players[nearest].Y), 0.02, 0.98)
 }
+
+// ── Talent breakthrough (SIP-0306 Phase 4, part 5) ────────────────────────────
+
+// applyTalentBreakthrough nudges the talent holder forward along their own attacking direction
+// when a decisive dribble ("dribbling") or pace burst ("velocita") just beat an opponent --
+// deliberately NOT clamped to the player's own formation line band (the whole point is a visible
+// gap ahead of where the rest of the normal shape sits, reading as "broke away"), unlike the
+// bounded pulls above. Same cosmetic-nudge idea as trapPushSide (Phase 4 part 1), just for the
+// attacking side. Untuned distance, like every other staging constant in this file -- the engine
+// has already decided the outcome elsewhere; this only shows the moment.
+func applyTalentBreakthrough(frame *MatchFrame, side string, playerID int) {
+	if playerID <= 0 {
+		return
+	}
+	const breakthroughAmount = 0.06
+	for i := range frame.Players {
+		if frame.Players[i].ID == playerID && frame.Players[i].Side == side {
+			if side == "home" {
+				frame.Players[i].X = clampFloat(frame.Players[i].X+breakthroughAmount, 0.02, 0.98)
+			} else {
+				frame.Players[i].X = clampFloat(frame.Players[i].X-breakthroughAmount, 0.02, 0.98)
+			}
+			return
+		}
+	}
+}

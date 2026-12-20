@@ -1894,6 +1894,12 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 			applyMidfieldDuelChallenge(&frame, teamSide, homeSlots, awaySlots)
 		}
 	}
+	// SIP-0306 Phase 4 part 5: a dribble or pace burst that just beat an opponent -- independent
+	// of eventType, since phase.TalentEvent can co-occur with an "attack_attempt" (offside-blocked)
+	// or a shot branch (near_miss/gk_save/goal) just as much as a midfield_duel tick.
+	if phase.TalentEvent == "dribbling" || phase.TalentEvent == "velocita" {
+		applyTalentBreakthrough(&frame, phase.TalentEventSide, phase.TalentEventPlayerID)
+	}
 
 	// SIP-0306 Phase 2: hand this tick's frame to the Phase 1 spatial layer as its new chase
 	// target. Purely additive -- frame itself is unchanged, still broadcast as "state" below
