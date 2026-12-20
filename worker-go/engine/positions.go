@@ -567,9 +567,51 @@ func (e *MatchEngine) setPieceFrame(fixtureID, minute int, side, kind string, ta
 			attackingSlots, defendingSlots = away, home
 		}
 		applyCornerScrum(&frame, side, attackingSlots, defendingSlots)
+	case "penalty_awarded":
+		applyPenaltyClearArea(&frame, oppositeSide(side), takerID)
 	}
 	anchorPlayerToBall(&frame, side, takerID)
 	return frame
+}
+
+// applyPenaltyClearArea (bugfix 2026-12-20, reported live): penalty_awarded had no case at all
+// here, so the defending side's back line stayed in its normal formation spot -- which, since a
+// defensive line's normal depth band already reaches well inside its own box (SynthesizeFrame's
+// lineBounds), left defenders standing in the area during a penalty, and the goalkeeper stayed at
+// its normal mid-box roaming depth instead of the goal line. Law 14 requires everyone but the
+// taker and the defending goalkeeper outside the box (and 9.15m from the spot, approximated here
+// as "outside the box" since the engine has no point-distance exclusion zone), and the goalkeeper
+// on the line until the kick. boxEdge is the actual penalty area depth (16.5m), not a look/feel
+// guess.
+func applyPenaltyClearArea(frame *MatchFrame, defendingSide string, takerID int) {
+	const boxEdge = 16.5 / 105.0 // Law 14/Law 1: penalty area, 16.5m from the goal line
+	gkIdx := -1
+	for i := range frame.Players {
+		if frame.Players[i].Side == defendingSide && frame.Players[i].GK {
+			gkIdx = i
+			break
+		}
+	}
+	for i := range frame.Players {
+		if i == gkIdx || frame.Players[i].ID == takerID {
+			continue
+		}
+		if defendingSide == "home" {
+			if frame.Players[i].X < boxEdge {
+				frame.Players[i].X = boxEdge
+			}
+		} else if frame.Players[i].X > 1-boxEdge {
+			frame.Players[i].X = 1 - boxEdge
+		}
+	}
+	if gkIdx >= 0 {
+		if defendingSide == "home" {
+			frame.Players[gkIdx].X = 0.02
+		} else {
+			frame.Players[gkIdx].X = 0.98
+		}
+		frame.Players[gkIdx].Y = 0.5
+	}
 }
 
 // ── Man marking (SIP-0306 Phase 4, part 3) ─────────────────────────────────────
