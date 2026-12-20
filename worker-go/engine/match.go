@@ -2790,9 +2790,13 @@ func (e *MatchEngine) commitSetPieceSetup(fixtureID int, state *models.MatchStat
 
 	// SIP-0306 Phase 4 (parts 2 and 2-bis): stage the dead ball for this tick -- wall (freekick),
 	// box scrum (corner), or just the taker over the spot (penalty) -- all three kinds SIP-0297
-	// already fixes a taker for.
+	// already fixes a taker for. Anchored player is actorID, not takerID: for a corner the two
+	// already differ on purpose (weightedScorerIDName above picks who actually meets the ball,
+	// while takerID is who originally won it), and the setup chronicle itself narrates the actor
+	// as the one about to strike (loc.CornerSetup) -- anchoring the taker instead, as a 2026-12-19
+	// oversight did, showed the wrong player standing over the ball (fixed 2026-12-20).
 	if awardKind == "freekick" || awardKind == "penalty_awarded" || awardKind == "corner" {
-		frame := e.setPieceFrame(fixtureID, state.CurrentMinute, side, awardKind, takerID, state.HomeFormationID, state.AwayFormationID)
+		frame := e.setPieceFrame(fixtureID, state.CurrentMinute, side, awardKind, actorID, state.HomeFormationID, state.AwayFormationID)
 		e.updateSpatialTarget(fixtureID, frame)
 		e.broadcast(fixtureID, streamPayload{
 			"type":          "state",
@@ -3078,8 +3082,24 @@ func (e *MatchEngine) resolvePendingSetPiece(fixtureID int, state *models.MatchS
 	// SIP-0306 Phase 4 (part 2): this is the resolution tick for the same dead ball staged in
 	// commitSetPieceSetup above -- keep the pitch showing the same staged scene (wall + taker at
 	// the spot) rather than snapping back to whatever ordinary-play frame preceded the award.
+	// Anchored player is actorID (see the matching comment in commitSetPieceSetup); for a corner
+	// header this is already reassigned above (line ~3001) to whoever actually got on the end of
+	// it, not the corner taker.
+	// On a goal, the ball also needs to move: freezing it at the pre-kick dead-ball spot while the
+	// chronicle says GOAL made the goal read as scored before any shot was ever seen (reported
+	// 2026-12-20) -- the ball never had a frame showing it anywhere near the net. Moved to the
+	// scored goal's line so the last thing shown before the kickoff restart is the ball having
+	// actually gone in.
 	if setup.SetpieceKind == "freekick" || setup.SetpieceKind == "penalty_awarded" || setup.SetpieceKind == "corner" {
-		frame := e.setPieceFrame(fixtureID, state.CurrentMinute, side, setup.SetpieceKind, takerID, state.HomeFormationID, state.AwayFormationID)
+		frame := e.setPieceFrame(fixtureID, state.CurrentMinute, side, setup.SetpieceKind, actorID, state.HomeFormationID, state.AwayFormationID)
+		if eventType == "goal" {
+			goalDepth := 0.99
+			if side == "away" {
+				goalDepth = 0.01
+			}
+			frame.BallX = goalDepth
+			anchorPlayerToBall(&frame, side, actorID)
+		}
 		e.updateSpatialTarget(fixtureID, frame)
 		setPiecePayload["positions"] = frame
 		setPiecePayload["ball_position"] = frame.BallX * 100
