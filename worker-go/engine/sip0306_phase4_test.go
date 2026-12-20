@@ -326,3 +326,79 @@ func TestApplyManMarking_NoOpOnEmptyMarkings(t *testing.T) {
 		t.Fatalf("nil markings must be a no-op, got x=%.3f", frame.Players[0].X)
 	}
 }
+
+// ── SIP-0306 Phase 4 part 4: midfield duel challenge ─────────────────────────
+
+func TestApplyMidfieldDuelChallenge_PullsNearestDefenderTowardTheBall(t *testing.T) {
+	home := []SlotPos{{PlayerID: 1, Zone: 1025}}  // midfieldLine
+	away := []SlotPos{{PlayerID: 11, Zone: 1025}, {PlayerID: 12, Zone: 1057}} // midfieldLine, defenseLine
+	frame := MatchFrame{
+		BallX: 0.5, BallY: 0.5,
+		Players: []PlayerPos{
+			{ID: 1, Side: "home", X: 0.5, Y: 0.5}, // the attacker the ball is already anchored to
+			{ID: 11, Side: "away", X: 0.52, Y: 0.48}, // nearest away outfield player -- must move
+			{ID: 12, Side: "away", X: 0.9, Y: 0.9},   // far away -- must stay put
+		},
+	}
+	applyMidfieldDuelChallenge(&frame, "home", home, away)
+
+	byID := func(id int) PlayerPos {
+		for _, p := range frame.Players {
+			if p.ID == id {
+				return p
+			}
+		}
+		t.Fatalf("player %d not found", id)
+		return PlayerPos{}
+	}
+	// the nearest defender must have moved closer to the ball than its starting spot.
+	start := math.Hypot(0.52-0.5, 0.48-0.5)
+	gotDist := math.Hypot(byID(11).X-0.5, byID(11).Y-0.5)
+	if !(gotDist < start) {
+		t.Fatalf("nearest defender should move closer to the ball: start dist=%.4f got dist=%.4f", start, gotDist)
+	}
+	// but not exactly on top of it (a standoff is kept so the two bodies read as distinct).
+	if gotDist == 0 {
+		t.Fatalf("challenger should stop just short of the ball, not exactly on it")
+	}
+	// the far-away defender must never be touched.
+	if byID(12).X != 0.9 || byID(12).Y != 0.9 {
+		t.Fatalf("far defender must be untouched, got x=%.3f y=%.3f", byID(12).X, byID(12).Y)
+	}
+	// the attacker (home, who already has the ball) must never be touched by this function.
+	if byID(1).X != 0.5 || byID(1).Y != 0.5 {
+		t.Fatalf("attacker must be untouched, got x=%.3f y=%.3f", byID(1).X, byID(1).Y)
+	}
+}
+
+func TestApplyMidfieldDuelChallenge_ClampsInsideDefenderOwnLineBand(t *testing.T) {
+	home := []SlotPos{{PlayerID: 1, Zone: 1025}}
+	away := []SlotPos{{PlayerID: 11, Zone: 1057}} // defenseLine -- away band is lineBounds(defenseLine,"away")
+	// away's own defenseLine band is 1-0.3..1-0.1 = 0.7..0.9 (lineBounds flips for "away").
+	frame := MatchFrame{
+		BallX: 0.5, BallY: 0.5,
+		Players: []PlayerPos{
+			{ID: 1, Side: "home", X: 0.5, Y: 0.5},
+			{ID: 11, Side: "away", X: 0.72, Y: 0.5},
+		},
+	}
+	applyMidfieldDuelChallenge(&frame, "home", home, away)
+	got := frame.Players[1].X
+	if !(got >= 0.7 && got <= 0.9) {
+		t.Fatalf("challenger must stay clamped inside its own defenseLine band (0.7..0.9), got x=%.3f", got)
+	}
+}
+
+func TestApplyMidfieldDuelChallenge_NoOpWhenNoDefendingOutfieldPlayer(t *testing.T) {
+	frame := MatchFrame{
+		BallX: 0.5, BallY: 0.5,
+		Players: []PlayerPos{
+			{ID: 1, Side: "home", X: 0.5, Y: 0.5},
+			{ID: 11, Side: "away", GK: true, X: 0.9, Y: 0.5}, // only a GK on the defending side
+		},
+	}
+	applyMidfieldDuelChallenge(&frame, "home", nil, nil)
+	if frame.Players[1].X != 0.9 {
+		t.Fatalf("GK must never be pulled into a midfield duel, got x=%.3f", frame.Players[1].X)
+	}
+}

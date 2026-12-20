@@ -1887,6 +1887,12 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	frame := e.positionFrame(fixtureID, state.CurrentMinute, attackSide, branch, tickLane, state.HomeFormationID, state.AwayFormationID, trapPushSide, homeTactics.ManMarking, awayTactics.ManMarking)
 	if (eventType == "midfield_duel" || eventType == "possession_control") && eventPlayerID != nil {
 		anchorBallToPlayer(&frame, teamSide, *eventPlayerID)
+		// SIP-0306 Phase 4 part 4: only midfield_duel is a real contested battle -- possession_control
+		// is explicitly the calm, no-danger tick (loc text says so), so it stays as one player alone.
+		if eventType == "midfield_duel" {
+			homeSlots, awaySlots := e.lineupFor(fixtureID, intOr0(state.HomeFormationID), intOr0(state.AwayFormationID))
+			applyMidfieldDuelChallenge(&frame, teamSide, homeSlots, awaySlots)
+		}
 	}
 
 	// SIP-0306 Phase 2: hand this tick's frame to the Phase 1 spatial layer as its new chase

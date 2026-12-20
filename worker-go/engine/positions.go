@@ -665,3 +665,54 @@ func applyManMarking(frame *MatchFrame, side string, slots []SlotPos, markings m
 		frame.Players[i].Y = clampFloat(frame.Players[i].Y+pullY*(frame.Players[markedIdx].Y-frame.Players[i].Y), 0.02, 0.98)
 	}
 }
+
+// ── Midfield duel challenge (SIP-0306 Phase 4, part 4) ──────────────────────────
+
+// applyMidfieldDuelChallenge stages a midfield_duel tick as a real contested battle instead of
+// the attacking player standing alone: it pulls the defending side's nearest outfield player
+// toward the exact spot anchorBallToPlayer already placed the ball at (the attacking player's own
+// feet), stopping just short so the two bodies read as distinct rather than perfectly
+// overlapping. Bounded like applyManMarking above -- the challenger is clamped inside their own
+// formation line's band, never a teleport. The engine has already decided who wins the ball
+// elsewhere (phase.MidWinner); this only shows the challenge, never the outcome.
+func applyMidfieldDuelChallenge(frame *MatchFrame, attackingSide string, home, away []SlotPos) {
+	defendingSide := oppositeSide(attackingSide)
+	defendingSlots := home
+	if defendingSide == "away" {
+		defendingSlots = away
+	}
+
+	nearest := -1
+	var nearestDist float64
+	for i := range frame.Players {
+		p := frame.Players[i]
+		if p.Side != defendingSide || p.GK {
+			continue
+		}
+		dx, dy := p.X-frame.BallX, p.Y-frame.BallY
+		dist := dx*dx + dy*dy
+		if nearest < 0 || dist < nearestDist {
+			nearest, nearestDist = i, dist
+		}
+	}
+	if nearest < 0 {
+		return
+	}
+
+	zone := 0
+	for _, s := range defendingSlots {
+		if s.PlayerID == frame.Players[nearest].ID {
+			zone = s.Zone
+			break
+		}
+	}
+	const pull = 0.7
+	const standoff = 0.015 // stay just short of the ball, not perfectly on top of it
+	targetX := frame.BallX - standoff
+	if defendingSide == "away" {
+		targetX = frame.BallX + standoff
+	}
+	low, high := lineBounds(lineForZone(zone), defendingSide)
+	frame.Players[nearest].X = clampFloat(frame.Players[nearest].X+pull*(targetX-frame.Players[nearest].X), low, high)
+	frame.Players[nearest].Y = clampFloat(frame.Players[nearest].Y+pull*(frame.BallY-frame.Players[nearest].Y), 0.02, 0.98)
+}
