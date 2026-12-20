@@ -24,15 +24,19 @@ import "math"
 
 // Movement caps, in normalized pitch units ([0,1] on each axis) per second. The pitch is roughly
 // 105m long and 68m wide, so 1.0 in X is ~105m. A competitive outfield player's sustained sprint
-// is ~8-9 m/s, i.e. ~0.08 of pitch length per second; goalkeepers cover far less ground. The
-// ball, once kicked, must visibly outrun every player or passes will look like slow dribbles.
-// These are starting values, not a tuned result: SIP-0306 itself flags "quanto i giocatori
-// devono seguire la posizione tattica rispetto alla palla" as an open question for its later
-// taratura phase (5), once there is something to look at.
+// is ~8-9 m/s, i.e. ~0.085 of pitch length per second; goalkeepers cover far less ground.
+// OutfieldMaxSpeed/GoalkeeperMaxSpeed were already grounded in real sprint speeds from Phase 1
+// and are left as is. BallMaxSpeed was NOT: 0.45 is ~47 m/s (~170 km/h), faster than any real
+// shot ever struck -- corrected during the Phase 4 taratura pass (2026-12-20) to ~25 m/s
+// (~90 km/h), a firm driven pass/shot pace, still ~3x OutfieldMaxSpeed so it clearly outruns
+// every player as required. The rest of the staging constants added across Phase 4 (push/pull
+// amounts in positions.go) are about how convincing a moment LOOKS, not a physical fact with one
+// correct number -- those need the person watching the render to say what to adjust, not a
+// second guess from code alone.
 const (
 	OutfieldMaxSpeed   = 0.085
 	GoalkeeperMaxSpeed = 0.035
-	BallMaxSpeed       = 0.45
+	BallMaxSpeed       = 0.24
 )
 
 // arrivalRadius is the distance (normalized pitch units) inside which a mover eases its speed

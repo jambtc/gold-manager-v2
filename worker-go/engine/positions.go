@@ -223,8 +223,10 @@ func SynthesizeFrame(minute int, attackSide string, ballDepth float64, lane stri
 		reach := 0.4 + 0.6*bx
 		low, high := lineBounds(line, side)
 		if line == defenseLine && side == trapPushSide {
-			// Untuned starting value, like the Phase 1 speed constants -- the point is a visible
-			// step forward, not a precise distance. Phase 5 (taratura) is where this gets tuned.
+			// Still a look/feel value after the 2026-12-20 taratura pass: unlike wallDistance or
+			// the penalty spot below, there is no rulebook distance for how far a defensive line
+			// steps up -- the point is a visible step forward, not a precise one, and only
+			// watching the render can say if 0.08 reads as too much or too little.
 			// Shifts x itself (not just the clamp window) -- a resting defender normally sits well
 			// inside [low,high], so widening the window alone would have no visible effect.
 			const trapPushAmount = 0.08
@@ -427,14 +429,15 @@ func (e *MatchEngine) positionFrame(fixtureID, minute int, attackSide, branch, l
 
 // setPieceBallDepth places a dead ball at a plausible depth for the kind, already flipped for
 // the kicking side exactly like ballPositionForTick (0 = home goal line, 1 = away goal line).
-// Untuned, like the other Phase 1-4 staging constants (e.g. trapPushAmount) -- the engine does
-// not track the real foul/corner location, so this is a stand-in distance, not a fact; Phase 5
-// is where cosmetic constants like this get tuned.
+// The engine does not track the real foul/corner location, so freekick/corner stay stand-in
+// distances -- but the penalty spot has an exact rulebook answer (Law 14: 11m / 12 yards from
+// the goal line), set to that precisely during the taratura pass (2026-12-20) instead of the
+// earlier approximate 0.88.
 func setPieceBallDepth(side, kind string) float64 {
 	depth := 0.78 // freekick: a plausible dangerous-area distance
 	switch kind {
 	case "penalty_awarded":
-		depth = 0.88 // the penalty spot -- same depth already used for a shot taken near the box
+		depth = 1 - 11.0/105.0 // Law 14: penalty spot, 11m from the goal line
 	case "corner":
 		depth = 0.97 // the corner flag, right at the byline
 	}
@@ -461,12 +464,15 @@ func anchorPlayerToBall(frame *MatchFrame, side string, playerID int) {
 }
 
 // applyFreekickWall lines up to 3 of the defending side's own back-line players between the ball
-// and their own goal, cosmetic only -- like trapPushSide above, a real wall's exact headcount and
-// spacing is a Phase 5 tuning question, not a correctness one. defendingSlots must be that side's
-// own lineup slots (the same ones passed to SynthesizeFrame), not the attacking side's.
+// and their own goal. wallDistance is the one Phase 4 staging constant with an actual rulebook
+// answer rather than a "how does it look" guess: Law 13 requires defenders to stay at least
+// 9.15m (10 yards) from the ball at a free kick, i.e. 9.15/105 of pitch length -- set to exactly
+// that during the taratura pass (2026-12-20). The headcount (3) and spread (offsets below) stay
+// a look/feel choice, same as the rest of this file. defendingSlots must be that side's own
+// lineup slots (the same ones passed to SynthesizeFrame), not the attacking side's.
 func applyFreekickWall(frame *MatchFrame, defendingSide string, defendingSlots []SlotPos) {
 	const wallSize = 3
-	const wallDistance = 0.08
+	const wallDistance = 9.15 / 105.0 // Law 13: 10 yards from the ball
 	wallX := frame.BallX + wallDistance
 	if defendingSide == "home" {
 		wallX = frame.BallX - wallDistance
