@@ -125,9 +125,9 @@ class ClubInfrastructure extends ActiveRecord
     // SIP-0289 DEP-11.A: seasonal maintenance rate per type, replacing the old single
     // global GM_INFRA_MAINTENANCE_RATE (which was 1% PER WEEK — about 12.9% per season,
     // identical for all 13 types). A parking lot costs less to keep up than a medical
-    // lab; see SIP-0289 for the per-type rationale. academy_support/physio_room were not
-    // in the original 1-6% draft discussion and were assigned here by analogy (building-
-    // heavy vs equipment-heavy), flagged in the SIP as open for correction.
+    // lab; see SIP-0289 for the per-type rationale. academy_support (3%) and physio_room
+    // (5%) were assigned by analogy (building-heavy vs equipment-heavy) and confirmed by
+    // the user on 2026-12-20.
     private const MAINTENANCE_RATE_SEASONAL = [
         self::TYPE_PARKING         => 0.01,
         self::TYPE_MUSEUM         => 0.02,
