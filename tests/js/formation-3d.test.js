@@ -76,7 +76,7 @@ test('formation fallback stays hidden during delayed load and rebuild, appears o
     const window = { _gm: { slots: [], slotByZone: {} }, addEventListener() {}, GMStaticPitch3D: {
         available: () => true,
         load: (success, failure) => { loaded = success; failed = failure; },
-        create: () => ({ canvas: { addEventListener() {} }, dispose() {}, highlightZones() {} })
+        create: () => ({ canvas: { addEventListener() {}, classList: { add() {}, remove() {}, contains: () => false } }, dispose() {}, highlightZones() {} })
     } };
     const document = { getElementById: element, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {} };
     vm.runInNewContext(fs.readFileSync(path.join(root, 'web/bundles/formation/formation-pitch-3d.js'), 'utf8'), { window, document });
