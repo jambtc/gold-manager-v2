@@ -80,6 +80,7 @@ $significantTypes = [
     'penalty_shootout_start', 'penalty_shootout_taker', 'penalty_shootout_goal', 'penalty_shootout_saved', 'penalty_shootout_miss', 'penalty_shootout',
     'kickoff', 'second_half_start', 'yellow_card', 'red_card', 'injury',
     'corner', 'freekick', 'penalty_awarded', 'penalty_miss', 'setpiece_setup',
+    'offside', // SIP-0306 Phase 4
 ];
 
 foreach ($events as $ev) {

@@ -152,7 +152,7 @@ func sampleXI(base int) []SlotPos {
 func TestSynthesizeFrameContract(t *testing.T) {
 	home := sampleXI(1000)
 	away := sampleXI(2000)
-	f := SynthesizeFrame(37, "home", 0.7, "", home, away)
+	f := SynthesizeFrame(37, "home", 0.7, "", home, away, "")
 
 	if f.Version != PositionFrameVersion {
 		t.Fatalf("version=%d", f.Version)
@@ -188,7 +188,7 @@ func TestSynthesizeFrameContract(t *testing.T) {
 func TestSynthesizeFrameMirrorsSides(t *testing.T) {
 	home := sampleXI(1000)
 	away := sampleXI(2000)
-	f := SynthesizeFrame(1, "home", 0.5, "", home, away)
+	f := SynthesizeFrame(1, "home", 0.5, "", home, away, "")
 
 	var homeGKx, awayGKx float64
 	for _, p := range f.Players {
@@ -220,7 +220,7 @@ func TestSynthesizeFrameForwardIsMoreAdvancedThanDefender(t *testing.T) {
 		{PlayerID: 12, Zone: 1060},
 		{PlayerID: 13, Zone: 1004},
 	}
-	f := SynthesizeFrame(1, "home", 0.5, "", home, away)
+	f := SynthesizeFrame(1, "home", 0.5, "", home, away, "")
 
 	var homeDef, homeFwd, awayDef, awayFwd float64
 	for _, p := range f.Players {
@@ -256,8 +256,8 @@ func TestSynthesizeFrameForwardReactsMoreThanDefender(t *testing.T) {
 	}
 	away := []SlotPos{{PlayerID: 11, Zone: 1064}}
 
-	shallow := SynthesizeFrame(1, "home", 0.5, "", home, away)
-	deep := SynthesizeFrame(1, "home", 1.0, "", home, away)
+	shallow := SynthesizeFrame(1, "home", 0.5, "", home, away, "")
+	deep := SynthesizeFrame(1, "home", 1.0, "", home, away, "")
 
 	byID := func(f MatchFrame, id int) PlayerPos {
 		for _, p := range f.Players {
@@ -281,8 +281,8 @@ func TestSynthesizeFrameLaneDriftsAttackingSideOnly(t *testing.T) {
 	home := []SlotPos{{PlayerID: 1, Zone: 1064}, {PlayerID: 3, Zone: 1004}}
 	away := []SlotPos{{PlayerID: 11, Zone: 1064}, {PlayerID: 13, Zone: 1004}}
 
-	left := SynthesizeFrame(1, "home", 0.5, "l", home, away)
-	right := SynthesizeFrame(1, "home", 0.5, "r", home, away)
+	left := SynthesizeFrame(1, "home", 0.5, "l", home, away, "")
+	right := SynthesizeFrame(1, "home", 0.5, "r", home, away, "")
 
 	byID := func(f MatchFrame, id int) PlayerPos {
 		for _, p := range f.Players {
@@ -307,7 +307,7 @@ func TestSynthesizeFrameStripesAndMirror(t *testing.T) {
 	home, away := sampleXI(1000), sampleXI(2000)
 	for _, attackSide := range []string{"", "home", "away"} {
 		for _, depth := range []float64{0, 0.25, 0.5, 0.75, 1} {
-			f := SynthesizeFrame(10, attackSide, depth, "", home, away)
+			f := SynthesizeFrame(10, attackSide, depth, "", home, away, "")
 			for i, p := range f.Players {
 				var slot SlotPos
 				if i < len(home) {
@@ -331,7 +331,7 @@ func TestSynthesizeFrameMidfieldsNeverCross(t *testing.T) {
 	away := []SlotPos{{PlayerID: 3, Zone: 1039}, {PlayerID: 4, Zone: 1025}}
 	for _, attackSide := range []string{"home", "away"} {
 		for _, depth := range []float64{0, 0.5, 1} {
-			f := SynthesizeFrame(1, attackSide, depth, "", home, away)
+			f := SynthesizeFrame(1, attackSide, depth, "", home, away, "")
 			front := midfieldFront(depth)
 			for _, p := range f.Players {
 				if p.Side == "home" && p.X > front-lineGap+1e-9 {
@@ -362,7 +362,7 @@ func TestSynthesizeFrameAttackersStopAtActualDefendersOnBothSides(t *testing.T) 
 	}{
 		{"home", 1}, {"away", 0}, {"home", 0.5}, {"away", 0.5},
 	} {
-		f := SynthesizeFrame(1, tc.side, tc.depth, "", home, away)
+		f := SynthesizeFrame(1, tc.side, tc.depth, "", home, away, "")
 		homeDef, awayDef := f.Players[1].X, f.Players[4].X
 		homeFwd, awayFwd := f.Players[0].X, f.Players[3].X
 		if homeFwd > awayDef-lineGap+1e-9 || awayFwd < homeDef+lineGap-1e-9 {
@@ -397,7 +397,7 @@ func TestClampAttackLineIgnoresMidfieldAndGoalkeeper(t *testing.T) {
 func TestSynthesizeFrameNoDefendersUsesFixedAttackerBand(t *testing.T) {
 	home := []SlotPos{{PlayerID: 1, Zone: 1004}}
 	away := []SlotPos{{PlayerID: 2, Zone: 1064}, {PlayerID: 3, Zone: 1025}}
-	f := SynthesizeFrame(1, "home", 1, "", home, away)
+	f := SynthesizeFrame(1, "home", 1, "", home, away, "")
 	if f.Players[0].X != 0.8 {
 		t.Fatalf("no opposing DF: forward x=%.3f, want fixed band limit .8", f.Players[0].X)
 	}
@@ -406,8 +406,8 @@ func TestSynthesizeFrameNoDefendersUsesFixedAttackerBand(t *testing.T) {
 func TestSynthesizeFrameDeterministic(t *testing.T) {
 	home := sampleXI(1000)
 	away := sampleXI(2000)
-	a := SynthesizeFrame(10, "away", 0.3, "", home, away)
-	b := SynthesizeFrame(10, "away", 0.3, "", home, away)
+	a := SynthesizeFrame(10, "away", 0.3, "", home, away, "")
+	b := SynthesizeFrame(10, "away", 0.3, "", home, away, "")
 	if len(a.Players) != len(b.Players) {
 		t.Fatalf("length mismatch")
 	}

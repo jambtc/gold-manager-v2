@@ -251,6 +251,39 @@ func oppositeSide(side string) string {
 	return "away"
 }
 
+// SIP-0306 Phase 4: trapPushSideForTick returns which side's back line should visibly step up
+// this tick -- the side that actually sprang its offside trap (phase.OffsideState "success" or
+// "backfire"), i.e. the side NOT currently attacking. Cosmetic staging only, derived from a
+// decision already made elsewhere; "" when no trap was sprung this tick or attackSide is neither
+// "home" nor "away" (e.g. an ambient tick with no real attacking side).
+func trapPushSideForTick(attackSide, offsideState string) string {
+	if offsideState != "success" && offsideState != "backfire" {
+		return ""
+	}
+	switch attackSide {
+	case "home":
+		return "away"
+	case "away":
+		return "home"
+	default:
+		return ""
+	}
+}
+
+// SIP-0306 Phase 4: isRealOffsideBlock distinguishes the real resolveOffsideGate block (always
+// phase.OffsideState=="success") from the ambient/ambientRoll path that can also produce
+// branch=="attack_attempt" with phase.OffsideState=="" -- only the former should be narrated as
+// an offside call.
+func isRealOffsideBlock(offsideState string) bool { return offsideState == "success" }
+
+// SIP-0306 Phase 4: isOffsideTrapFailNarratable reports whether this tick's event is a genuine
+// trap backfire (phase.OffsideState=="backfire", i.e. this exact tick's resolveOffsideGate roll,
+// not a decoupled re-roll against static training) that actually resulted in a goal or near miss
+// worth narrating as "the trap failed".
+func isOffsideTrapFailNarratable(offsideState, eventType string) bool {
+	return offsideState == "backfire" && (eventType == "goal" || eventType == "near_miss")
+}
+
 func (e *MatchEngine) matchDiagnosticsEnabled() bool {
 	return envBool("GM_MATCH_DIAGNOSTICS", false)
 }
@@ -1595,19 +1628,29 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	case "attack_attempt":
 		teamSide = attackSide
 		_, att := e.weightedScorerIDName(fixtureID, teamSide, 0)
-		eventType = "attack_attempt"
-		fallback = fmt.Sprintf(loc.AttackPhrases[rand.Intn(len(loc.AttackPhrases))], att)
-		gameState := deriveGameState(state.HomeScore, state.AwayScore, teamSide, state.CurrentMinute)
-		if tpl, ok := e.pickTemplate("attack_attempt", "", gameState, state.CurrentMinute, fixtureID, map[string]string{
-			"home_team":       e.teamName(fixtureID, "home"),
-			"away_team":       e.teamName(fixtureID, "away"),
-			"attacking_team":  e.teamName(fixtureID, teamSide),
-			"player_attacker": att,
-			"minute":          fmt.Sprintf("%d", state.CurrentMinute),
-		}); ok {
-			fallback = tpl
+		if isRealOffsideBlock(phase.OffsideState) {
+			// SIP-0306 Phase 4: resolveOffsideGate actually blocked THIS tick's attack. Narrate it
+			// for real instead of folding it into a generic attack phrase -- loc.OffsideTrapSuccess
+			// already has the right wording (SIP-0208); this is its first use tied to the real
+			// per-tick decision rather than the decoupled flavor roll removed below.
+			eventType = "offside"
+			fallback = fmt.Sprintf(loc.OffsideTrapSuccess[rand.Intn(len(loc.OffsideTrapSuccess))], att)
+			detail = fmt.Sprintf(`{"description":%q,"attacker_name":%q}`, fallback, att)
+		} else {
+			eventType = "attack_attempt"
+			fallback = fmt.Sprintf(loc.AttackPhrases[rand.Intn(len(loc.AttackPhrases))], att)
+			gameState := deriveGameState(state.HomeScore, state.AwayScore, teamSide, state.CurrentMinute)
+			if tpl, ok := e.pickTemplate("attack_attempt", "", gameState, state.CurrentMinute, fixtureID, map[string]string{
+				"home_team":       e.teamName(fixtureID, "home"),
+				"away_team":       e.teamName(fixtureID, "away"),
+				"attacking_team":  e.teamName(fixtureID, teamSide),
+				"player_attacker": att,
+				"minute":          fmt.Sprintf("%d", state.CurrentMinute),
+			}); ok {
+				fallback = tpl
+			}
+			detail = fmt.Sprintf(`{"description":%q,"attacker_name":%q}`, fallback, att)
 		}
-		detail = fmt.Sprintf(`{"description":%q,"attacker_name":%q}`, fallback, att)
 
 	// SIP-0200: counter_attack HOME
 	case "counter_attack_home":
@@ -1773,6 +1816,11 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	}
 	tickBallPosition := ballPositionForTick(attackSide, branch)
 
+	// SIP-0306 Phase 4: when the defending side actually sprang its offside trap this tick
+	// (success = blocked, backfire = sprung but beaten), its back line visibly steps up -- staging
+	// only, phase.OffsideState above already recorded the real decision this never touches.
+	trapPushSide := trapPushSideForTick(attackSide, phase.OffsideState)
+
 	// Suspense and outcome are selected independently; keep heading actions semantically neutral.
 	harmonizedDescription := harmonizeSuspenseDescription(suspenseText, fallback)
 	if harmonizedDescription != fallback && detail != "" {
@@ -1835,7 +1883,7 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	// SIP-0265/0267: one lane per tick, shared by the 2D ball and the 3D position frame. tickLane/
 	// tickBallPosition were computed once, before the transaction (SIP-0270 step 1), and reused here
 	// unchanged — not recomputed, so this stays the same single source of truth for the tick.
-	frame := e.positionFrame(fixtureID, state.CurrentMinute, attackSide, branch, tickLane, state.HomeFormationID, state.AwayFormationID)
+	frame := e.positionFrame(fixtureID, state.CurrentMinute, attackSide, branch, tickLane, state.HomeFormationID, state.AwayFormationID, trapPushSide)
 	if (eventType == "midfield_duel" || eventType == "possession_control") && eventPlayerID != nil {
 		anchorBallToPlayer(&frame, teamSide, *eventPlayerID)
 	}
@@ -1881,9 +1929,12 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 		loc := getLocale(e.fixtureLang(fixtureID))
 		_, attName := e.weightedScorerIDName(fixtureID, teamSide, 0)
 
-		// Offside trap fail: trap active but untrained (<50), attack succeeds (goal or near_miss)
-		if defTac.OffsideTrapActive && defTac.Fuorigioco < 50 &&
-			(eventType == "goal" || eventType == "near_miss") && rand.Float64() < 0.25 {
+		// SIP-0306 Phase 4: tied to THIS tick's real resolveOffsideGate backfire instead of a
+		// decoupled re-roll against the team's static trap training -- the old condition
+		// (defTac.Fuorigioco < 50 + a fresh rand.Float64()<0.25) could narrate "trap fails" on a
+		// goal/near_miss that had nothing to do with the trap that tick at all. phase.OffsideState
+		// == "backfire" already implies trap active + undertrained + this tick's own dice roll.
+		if isOffsideTrapFailNarratable(phase.OffsideState, eventType) {
 			phrases := loc.OffsideTrapFail
 			desc := fmt.Sprintf(phrases[rand.Intn(len(phrases))], attName)
 			det := fmt.Sprintf(`{"description":%q}`, desc)
@@ -1894,18 +1945,11 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 			}
 		}
 
-		// Offside trap success: trap active and trained (>=50), attack stopped (near_miss or gk_save)
-		if defTac.OffsideTrapActive && defTac.Fuorigioco >= 50 &&
-			(eventType == "near_miss" || eventType == "gk_save") && rand.Float64() < 0.20 {
-			phrases := loc.OffsideTrapSuccess
-			desc := fmt.Sprintf(phrases[rand.Intn(len(phrases))], attName)
-			det := fmt.Sprintf(`{"description":%q}`, desc)
-			evID, err2 := e.commitAuxiliaryEvent("INSERT INTO match_event (fixture_id, minute, type, team_side, detail) VALUES (?, ?, 'offside_trap_success', ?, ?)",
-				fixtureID, state.CurrentMinute, defSide, det)
-			if err2 == nil {
-				e.broadcastEvent(fixtureID, evID, state.CurrentMinute, "offside_trap_success", defSide, desc, state.HomeScore, state.AwayScore, "")
-			}
-		}
+		// "Offside trap success" used to live here as a decoupled proxy (static training level +
+		// its own rand.Float64()<0.20 re-roll, gated on near_miss/gk_save) that could fire on a
+		// tick where no trap decision happened at all. Removed: the "attack_attempt" case above now
+		// narrates the REAL resolveOffsideGate block (phase.OffsideState == "success") with the same
+		// loc.OffsideTrapSuccess phrases, tied to the tick that actually earned them.
 
 		// Man marking stop: man marking active, attack stopped
 		if defTac.ManMarking &&

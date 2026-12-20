@@ -119,6 +119,7 @@
         'penalty_awarded',
         'penalty_miss',
         'setpiece_setup',
+        'offside', // SIP-0306 Phase 4
         'midfield_duel',
         'attack_attempt',
         'counter_attack',

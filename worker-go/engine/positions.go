@@ -190,7 +190,11 @@ func midfieldFront(ballDepth float64) float64 {
 // SynthesizeFrame builds a cosmetic frame from line-ups and ball depth. Home attacks
 // toward x=1, away toward x=0. Formation bands and opposing lines constrain both
 // teams on every tick; the frame never changes match outcomes.
-func SynthesizeFrame(minute int, attackSide string, ballDepth float64, lane string, home, away []SlotPos) MatchFrame {
+// trapPushSide (SIP-0306 Phase 4): "home"/"away"/"" -- the side whose back line visibly steps
+// up this tick because its offside trap actually sprang (resolveOffsideGate blocked or
+// backfired, phase.OffsideState "success"/"backfire"). Cosmetic only, same invariant as the rest
+// of this frame: never decides anything, only stages a decision already made elsewhere.
+func SynthesizeFrame(minute int, attackSide string, ballDepth float64, lane string, home, away []SlotPos, trapPushSide string) MatchFrame {
 	ballDepth = clampFloat(ballDepth, 0, 1)
 	players := make([]PlayerPos, 0, len(home)+len(away))
 
@@ -218,6 +222,20 @@ func SynthesizeFrame(minute int, attackSide string, ballDepth float64, lane stri
 		line := lineForZone(s.Zone)
 		reach := 0.4 + 0.6*bx
 		low, high := lineBounds(line, side)
+		if line == defenseLine && side == trapPushSide {
+			// Untuned starting value, like the Phase 1 speed constants -- the point is a visible
+			// step forward, not a precise distance. Phase 5 (taratura) is where this gets tuned.
+			// Shifts x itself (not just the clamp window) -- a resting defender normally sits well
+			// inside [low,high], so widening the window alone would have no visible effect.
+			const trapPushAmount = 0.08
+			if side == "home" {
+				low, high = low+trapPushAmount, high+trapPushAmount
+				x += trapPushAmount
+			} else {
+				low, high = low-trapPushAmount, high-trapPushAmount
+				x -= trapPushAmount
+			}
+		}
 		if line == midfieldLine {
 			if side == "home" && high > front-lineGap {
 				high = front - lineGap
@@ -387,8 +405,8 @@ func anchorBallToPlayer(frame *MatchFrame, side string, playerID int) bool {
 
 // positionFrame builds the SIP-0259 synthesized frame for the current tick. Purely additive: it
 // reads the frozen XI and the already-computed ball depth, and never affects the simulation.
-func (e *MatchEngine) positionFrame(fixtureID, minute int, attackSide, branch, lane string, homeFormID, awayFormID *int) MatchFrame {
+func (e *MatchEngine) positionFrame(fixtureID, minute int, attackSide, branch, lane string, homeFormID, awayFormID *int, trapPushSide string) MatchFrame {
 	home, away := e.lineupFor(fixtureID, intOr0(homeFormID), intOr0(awayFormID))
 	ballDepth := clampFloat(ballPositionForTick(attackSide, branch)/100.0, 0, 1)
-	return SynthesizeFrame(minute, attackSide, ballDepth, lane, home, away)
+	return SynthesizeFrame(minute, attackSide, ballDepth, lane, home, away, trapPushSide)
 }

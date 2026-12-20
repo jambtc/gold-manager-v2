@@ -209,7 +209,7 @@ func (e *MatchEngine) runGoalRestart(state *models.MatchState) error {
 	state.RestartGoalID, state.RestartSide = nil, nil
 	id, _ := res.LastInsertId()
 	e.broadcastEvent(state.FixtureID, id, state.CurrentMinute, "goal_restart", side, description, state.HomeScore, state.AwayScore, "")
-	frame := e.positionFrame(state.FixtureID, state.CurrentMinute, side, "goal_restart", "c", state.HomeFormationID, state.AwayFormationID)
+	frame := e.positionFrame(state.FixtureID, state.CurrentMinute, side, "goal_restart", "c", state.HomeFormationID, state.AwayFormationID, "")
 	frame.BallX, frame.BallY = 0.5, 0.5
 	frame.CentreRestart = true
 	e.broadcast(state.FixtureID, streamPayload{"type": "state", "minute": state.CurrentMinute, "added_minute": state.AddedMinute, "phase": state.Phase, "home_score": state.HomeScore, "away_score": state.AwayScore, "attack_side": side, "attack_lane": "c", "ball_position": 50, "positions": frame})
