@@ -1558,6 +1558,12 @@
             lastSseHeartbeat = Date.now();
             setTransportStatus('SSE');
             dbg('SSE connected');
+            // SIP-0306 Phase 3: a (re)connect must never interpolate across the gap between
+            // whatever was buffered before and the first snapshot after -- the next real "state"
+            // tick still carries the authoritative frame regardless, this only drops stale samples.
+            if (window.GMPitch3D && window.GMPitch3D.resetPositionBuffer) {
+                window.GMPitch3D.resetPositionBuffer();
+            }
             startSseWatchdog();
         };
 
@@ -1605,6 +1611,17 @@
 
                 if (payload.type === 'state') {
                     applyStateTick(payload);
+                    return;
+                }
+
+                // SIP-0306 Phase 3: 4 Hz spatial snapshot (Phase 2) -- buffered client-side for
+                // smooth playback, nothing else in this payload (no minute/score/possession, those
+                // still come only from "state" above). Safe no-op before Phase 3 existed: unknown
+                // types already fell through normalizeStreamEvent -> null further below.
+                if (payload.type === 'positions') {
+                    if (window.GMPitch3D && window.GMPitch3D.feedPositions) {
+                        window.GMPitch3D.feedPositions(payload.positions);
+                    }
                     return;
                 }
 
