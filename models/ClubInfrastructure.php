@@ -7,6 +7,7 @@ namespace app\models;
 use Yii;
 use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveRecord;
+use app\components\SeasonHelper;
 use app\models\TeamTransaction;
 
 /**
@@ -85,37 +86,62 @@ class ClubInfrastructure extends ActiveRecord
     // costs[type][level_index] → cost to build level (level_index+1).
     // SIP-0289 DEP-09: levels 1-5 (or 1-3) are the original values, untouched.
     // Levels beyond that follow the same convergent growth already present in
-    // this data (early jumps ~x2.5, settling toward x2.0), tapered from x1.9
-    // down to x1.35 instead of holding x2 forever, so the 3-level types don't
-    // compound into nine-figure level-10 costs. Proposed in SIP-0289,
-    // pending a sanity check against real economy numbers before going live.
+    // this data (early jumps ~x2.5, settling toward x2.0). SIP-0289 DEP-11.C
+    // (user decision 2026-12-19, "opzione B"): the level 6-10 taper was pulled
+    // in further (x1.70..x1.30 for the 5-level types, x1.65..x1.30 for the
+    // 3-level types) after verifying against real production budgets — the
+    // original taper (x1.9..x1.35) put level 10 above the combined budget +
+    // max-loan ceiling for every type; this one keeps every type's level 10
+    // under that ceiling.
     private const COSTS = [
         self::TYPE_MEDICAL_CENTER  => [50000,  120000, 250000,  500000, 1000000,
-            1900000, 3300000, 5300000, 8000000, 11600000],
+            1700000, 2720000, 4080000, 5710000, 7430000],
         self::TYPE_PHYSIO_ROOM     => [40000,   90000, 180000,  350000,  700000,
-            1350000, 2350000, 3700000, 5600000, 8100000],
+            1190000, 1900000, 2860000, 4000000, 5200000],
         self::TYPE_TRAINING_FIELDS => [80000,  200000, 450000,  900000, 1800000,
-            3400000, 6000000, 9600000, 14400000, 20800000],
+            3060000, 4900000, 7340000, 10280000, 13370000],
         self::TYPE_PERFORMANCE_LAB => [100000, 250000, 600000, 1200000, 2500000,
-            4750000, 8300000, 13300000, 20000000, 28900000],
+            4250000, 6800000, 10200000, 14280000, 18560000],
         self::TYPE_ACADEMY_SUPPORT => [150000, 400000, 1000000,
-            1900000, 3300000, 5300000, 8000000, 11600000, 16200000, 21900000],
+            1650000, 2610000, 3960000, 5790000, 8100000, 10930000, 14210000],
         self::TYPE_MEDIA_ROOM      => [30000,   80000,  200000,
-            380000, 660000, 1050000, 1600000, 2300000, 3250000, 4350000],
+            330000, 520000, 790000, 1160000, 1620000, 2190000, 2840000],
         self::TYPE_PARKING         => [60000,  150000,  350000,
-            660000, 1150000, 1850000, 2800000, 4050000, 5700000, 7700000],
+            580000, 910000, 1390000, 2020000, 2830000, 3830000, 4970000],
         self::TYPE_MUSEUM          => [120000, 300000,  700000,
-            1350000, 2350000, 3700000, 5600000, 8100000, 11300000, 15300000],
+            1160000, 1820000, 2770000, 4050000, 5670000, 7650000, 9950000],
         self::TYPE_SHOPPING_MALL   => [200000, 500000, 1200000,
-            2300000, 4000000, 6400000, 9600000, 13900000, 19400000, 26200000],
+            1980000, 3130000, 4760000, 6940000, 9720000, 13120000, 17060000],
         self::TYPE_GATES           => [40000,  100000,  220000,
-            420000, 730000, 1150000, 1750000, 2550000, 3550000, 4800000],
+            360000, 570000, 870000, 1270000, 1780000, 2410000, 3130000],
         self::TYPE_ROOF_UPGRADE    => [150000, 400000,  900000,
-            1700000, 3000000, 4800000, 7200000, 10400000, 14600000, 19700000],
+            1490000, 2350000, 3570000, 5210000, 7290000, 9840000, 12790000],
         self::TYPE_HEATED_PITCH    => [80000,  200000,  450000,
-            860000, 1500000, 2400000, 3600000, 5200000, 7300000, 9800000],
+            740000, 1170000, 1780000, 2600000, 3640000, 4920000, 6400000],
         self::TYPE_SCREEN_UPGRADE  => [90000,  220000,  500000,
-            950000, 1650000, 2650000, 4000000, 5800000, 8100000, 10900000],
+            830000, 1300000, 1980000, 2890000, 4050000, 5470000, 7110000],
+    ];
+
+    // SIP-0289 DEP-11.A: seasonal maintenance rate per type, replacing the old single
+    // global GM_INFRA_MAINTENANCE_RATE (which was 1% PER WEEK — about 12.9% per season,
+    // identical for all 13 types). A parking lot costs less to keep up than a medical
+    // lab; see SIP-0289 for the per-type rationale. academy_support (3%) and physio_room
+    // (5%) were assigned by analogy (building-heavy vs equipment-heavy) and confirmed by
+    // the user on 2026-12-20.
+    private const MAINTENANCE_RATE_SEASONAL = [
+        self::TYPE_PARKING         => 0.01,
+        self::TYPE_MUSEUM         => 0.02,
+        self::TYPE_MEDIA_ROOM     => 0.02,
+        self::TYPE_SHOPPING_MALL  => 0.03,
+        self::TYPE_GATES          => 0.03,
+        self::TYPE_ROOF_UPGRADE   => 0.03,
+        self::TYPE_ACADEMY_SUPPORT => 0.03,
+        self::TYPE_TRAINING_FIELDS => 0.04,
+        self::TYPE_SCREEN_UPGRADE => 0.05,
+        self::TYPE_HEATED_PITCH   => 0.05,
+        self::TYPE_PHYSIO_ROOM    => 0.05,
+        self::TYPE_MEDICAL_CENTER => 0.06,
+        self::TYPE_PERFORMANCE_LAB => 0.06,
     ];
 
     // days[type][level_index] → construction days to reach that level.
@@ -656,18 +682,24 @@ class ClubInfrastructure extends ActiveRecord
 
     // ── SIP-0164: Maintenance, condition decay and random failures ───────────
 
-    /** Weekly maintenance cost: GM_INFRA_MAINTENANCE_RATE * cumulative cost invested so far. */
+    /**
+     * SIP-0289 DEP-11.A: weekly maintenance cost = invested capital * a per-type seasonal
+     * rate, prorated to one week by real days (WAGE_PERIOD_DAYS / SeasonHelper::seasonDays())
+     * rather than a cycle count — stays correct regardless of GM_SEASON_DAYS, with no risk of
+     * assuming 12 or 13 maintenance installments per season (the SIP warns against both).
+     */
     public function maintenanceCost(): int
     {
         if ($this->level <= 0) {
             return 0;
         }
 
-        $costs    = self::COSTS[$this->type] ?? [];
-        $invested = array_sum(array_slice($costs, 0, (int) $this->level));
-        $rate     = (float) (getenv('GM_INFRA_MAINTENANCE_RATE') ?: 0.01);
+        $costs        = self::COSTS[$this->type] ?? [];
+        $invested     = array_sum(array_slice($costs, 0, (int) $this->level));
+        $seasonalRate = self::MAINTENANCE_RATE_SEASONAL[$this->type] ?? 0.03;
+        $weeklyRate   = $seasonalRate * (SeasonHelper::WAGE_PERIOD_DAYS / SeasonHelper::seasonDays());
 
-        return (int) round($invested * $rate);
+        return (int) round($invested * $weeklyRate);
     }
 
     /** Human-readable label for transactions/news. */
@@ -707,9 +739,51 @@ class ClubInfrastructure extends ActiveRecord
             $this->condition = max(0, (int) $this->condition - (int) (getenv('GM_INFRA_CONDITION_DECAY_UNPAID') ?: 15));
         }
 
+        $this->maybeRollIncident();
         $this->maybeRollFailure();
         $this->last_maintenance_at = time();
         $this->save(false);
+    }
+
+    /**
+     * SIP-0289 DEP-11.B: independent weekly risk of an extraordinary event (weather
+     * damage, equipment failure, water infiltration), separate from maybeRollFailure()'s
+     * neglect-only risk below — this one has a nonzero base chance even at good condition,
+     * which the SIP calls out as a real gap in the existing neglect-only mechanic. Shares
+     * the SAME failure_active flag as the mutex (never two concurrent incidents, never a
+     * double bonus-halving): if this fires, failure_active is set here and the immediately
+     * following maybeRollFailure() call becomes a no-op for this same tick.
+     */
+    private function maybeRollIncident(): void
+    {
+        if ($this->failure_active) {
+            return;
+        }
+        $category = ClubInfrastructureIncident::categoryForType((string) $this->type);
+        if ($category === null) {
+            return;
+        }
+
+        $chance = min(0.05, 0.02 + max(0, 80 - (int) $this->condition) * 0.0003);
+        if (mt_rand() / mt_getrandmax() >= $chance) {
+            return;
+        }
+
+        // SIP-0289 DEP-11.B: severity rolled ONCE here and stored, not re-derived from a
+        // live maintenanceCost() later (see migration comment) — cost/days for any repair
+        // mode are ClubInfrastructureIncidentService::quoteRepair()'s job, from these two.
+        $severity = 3 + (mt_rand() / mt_getrandmax()) * 5; // random(3, 8)
+        $incident = new ClubInfrastructureIncident([
+            'club_infrastructure_id' => (int) $this->id,
+            'team_id'                => (int) $this->team_id,
+            'category'               => $category,
+            'status'                 => ClubInfrastructureIncident::STATUS_ACTIVE,
+            'base_cost'              => (int) round($this->maintenanceCost() * $severity),
+            'base_days'              => max(1, (int) round($severity)),
+        ]);
+        if ($incident->save(false)) {
+            $this->failure_active = 1;
+        }
     }
 
     /** Rolls a chance of random failure, increasing as condition drops below the threshold. */
@@ -753,6 +827,19 @@ class ClubInfrastructure extends ActiveRecord
             }
             $building = self::findBySql('SELECT * FROM {{%club_infrastructure}} WHERE id = :id AND team_id = :team FOR UPDATE', [':id' => $this->id, ':team' => $wallet->id])->one();
             if ($building === null || !$building->failure_active) {
+                return null;
+            }
+            // SIP-0289 DEP-11.B: failure_active is now a shared mutex with
+            // ClubInfrastructureIncident (weather/equipment/water events). If an incident
+            // owns this flag, it must be repaired through ClubInfrastructureIncidentService
+            // (category-appropriate cost/duration, manager-chosen mode) — not through this
+            // flat 50%-of-maintenance neglect repair, which would otherwise be a much
+            // cheaper unintended bypass of the new repair flow.
+            if (ClubInfrastructureIncident::find()
+                ->where(['club_infrastructure_id' => $building->id])
+                ->andWhere(['in', 'status', [ClubInfrastructureIncident::STATUS_ACTIVE, ClubInfrastructureIncident::STATUS_REPAIRING]])
+                ->exists()
+            ) {
                 return null;
             }
             $cost = $building->repairCost();

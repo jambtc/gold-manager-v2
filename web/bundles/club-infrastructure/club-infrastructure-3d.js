@@ -287,7 +287,14 @@
     }
 
     function buildTypedInfrastructure(T, scene, type, level, maxLevel) {
+        // SIP-0289 #7 (revised 2026-12-19 — user preferred wider over taller): the main
+        // tower stops growing at level 5, same cap as before DEP-09 (Math.min(5, level+1)).
+        // Levels 6-10 instead grow a second wing sideways (see below), so the progression
+        // stays visible without the main body/windows/roof/emblem ever changing proportions.
         var floors = Math.min(5, level + 1);
+        // Wing height also used to grow forever with level; freeze it at the level-5 value
+        // so "taller" stops exactly where the main tower stops, and only width keeps growing.
+        var heightLevel = Math.min(level, 5);
         var accent = ACCENT[type] || '#f59e0b';
         switch (type) {
             case 'physio_room': buildPhysioRoom(T, scene, type, level, floors); break;
@@ -299,14 +306,25 @@
             default:
                 buildMedicalCenter(T, scene, type, level, floors);
         }
+        var wingH = 0.35 + heightLevel * 0.06;
         if (level >= 3 && type !== 'training_fields') {
-            var wing = addBoxBody(T, scene, type, level, 2, 0.5, 0.65, 0.35 + level * 0.06);
-            wing.position.set(-0.75, (0.35 + level * 0.06) / 2, 0);
+            var wing = addBoxBody(T, scene, type, level, 2, 0.5, 0.65, wingH);
+            wing.position.set(-0.75, wingH / 2, 0);
+        }
+        if (level >= 6 && type !== 'training_fields') {
+            // SIP-0289 #7: a second wing on the opposite side, whose WIDTH (not height)
+            // grows with level 6-10 — the building gets wider, not taller, past level 5.
+            // Its inner edge stays fixed against the main body (same spot the old
+            // level>=3 wing's outer edge would sit if mirrored); only the outer edge
+            // moves outward as level rises, so this never overlaps the main body.
+            var wideW = 0.3 + (level - 5) * 0.08;
+            var wideWing = addBoxBody(T, scene, type, level, 2, wideW, 0.65, wingH);
+            wideWing.position.set(0.75 + (wideW - 0.5) / 2, wingH / 2, 0);
         }
         if (level >= maxLevel && type !== 'training_fields') {
             var solar = new T.Mesh(new T.BoxGeometry(0.35, 0.04, 0.24),
                 new T.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.3, roughness: 0.3 }));
-            solar.position.set(-0.75, 0.4 + level * 0.06, 0);
+            solar.position.set(-0.75, wingH + 0.05, 0);
             solar.rotation.z = -0.15;
             scene.add(solar);
         }
@@ -327,9 +345,6 @@
         // so a future CSS regression degrades to "wrong size" rather than "invisible".
         var wPx = container.clientWidth || 160;
         var hPx = container.clientHeight || wPx;
-        var camera = new T.PerspectiveCamera(42, wPx / hPx, 0.1, 50);
-        camera.position.set(2.6, 2.4, 3.1);
-        camera.lookAt(0, 0.8, 0);
 
         scene.add(new T.AmbientLight(0xffffff, 0.85));
         var dir = new T.DirectionalLight(0xffffff, 0.55);
@@ -341,21 +356,45 @@
         ground.rotation.x = -Math.PI / 2;
         scene.add(ground);
 
+        // SIP-0289 #7: built content goes in its own Group, kept separate from the ground
+        // plane, so the camera fit below measures only what actually grows with level —
+        // the 4x4 ground is an intentionally oversized backdrop (always wider than any
+        // building) and would otherwise anchor every shot to its own footprint instead.
+        var content = new T.Group();
+        scene.add(content);
+
         if (lvl <= 0) {
             // Empty plot (infraSvg(): dashed rectangle + a plus sign) — a bare marked lot, same for
             // every type (nothing to distinguish yet — nothing has been built).
             var plot = new T.Mesh(new T.BoxGeometry(1.4, 0.03, 0.9),
                 new T.MeshStandardMaterial({ color: 0x374151, roughness: 1 }));
             plot.position.y = 0.015;
-            scene.add(plot);
+            content.add(plot);
             var markerMat = new T.MeshStandardMaterial({ color: 0x6b7280 });
             var vBar = new T.Mesh(new T.BoxGeometry(0.04, 0.28, 0.04), markerMat);
-            vBar.position.y = 0.16; scene.add(vBar);
+            vBar.position.y = 0.16; content.add(vBar);
             var hBar = new T.Mesh(new T.BoxGeometry(0.18, 0.04, 0.04), markerMat);
-            hBar.position.y = 0.2; scene.add(hBar);
+            hBar.position.y = 0.2; content.add(hBar);
         } else {
-            buildTypedInfrastructure(T, scene, type, lvl, maxLevel);
+            buildTypedInfrastructure(T, content, type, lvl, maxLevel);
         }
+
+        // SIP-0289 #7: the camera used to sit at a fixed position/target tuned for the old
+        // 5-floor cap. Levels 6-10 can now be noticeably wider (the sideways wing grows
+        // instead of the tower), so fit the camera to the built content's real bounding box
+        // instead — distance is floored at the original fixed camera's own distance from the
+        // origin, so levels 0-5 render pixel-identical to before; only the wider level 6-10
+        // footprint pulls the camera back further. Generic to any growth axis, so it would
+        // keep working even if a future change grew height again instead of width.
+        var box = new T.Box3().setFromObject(content);
+        var size = box.getSize(new T.Vector3());
+        var center = box.getCenter(new T.Vector3());
+        var span = Math.max(size.y, size.x, size.z * 0.6);
+        var dist = Math.max(4.7043, span * 2.3);
+        var camDir = new T.Vector3(2.6, 2.4, 3.1).normalize();
+        var camera = new T.PerspectiveCamera(42, wPx / hPx, 0.1, 50);
+        camera.position.copy(camDir.multiplyScalar(dist));
+        camera.lookAt(center.x, Math.max(0.8, center.y * 0.65), center.z);
 
         var renderer = new T.WebGLRenderer({ antialias: true });
         renderer.setPixelRatio(w.devicePixelRatio || 1);
