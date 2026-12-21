@@ -142,6 +142,30 @@ final class CpuAiStrategyE2ETest extends \Codeception\Test\Unit
         verify($d->apply_error)->equals('No surplus player could be listed');
     }
 
+    /**
+     * A deliberate "nothing to do" answer must be a success with zero decisions, not a
+     * parse_empty error. Production logs on 2026-12-21 showed this was the actual cause of
+     * almost all "parse_empty" failures on the first CPU AI run on the shared Ollama VPS.
+     */
+    public function testDeliberateEmptyDecisionsIsASuccessNotAParseFailure(): void
+    {
+        putenv('GM_AI_MANAGER_ENABLED=1');
+        $controller = new EconomyController('economy', Yii::$app);
+        $controller->cpuAiClient = new class implements CpuAiClientInterface {
+            public function chat(array $context): string
+            {
+                return json_encode(['summary' => 'No changes needed.', 'decisions' => []]);
+            }
+        };
+
+        $res = $controller->actionCpuAiStrategy(self::TEAM_ID);
+
+        verify($res['ok'])->true();
+        verify((int) ($res['inserted'] ?? -1))->equals(0);
+        verify($res['error'] ?? null)->null();
+        verify((int) CpuAiDecision::find()->where(['team_id' => self::TEAM_ID])->count())->equals(0);
+    }
+
     public function testDisabledManagerSkipsWithoutInsertingOrFailing(): void
     {
         putenv('GM_AI_MANAGER_ENABLED=0');
