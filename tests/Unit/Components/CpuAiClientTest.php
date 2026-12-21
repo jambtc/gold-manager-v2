@@ -23,5 +23,15 @@ final class CpuAiClientTest extends \Codeception\Test\Unit
         $cut = '{"decisions":[{"type":"staff_hire_role","payload":{"role":"doctor"},"rationale":"Hire"},{"type":"staff_';
 
         $this->assertSame([], CpuAiDecisionParser::parse($cut));
+        $this->assertFalse(CpuAiDecisionParser::isEmptyByDesign($cut));
+    }
+
+    /** Production logs on 2026-12-21 showed most "no decisions" answers are this shape, not truncation. */
+    public function testDeliberateEmptyDecisionsIsNotTreatedAsTruncation(): void
+    {
+        $deliberate = '{"decisions":[],"summary":"Team is in good shape, no changes needed."}';
+
+        $this->assertSame([], CpuAiDecisionParser::parse($deliberate));
+        $this->assertTrue(CpuAiDecisionParser::isEmptyByDesign($deliberate));
     }
 }
