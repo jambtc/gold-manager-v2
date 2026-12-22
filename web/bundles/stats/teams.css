@@ -1,0 +1,59 @@
+/* SIP-0307 lot 4: Team statistics. The 12 columns are grouped into bands, same
+   treatment as the Standings (web/bundles/standing/index.css) plus one band for
+   penalties and one for clean sheets & points. */
+.stats-team .stats-team-table th,
+.stats-team .stats-team-table td {
+    padding: .6rem .6rem;
+}
+.stats-team .stats-group-row th {
+    padding: .4rem .55rem;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    font-weight: 800;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    white-space: nowrap;
+}
+.stats-team .stats-field-row th {
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+.stats-team .st-grp-identity {
+    background: rgba(255, 255, 255, .012);
+}
+.stats-team .st-grp-results {
+    background: rgba(56, 189, 248, .03);
+}
+.stats-team .st-grp-goals {
+    background: rgba(16, 185, 129, .03);
+}
+.stats-team .st-grp-penalties {
+    background: rgba(249, 115, 22, .03);
+}
+.stats-team .st-grp-points {
+    background: rgba(245, 158, 11, .03);
+}
+/* Sticky identity columns need an opaque background (--card-bg is translucent):
+   #1a2436 is --card-bg composited over --bg-dark. */
+.stats-team .name-cell {
+    position: sticky;
+    left: 0;
+    background: #1a2436;
+    z-index: 1;
+}
+.stats-team tr.stats-user-row {
+    background: rgba(245, 158, 11, .1);
+}
+.stats-team tr.stats-user-row .name-cell {
+    background: linear-gradient(rgba(245, 158, 11, .1), rgba(245, 158, 11, .1)), #1a2436;
+}
+.stats-team .stats-you-badge {
+    font-size: .72rem;
+    font-weight: 800;
+    background: var(--gold);
+    color: #1c1302;
+    border-radius: .3rem;
+    padding: .05rem .3rem;
+}

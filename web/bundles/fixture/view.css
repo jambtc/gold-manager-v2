@@ -1,0 +1,108 @@
+/* Match report base styles (moved verbatim from the inline registerCss block of
+   views/fixture/view.php). */
+.fixture-view.fixture-live .scoreboard {
+    margin-bottom: 0;
+}
+.fixture-view.fixture-live .event-item {
+    gap: .45rem;
+    padding: .62rem .58rem;
+}
+.fixture-view.fixture-live .event-time {
+    min-width: 2.05rem;
+}
+.fixture-view.fixture-live .report-event-icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 0;
+    font-size: 1rem;
+    flex: 0 0 18px;
+}
+.fixture-view.fixture-live .gm-card {
+    border-color: rgba(148,163,184,.2);
+}
+.scoreboard-side-crest {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    opacity: .95;
+}
+.scoreboard-strength-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    padding: .12rem .42rem;
+    border-radius: .35rem;
+    background: rgba(245,158,11,.15);
+    color: var(--gold);
+    font-size: .7rem;
+    font-weight: 800;
+    line-height: 1;
+    border: 1px solid rgba(245,158,11,.3);
+}
+.scoreboard-mobile-crests {
+    display: none;
+}
+@media (max-width: 991.98px) {
+    .scoreboard-mobile-crests {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: .6rem;
+    }
+}
+
+/* SIP-0307 lot 4: Match report. While the match is scheduled or in progress the
+   useful action (pre-match analysis, go to live) becomes a dominant zone of its
+   own instead of a button among read-only cards; once finished, Replay and
+   Post-match analysis sit together in one row at the top. */
+.fixture-view .fixture-today-zone {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    border: 1px solid rgba(245, 158, 11, .35);
+    border-radius: 1.1rem;
+    padding: 1.1rem 1.3rem;
+    background: radial-gradient(ellipse 120% 100% at 0% 0%, rgba(245, 158, 11, .1), transparent 55%), var(--card-bg);
+}
+.fixture-view .fixture-today-zone-live {
+    border-color: rgba(239, 68, 68, .35);
+    background: radial-gradient(ellipse 120% 100% at 0% 0%, rgba(239, 68, 68, .12), transparent 55%), var(--card-bg);
+}
+.fixture-view .fixture-today-zone-finished {
+    border-color: var(--border);
+    background: var(--card-bg);
+}
+.fixture-view .fixture-today-zone-text {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    font-size: .9rem;
+    color: var(--text-primary);
+}
+.fixture-view .fixture-today-zone-text i {
+    font-size: 1.3rem;
+    color: var(--gold);
+}
+.fixture-view .fixture-today-zone-live .fixture-today-zone-text i {
+    color: #fca5a5;
+}
+.fixture-view .fixture-today-zone-text small {
+    display: block;
+    color: var(--text-secondary);
+    font-size: .76rem;
+    margin-top: .2rem;
+}
+.fixture-view .fixture-actions-row {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    flex-wrap: wrap;
+}
+/* _share-button.php renders a full-width button meant for a sidebar column. */
+.fixture-view .fixture-actions-row .w-100 {
+    width: auto !important;
+}

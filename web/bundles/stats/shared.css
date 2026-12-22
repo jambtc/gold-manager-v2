@@ -1,0 +1,22 @@
+/* SIP-0307 lot 4: shared look of the five Statistics pages (Scorers, Assists,
+   Goalkeepers, Teams, Compare). The navigation tabs keep their real links and
+   only lose Bootstrap's light "folder tab" look in favour of a gold underline. */
+.stats-tabs.nav-tabs {
+    gap: .3rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+}
+.stats-tabs.nav-tabs .nav-link {
+    margin-bottom: -1px;
+    padding: .6rem .9rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    font-size: .82rem;
+    font-weight: 700;
+}
+.stats-tabs.nav-tabs .nav-link.active {
+    background: transparent;
+    border-bottom-color: var(--gold);
+}
