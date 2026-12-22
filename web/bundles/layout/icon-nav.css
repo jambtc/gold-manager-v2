@@ -1,3 +1,8 @@
+/* Manager pages use the full desktop width instead of Bootstrap's capped
+   .container: the inner wrapper becomes .container-fluid (see main.php), and
+   no width cap is applied here — Sergio confirmed he wants true edge-to-edge
+   use of the screen, not a centered column. */
+
 /* SIP-0305/SIP-0307: barra di navigazione a icone per il manager autenticato (non admin, non ospite). */
 .gm-topbar {
   display: flex; align-items: center; gap: .85rem; flex-wrap: nowrap;
