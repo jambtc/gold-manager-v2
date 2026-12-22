@@ -37,7 +37,7 @@ $this->params['breadcrumbs'][] = $this->title;
         <!-- Reputazione -->
         <div class="col-lg-6">
             <div class="gm-card h-100">
-                <h3 class="h5 text-white mb-3"><i class="bi bi-award text-gold me-2"></i><?= Yii::t('app', 'Manager reputation') ?></h3>
+                <h2 class="h5 text-white mb-3"><i class="bi bi-award text-gold me-2"></i><?= Yii::t('app', 'Manager reputation') ?></h2>
                 <?php if ($reputation): ?>
                     <?php
                     $tierColors = [
@@ -89,7 +89,7 @@ $this->params['breadcrumbs'][] = $this->title;
         <!-- Rivalità -->
         <div class="col-lg-6">
             <div class="gm-card h-100">
-                <h3 class="h5 text-white mb-3"><i class="bi bi-lightning-charge text-gold me-2"></i><?= Yii::t('app', 'Rivalries') ?></h3>
+                <h2 class="h5 text-white mb-3"><i class="bi bi-lightning-charge text-gold me-2"></i><?= Yii::t('app', 'Rivalries') ?></h2>
 
                 <?php if (!empty($clubRivalries)): ?>
                     <div class="text-muted-gm mb-1" style="font-size:.62rem;text-transform:uppercase;letter-spacing:.07em"><?= Yii::t('app', 'Club rivalries') ?></div>
