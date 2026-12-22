@@ -51,19 +51,19 @@ $acaRemaining = $team->seasonUpgradesRemaining($season, Team::UPGRADE_GROUP_ACAD
     <div class="gm-card mb-4">
         <div class="row g-3 text-center">
             <div class="col-6 col-md-3">
-                <div style="font-size:.65rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem"><?= Yii::t('app', 'Training bonus') ?></div>
+                <div style="font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem"><?= Yii::t('app', 'Training bonus') ?></div>
                 <div style="font-size:1.2rem;font-weight:900;color:var(--accent-green)">+<?= round(($bonuses['staffMod']) * 100, 1) ?>%</div>
             </div>
             <div class="col-6 col-md-3">
-                <div style="font-size:.65rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem"><?= Yii::t('app', 'Daily freshness') ?></div>
+                <div style="font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem"><?= Yii::t('app', 'Daily freshness') ?></div>
                 <div style="font-size:1.2rem;font-weight:900;color:var(--accent-blue)">+<?= number_format($bonuses['freshBonus'], 1) ?>/g</div>
             </div>
             <div class="col-6 col-md-3">
-                <div style="font-size:.65rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem"><?= Yii::t('app', 'Injury recovery') ?></div>
+                <div style="font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem"><?= Yii::t('app', 'Injury recovery') ?></div>
                 <div style="font-size:1.2rem;font-weight:900;color:var(--accent-red)">-<?= round(((float) $bonuses['medicalRecoveryPct']) * 100) ?>%</div>
             </div>
             <div class="col-6 col-md-3">
-                <div style="font-size:.65rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem"><?= Yii::t('app', 'Talent growth') ?></div>
+                <div style="font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem"><?= Yii::t('app', 'Talent growth') ?></div>
                 <div style="font-size:1.2rem;font-weight:900;color:var(--gold)">+<?= round(((float) $bonuses['talentGrowthMod'] - 1.0) * 100) ?>%</div>
             </div>
         </div>

@@ -63,7 +63,7 @@ $demolishConfirm = Yii::t('app', 'Demolish {name} from level {old} to {new}? Dem
                 <div style="font-size:.72rem;color:var(--text-secondary)"><?= $desc ?></div>
             </div>
             <div style="text-align:right;flex-shrink:0">
-                <div style="font-size:.65rem;color:var(--text-secondary);text-transform:uppercase">Lv</div>
+                <div style="font-size:.72rem;color:var(--text-secondary);text-transform:uppercase">Lv</div>
                 <div style="font-size:1.4rem;font-weight:900;color:<?= $isMax ? 'var(--gold)' : '#fff' ?>;line-height:1"><?= $level ?><span style="font-size:.8rem;color:var(--text-secondary)">/<?= $maxLevel ?></span></div>
             </div>
         </div>
