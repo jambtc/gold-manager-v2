@@ -1,0 +1,51 @@
+/* SIP-0307 lotto 11: pagine informative (manuale di gioco, privacy).
+   Valori dai prototipi docs/prototypes/accesso/{manual,privacy}.html. */
+
+/* ── Privacy ─────────────────────────────────────────────────────────── */
+.ip-wrap { max-width: 760px; margin: 0 auto; }
+.ip-wrap h1 { font-size: 1.3rem; font-weight: 800; margin: 0 0 1.3rem; }
+.ip-wrap h1 .bi { color: var(--gold); margin-right: .4rem; }
+.ip-wrap .gm-card { margin-bottom: .9rem; }
+.ip-wrap .gm-card h2 { margin: 0 0 .5rem; font-size: .95rem; font-weight: 700; color: var(--text-primary); }
+.ip-wrap .gm-card p { margin: 0 0 .5rem; font-size: .82rem; color: var(--text-secondary); line-height: 1.55; }
+.ip-wrap .gm-card p:last-child { margin-bottom: 0; }
+.ip-wrap .gm-card a { color: var(--gold); }
+
+/* ── Manuale di gioco ────────────────────────────────────────────────── */
+.mn-wrap { max-width: 900px; margin: 0 auto; }
+.mn-wrap h1 { font-size: 1.3rem; font-weight: 800; margin: 0 0 .3rem; }
+.mn-wrap h1 .bi,
+.mn-wrap h2 .bi,
+.mn-wrap h3 .bi { color: var(--gold); margin-right: .4rem; }
+.mn-wrap > p.mn-lead { margin: 0 0 1.5rem; font-size: .84rem; color: var(--text-secondary); }
+.mn-wrap .gm-card { margin-bottom: 1rem; }
+.mn-wrap .gm-card h2,
+.mn-wrap .gm-card h3 { margin: 0 0 1rem; font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+.mn-intro { margin: 0 0 .8rem; font-size: .82rem; color: var(--text-secondary); }
+
+.mn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem 1.2rem; }
+@media (max-width: 700px) { .mn-grid { grid-template-columns: 1fr; } }
+
+.mn-item { display: flex; align-items: flex-start; gap: .6rem; margin-bottom: .2rem; }
+.mn-item .mn-code {
+    font-size: .72rem; font-weight: 800; color: #0b0f17; background: var(--gold); border-radius: .3rem;
+    padding: .1rem .4rem; flex-shrink: 0; min-width: 2.2rem; text-align: center;
+}
+.mn-item .mn-star { color: var(--gold); flex-shrink: 0; margin-top: .2rem; font-size: .7rem; }
+.mn-t { font-weight: 700; font-size: .84rem; color: var(--text-primary); }
+.mn-d { font-size: .8rem; color: var(--text-secondary); }
+
+.mn-character { border: 1px solid rgba(255, 255, 255, .08); border-radius: .5rem; padding: .6rem .75rem; height: 100%; }
+.mn-character .mn-t { margin-bottom: .3rem; }
+.mn-character .mn-d { line-height: 1.4; }
+.mn-character .mn-match { color: var(--gold); }
+.mn-character .mn-training { color: var(--accent-green); }
+
+.mn-sec-title { font-size: 1.05rem; font-weight: 800; margin: 2.2rem 0 1rem; color: var(--text-primary); }
+
+.mn-topic { margin-bottom: .5rem; font-size: .84rem; }
+.mn-topic:last-child { margin-bottom: 0; }
+.mn-topic .mn-t { font-weight: 700; }
+.mn-topic .mn-d { font-size: .82rem; }
+
+.mn-back { text-align: center; margin-top: 1.5rem; }
