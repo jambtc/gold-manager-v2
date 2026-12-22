@@ -85,6 +85,19 @@
     var camY = loadNum('gm_pitch3d_camY', CAM_Y_RANGE[1]);
     var camZ = Math.max(CAM_Z_RANGE[0], Math.min(CAM_Z_RANGE[2], loadNum('gm_pitch3d_camZ', CAM_Z_RANGE[1])));
     var camRot = loadNum('gm_pitch3d_camRot', 0); // azimuth degrees (orbit around the pitch)
+    // SIP-0306 change of ends: the worker keeps frame coordinates canonical (x=0 home goal line) and
+    // flags `ends_swapped` per period; the view turns 180 degrees instead of remapping coordinates,
+    // so every shot/set-piece animation below keeps working unchanged. Not a saved preference.
+    var endsSwapped = false;
+    function cameraAzimuth() { return (camRot + (endsSwapped ? 180 : 0)) * Math.PI / 180; }
+    // Only raw worker frames carry the flag (interpolated buffer frames do not): read it there.
+    function syncEndsSwapped(positions) {
+        if (!positions || !Array.isArray(positions.players)) { return; }
+        var next = positions.ends_swapped === true;
+        if (next === endsSwapped) { return; }
+        endsSwapped = next;
+        updateCamera();
+    }
     var CAM_PAN_KEY = 'gm_pitch3d_' + (cameraPanContext() || 'live') + '_pan';
     var camPan = cameraPanContext() ? loadCameraPan() : 0;
 
@@ -690,7 +703,7 @@
     }
 
     function positionCamera() {
-        var a = camRot * Math.PI / 180;
+        var a = cameraAzimuth();
         var distance = camZ * (camera.aspect < 1 ? camera.aspect / 1.25 : 1);
         camera.position.set(Math.sin(a) * distance, camY, Math.cos(a) * distance);
         camera.lookAt(0, 0, 0);
@@ -1206,7 +1219,7 @@
         }
         var ballPos = frameWorldOf({ x: positions.ball_x, y: positions.ball_y, side: 'home' });
         var clampedZ = clampBallZ(ballPos.z);
-        var a = camRot * Math.PI / 180;
+        var a = cameraAzimuth();
         ballMesh.userData.tX = ballPos.x + Math.sin(a) * 2.6; // nudge toward camera, see computeTargets
         ballMesh.userData.tZ = clampBallZ(clampedZ + Math.cos(a) * 2.6);
         if (positions.centre_restart === true) {
@@ -1285,6 +1298,7 @@
             positionBuffer = [];
             return;
         }
+        syncEndsSwapped(positions);
         positionBuffer.push({ t: Date.now(), frame: positions });
         if (positionBuffer.length > POSITION_BUFFER_MAX_SAMPLES) {
             positionBuffer.splice(0, positionBuffer.length - POSITION_BUFFER_MAX_SAMPLES);
@@ -1359,9 +1373,9 @@
             if (best) { bx = best.tX; bz = best.tZ; designated = best; }
         }
         // Nudge the ball slightly toward the camera so it sits IN FRONT of its own possessor
-        // (never hidden behind him), while an opponent actually between it and the camera — being
+        // never hidden behind him), while an opponent actually between it and the camera — being
         // nearer — still covers it via the depth test.
-        var a = camRot * Math.PI / 180;
+        var a = cameraAzimuth();
         if (!centreBall) {
             bx += Math.sin(a) * 2.6;
             bz += Math.cos(a) * 2.6;
@@ -1918,6 +1932,7 @@
         } else if (ongoing && ongoing.event.minute != null && event && event.minute != null && !sameBallTick(ongoing.event, event)) {
             ongoing = null; ballFlight = null; // Keep a newly queued shot for this tick.
         }
+        syncEndsSwapped(positions);
         if (!applyRealFrame(positions)) {
             computeTargets(bp, lane, attackSide, event);
         } else {
