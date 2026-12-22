@@ -8,8 +8,11 @@ declare(strict_types=1);
 /** @var app\models\Standing[] $standings */
 /** @var int|null $myTeamId */
 
+use app\assets\StandingYouthAsset;
 use yii\helpers\Html;
 use yii\helpers\Url;
+
+StandingYouthAsset::register($this);
 
 $this->title = Yii::t('app', 'Standings') . ': ' . $competition->name;
 $this->params['breadcrumbs'][] = $this->title;
@@ -40,19 +43,18 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
 };
 ?>
 
-<div class="standing-index">
+<div class="standing-index standing-youth">
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <div>
-            <h1 class="mb-0 fw-black"><?= Html::encode($competition->name) ?></h1>
+            <h1 class="h3 mb-0 fw-black"><?= Html::encode($competition->name) ?></h1>
             <p class="text-muted-gm mb-0"><?= Yii::t('app', 'Season') ?> <?= $competition->season ?> · <?= count($standings) ?> <?= Yii::t('app', 'teams') ?></p>
         </div>
         <div class="d-flex gap-2 align-items-center flex-wrap">
                 <a href="<?= Url::to(['/academy/index']) ?>" class="btn btn-sm btn-outline-secondary">← <?= Yii::t('app', 'Academy') ?></a>
                 <!-- Competition switcher -->
-                <select onchange="window.location.href='<?= Url::to(['/standing/youth']) ?>?competitionId='+this.value"
-                    style="background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.4rem .75rem;font-size:.82rem">
+                <select class="sy-comp-select" aria-label="<?= Yii::t('app', 'Competition') ?>" onchange="window.location.href='<?= Url::to(['/standing/youth']) ?>?competitionId='+this.value">
                     <?php foreach ($allComps as $c): ?>
-                        <option value="<?= $c->id ?>" <?= $c->id === $competition->id ? 'selected' : '' ?> style="background:#1e293b">
+                        <option value="<?= $c->id ?>" <?= $c->id === $competition->id ? 'selected' : '' ?>>
                             <?= Html::encode($c->name) ?>
                         </option>
                     <?php endforeach; ?>
@@ -62,10 +64,16 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
         </div>
 
 
-    <div class="gm-card p-0 overflow-hidden">
+    <div class="gm-card sy-table-card overflow-hidden">
         <div class="table-responsive">
-            <table class="table-gm w-100 mb-0">
+            <table class="table-gm sy-table w-100 mb-0">
                 <thead>
+                    <tr class="sy-group-row d-none d-md-table-row">
+                        <th colspan="2"></th>
+                        <th colspan="4"><?= Yii::t('app', 'Results') ?></th>
+                        <th colspan="3"><?= Yii::t('app', 'Goals') ?></th>
+                        <th><?= Yii::t('app', 'Points') ?></th>
+                    </tr>
                     <tr>
                         <th class="text-center" style="width: 60px;"><?= Yii::t('app', 'Pos') ?></th>
                         <th><?= Yii::t('app', 'Team') ?></th>
@@ -84,9 +92,8 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                         <?php
                         $pos = $index + 1;
                         $isUserTeam = ($row->team_id === $myTeamId);
-                        $rowClass = $isUserTeam ? 'style="background: rgba(245, 158, 11, 0.1);"' : '';
                         ?>
-                        <tr <?= $rowClass ?>>
+                        <tr class="<?= $isUserTeam ? 'my-team' : '' ?>">
                             <td class="text-center">
                                 <span class="fw-bold <?= $pos <= 3 ? 'text-gold' : 'text-white' ?>">
                                     <?= $pos ?>
@@ -99,7 +106,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                                         <?= Html::a(Html::encode($row->team->name), ['/team/profile', 'id' => $row->team_id], ['class' => 'text-decoration-none', 'style' => 'color:inherit']) ?>
                                     </span>
                                     <?php if ($isUserTeam): ?>
-                                        <span class="badge bg-gold text-dark ms-2 small" style="font-size: 0.6rem;"><?= Yii::t('app', 'YOU') ?></span>
+                                        <span class="sy-you ms-2"><?= Yii::t('app', 'YOU') ?></span>
                                     <?php endif; ?>
                                 </div>
                             </td>
@@ -113,7 +120,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                             <td class="text-center <?= $gd >= 0 ? 'text-success' : 'text-danger' ?>">
                                 <?= ($gd > 0 ? '+' : '') . $gd ?>
                             </td>
-                            <td class="text-center fw-bold text-gold fs-5">
+                            <td class="text-center fw-bold text-gold sy-points">
                                 <?= $row->points ?>
                             </td>
                         </tr>

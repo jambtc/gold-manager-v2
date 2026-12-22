@@ -1,0 +1,120 @@
+/* SIP-0307 lotto 6: Settore giovanile — Overview. */
+.academy-index .ay-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.3rem;
+}
+.academy-index .ay-head h1 .bi {
+    color: var(--gold);
+}
+.academy-index .ay-head-badge {
+    background: rgba(245, 158, 11, .14);
+    color: var(--gold);
+    font-size: .72rem;
+    vertical-align: middle;
+}
+.academy-index .ay-budget {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    padding: 1rem 1.3rem;
+    border: 1px solid var(--border);
+}
+.academy-index .ay-budget .ay-icon {
+    border-radius: .8rem;
+    background: rgba(245, 158, 11, .14);
+    margin-bottom: 0;
+}
+.academy-index .ay-budget-value {
+    font-size: 1.3rem;
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1.1;
+}
+.academy-index .ay-budget-label {
+    font-size: .74rem;
+    color: var(--text-secondary);
+}
+.academy-index .ay-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    height: 100%;
+    padding: 1.6rem 1rem;
+    border: 1px solid var(--border);
+    transition: border-color .15s, transform .15s;
+}
+.academy-index a:hover .ay-tile,
+.academy-index a:focus-visible .ay-tile {
+    border-color: rgba(245, 158, 11, .4);
+    transform: translateY(-2px);
+}
+.academy-index .ay-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .05);
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+    margin-bottom: .7rem;
+}
+.academy-index .ay-tile.attn {
+    border-color: rgba(245, 158, 11, .35);
+}
+.academy-index .ay-tile.attn .ay-icon {
+    background: rgba(245, 158, 11, .16);
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, .35);
+}
+.academy-index .ay-tile-value {
+    font-weight: 900;
+    font-size: 1.5rem;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    line-height: 1.15;
+}
+.academy-index .ay-tile-value.ay-tile-title {
+    font-size: 1.1rem;
+}
+.academy-index .ay-tile-max {
+    font-size: .9rem;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+.academy-index .ay-tile-label {
+    font-size: .78rem;
+    color: var(--text-secondary);
+    margin-top: .3rem;
+}
+.academy-index .ay-cap-bar {
+    width: 100%;
+    max-width: 120px;
+    height: 5px;
+    background: rgba(255, 255, 255, .08);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: .6rem;
+}
+.academy-index .ay-cap-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+}
+.academy-index .ay-ready-badge {
+    font-size: .72rem;
+    font-weight: 800;
+    background: var(--gold);
+    color: #1c1302;
+    border-radius: .3rem;
+    padding: .08rem .38rem;
+}
