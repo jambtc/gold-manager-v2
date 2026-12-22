@@ -24,57 +24,28 @@ TeamViewAsset::register($this);
 
 $showActions = $showActions ?? true;
 
+// SIP-0307 lotto 2: group by position (same order as sortByPositionAndOvr) to render role separator rows.
+$roleGroups = [
+    'GK' => Yii::t('app', 'Goalkeepers'),
+    'DF' => Yii::t('app', 'Defenders'),
+    'MF' => Yii::t('app', 'Midfielders'),
+    'WG' => Yii::t('app', 'Wingers'),
+    'FW' => Yii::t('app', 'Forwards'),
+];
+$roleCounts = array_fill_keys(array_keys($roleGroups), 0);
+foreach ($players as $_p) {
+    $pos = strtoupper((string) $_p->position);
+    if (isset($roleCounts[$pos])) {
+        $roleCounts[$pos]++;
+    }
+}
+
 ?>
-<style>
-    .team-view .team-table-compact th,
-    .team-view .team-table-compact td {
-        padding: .55rem .5rem;
-    }
-    .team-view .team-table-compact .actions-col {
-        width: 34px;
-        min-width: 34px;
-        max-width: 34px;
-        padding-left: .2rem;
-        padding-right: .2rem;
-    }
-    .team-view .team-skill-trend-cell {
-        position: relative;
-        display: inline-block;
-        min-width: 1.15rem;
-        text-align: center;
-        white-space: nowrap;
-    }
-    .team-view .team-skill-value {
-        display: inline-block;
-        text-align: center;
-        font-size: .78rem !important;
-        font-weight: 600 !important;
-        line-height: 1 !important;
-    }
-    .team-view .team-skill-delta {
-        position: absolute;
-        top: -.42rem;
-        right: -.48rem;
-        font-size: .87rem;
-        line-height: 1;
-        font-weight: 900;
-        pointer-events: auto;
-    }
-    .team-view .team-skill-delta.up {
-        color: var(--accent-green);
-    }
-    .team-view .team-skill-delta.down {
-        color: var(--accent-red);
-    }
-    .team-view .team-skill-delta.flat {
-        opacity: 0;
-    }
-</style>
 
 <div class="team-view">
-    <div class="d-flex align-items-center justify-content-between mb-4">
+    <div class="squad-head">
         <div>
-            <h1 class="mb-0"><?= Html::encode($team->name) ?></h1>
+            <h1 class="squad-head-name"><?= Html::encode($team->name) ?></h1>
             <?php
             $sumOvr = 0;
             foreach ($players as $_p) {
@@ -82,8 +53,19 @@ $showActions = $showActions ?? true;
             }
             $avgOvr = count($players) > 0 ? ($sumOvr / count($players)) : 0;
             ?>
-            <p class="text-muted-gm"><?= count($players) ?> <?= Yii::t('app', 'Players') ?> • <?= Yii::t('app', 'Squad Avg OVR') ?>: <?= number_format($avgOvr, 1) ?></p>
+            <p class="squad-head-sub"><?= count($players) ?> <?= Yii::t('app', 'Players') ?> • <?= Yii::t('app', 'Squad Avg OVR') ?>: <?= number_format($avgOvr, 1) ?></p>
         </div>
+    </div>
+
+    <div class="role-depth">
+        <?php foreach ($roleGroups as $posCode => $label): ?>
+            <?php if ($roleCounts[$posCode] > 0): ?>
+            <div class="role-depth-chip">
+                <?= UiIconHelper::renderPositionBadge($posCode, true, 10, 'font-size:.62rem;padding:.14rem .34rem') ?>
+                <span class="role-depth-n"><?= $roleCounts[$posCode] ?></span> <?= Html::encode($label) ?>
+            </div>
+            <?php endif; ?>
+        <?php endforeach; ?>
     </div>
 
     <div class="gm-card p-0 overflow-hidden">
@@ -129,11 +111,21 @@ $showActions = $showActions ?? true;
                 };
                 // SIP-0210 #3: position, OVR desc, then form/freshness/condition (SIP-0217 §6).
                 $players = PlayerAttributeHelper::sortByPositionAndOvr($players);
+                $totalCols = 22 + ($showActions ? 1 : 0);
+                $lastRoleSeen = null;
                 ?>
                 <thead>
-                    <tr>
-                        <th style="width:44px"><?= Yii::t('app', 'Pos') ?></th>
-                        <th><?= Yii::t('app', 'Player') ?></th>
+                    <tr class="team-group-row">
+                        <th class="name-cell" colspan="2"></th>
+                        <th colspan="3"><?= Yii::t('app', 'Identity') ?></th>
+                        <th colspan="8"><?= Yii::t('app', 'Skills') ?></th>
+                        <th colspan="5"><?= Yii::t('app', 'Form &amp; status') ?></th>
+                        <th colspan="4"><?= Yii::t('app', 'Season') ?></th>
+                        <?php if ($showActions): ?><th></th><?php endif; ?>
+                    </tr>
+                    <tr class="team-field-row">
+                        <th class="name-cell" style="width:44px"><?= Yii::t('app', 'Pos') ?></th>
+                        <th class="name-cell"><?= Yii::t('app', 'Player') ?></th>
                         <th class="text-center" style="width:32px" title="<?= Yii::t('app', 'Age') ?>"><?= Yii::t('app', 'Age') ?></th>
                         <th class="text-center" style="width:36px" title="<?= Yii::t('app', 'Role Value (Overall)') ?>"><?= Yii::t('app', 'Ovr') ?></th>
                         <th style="width:120px" title="<?= Yii::t('app', 'Player talents (separate from skills)') ?>"><?= Yii::t('app', 'Talents') ?></th>
@@ -165,12 +157,19 @@ $showActions = $showActions ?? true;
                 </thead>
                 <tbody>
                     <?php foreach ($players as $player): ?>
-                        <?php $ss = $seasonStatsMap[$player->id] ?? ['goals' => 0, 'assists' => 0]; ?>
+                        <?php
+                        $ss = $seasonStatsMap[$player->id] ?? ['goals' => 0, 'assists' => 0];
+                        $posCode = strtoupper((string) $player->position);
+                        if ($posCode !== $lastRoleSeen && isset($roleGroups[$posCode])) {
+                            $lastRoleSeen = $posCode;
+                            ?>
+                            <tr class="team-role-sep"><td colspan="<?= $totalCols ?>"><?= Html::encode($roleGroups[$posCode]) ?></td></tr>
+                        <?php } ?>
                         <tr>
-                            <td>
+                            <td class="name-cell team-grp-identity">
                                 <?= UiIconHelper::renderPositionBadge((string) $player->position, true, 10, 'font-size:.62rem;padding:.14rem .34rem') ?>
                             </td>
-                            <td>
+                            <td class="name-cell team-grp-identity">
                                 <div class="fw-semibold text-white" style="font-size:.85rem;white-space:nowrap">
                                     <?php if (!empty($player->nationality)): ?><?= UiIconHelper::flagImg((string)$player->nationality, 16) ?> <?php endif; ?><?= Html::encode($player->name) ?>
                                 </div>
@@ -181,11 +180,11 @@ $showActions = $showActions ?? true;
                                     <?php endif; ?>
                                 </div>
                             </td>
-                            <td class="text-center text-muted-gm" style="font-size:.82rem"><?= $player->age ?></td>
-                            <td class="text-center">
+                            <td class="text-center text-muted-gm team-grp-identity" style="font-size:.82rem"><?= $player->age ?></td>
+                            <td class="text-center team-grp-identity">
                                 <span style="font-weight:800;font-size:.85rem;color:var(--gold)"><?= $player->getNaturalOverall() ?></span>
                             </td>
-                            <td>
+                            <td class="team-grp-identity">
                                 <?php $talents = PlayerAttributeHelper::talents($player, 2); ?>
                                 <?php if ($talents): ?>
                                     <div class="d-flex flex-wrap gap-1 align-items-center">
@@ -208,13 +207,13 @@ $showActions = $showActions ?? true;
                                 'skill_tc' => (int) $player->skill_tc,
                                 'skill_tr' => (int) $player->skill_tr,
                             ] as $attr => $sv): ?>
-                            <td class="text-center" style="font-size:.78rem;font-weight:600;color:<?= $sc($sv) ?>"><?= $skillTrend($player, $attr, $sv) ?></td>
+                            <td class="text-center team-grp-skills" style="font-size:.78rem;font-weight:600;color:<?= $sc($sv) ?>"><?= $skillTrend($player, $attr, $sv) ?></td>
                             <?php endforeach; ?>
                             <?php
                             $injuryWeeks = (int) ($player->injury_weeks ?? 0);
                             $suspendedMatches = (int) ($player->suspended_matches ?? 0);
                             ?>
-                            <td class="text-center">
+                            <td class="text-center team-grp-status">
                                 <?php if ($injuryWeeks > 0): ?>
                                     <span class="text-danger"
                                           style="font-size:1rem"
@@ -234,15 +233,15 @@ $showActions = $showActions ?? true;
                                 <?php endif; ?>
                             </td>
                             <!-- Forma / Freschezza / Condizione -->
-                            <td class="text-center" style="font-size:.78rem;color:<?= $fc((int) $player->form) ?>"><?= $skillTrend($player, 'form', (int) $player->form) ?></td>
-                            <td class="text-center" style="font-size:.78rem;color:<?= $fc((int) $player->freshness) ?>"><?= $skillTrend($player, 'freshness', (int) $player->freshness) ?></td>
-                            <td class="text-center" style="font-size:.78rem;color:<?= $fc((int) $player->condition) ?>"><?= $skillTrend($player, 'condition_val', (int) $player->condition) ?></td>
+                            <td class="text-center team-grp-status" style="font-size:.78rem;color:<?= $fc((int) $player->form) ?>"><?= $skillTrend($player, 'form', (int) $player->form) ?></td>
+                            <td class="text-center team-grp-status" style="font-size:.78rem;color:<?= $fc((int) $player->freshness) ?>"><?= $skillTrend($player, 'freshness', (int) $player->freshness) ?></td>
+                            <td class="text-center team-grp-status" style="font-size:.78rem;color:<?= $fc((int) $player->condition) ?>"><?= $skillTrend($player, 'condition_val', (int) $player->condition) ?></td>
                             <?php $m = (int) $player->morale; ?>
-                            <td class="text-center" style="font-size:.85rem" title="Morale: <?= $m ?>/100"><?= $m > 70 ? '😄' : ($m >= 40 ? '😐' : '😠') ?></td>
-                            <td class="text-center" style="font-size:.78rem;font-weight:700;color:var(--gold)"><?= (int) $ss['goals'] ?></td>
-                            <td class="text-center" style="font-size:.78rem"><?= (int) $ss['assists'] ?></td>
-                            <td class="text-center" style="font-size:.78rem"><?= (int) $player->yellow_cards ?></td>
-                            <td class="text-center" style="font-size:.78rem"><?= (int) $player->red_cards ?></td>
+                            <td class="text-center team-grp-status" style="font-size:.85rem" title="Morale: <?= $m ?>/100"><?= $m > 70 ? '😄' : ($m >= 40 ? '😐' : '😠') ?></td>
+                            <td class="text-center team-grp-season" style="font-size:.78rem;font-weight:700;color:var(--gold)"><?= (int) $ss['goals'] ?></td>
+                            <td class="text-center team-grp-season" style="font-size:.78rem"><?= (int) $ss['assists'] ?></td>
+                            <td class="text-center team-grp-season" style="font-size:.78rem"><?= (int) $player->yellow_cards ?></td>
+                            <td class="text-center team-grp-season" style="font-size:.78rem"><?= (int) $player->red_cards ?></td>
                             <?php if ($showActions): ?>
                             <td class="text-end actions-col" style="position:sticky;right:0;background:var(--card-bg)">
                                 <div class="dropdown">

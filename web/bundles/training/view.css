@@ -1,0 +1,262 @@
+/* SIP-0307 lotto 2: Allenamento — budget punti ancorato sotto la topbar mentre scorri gli slider. */
+.training-view .trn-budget-bar {
+    position: sticky;
+    top: 56px;
+    z-index: 5;
+    display: flex;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    background: #0f1626;
+    border: 1px solid rgba(245, 158, 11, .3);
+    border-radius: .8rem;
+    padding: .8rem 1.1rem;
+    margin-bottom: 1.2rem;
+}
+.training-view .trn-budget-item {
+    flex: 1 1 200px;
+    min-width: 180px;
+}
+.training-view .trn-budget-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: .76rem;
+    margin-bottom: .3rem;
+}
+.training-view .trn-budget-name {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.training-view .trn-budget-val {
+    font-weight: 800;
+}
+.training-view .trn-budget-track {
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, .08);
+    overflow: hidden;
+}
+.training-view .trn-budget-fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    transition: width .15s ease;
+}
+
+/* Player Training card header: the player's own name is the heading now (the generic
+   "Player Training" title above it was redundant with the page/tab context). */
+.training-view .trn-player-heading {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+/* Group headers (Palestra/Tecnico/Focus tattico/Organizzazione) — each anchors a whole
+   block of sliders, so it gets a badge icon, bigger title and an accent underline
+   instead of a throwaway inline row (no one-sided bar: the accent is a full bottom
+   border, same width as the content it introduces). */
+.training-view .trn-group-head {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding-bottom: .55rem;
+    margin-bottom: .7rem;
+    border-bottom: 2px solid rgba(245, 158, 11, .25);
+}
+.training-view .trn-group-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: .55rem;
+    background: rgba(245, 158, 11, .12);
+    font-size: .95rem;
+    flex-shrink: 0;
+}
+.training-view .trn-group-title {
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--text-primary);
+}
+.training-view .trn-group-pts {
+    margin-left: auto;
+    font-size: .74rem;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+/* Player Training sliders (2026-12-22, third pass): one shared CSS Grid per group
+   (Palestra / Tecnico / Focus tattico / Organizzazione), 4 columns × 2 rows per
+   skill, so name/level/bar/control/value line up down the whole group instead of
+   each row sizing itself independently. Row 1 = name + skill bar. Row 2 =
+   description + the actual allocation slider + its value. The level column spans
+   both rows: current value, delta badge and projection trend stack vertically
+   centered between the two rows instead of the projection being glued to the
+   description row. */
+.training-view .trn-slider-grid {
+    display: grid;
+    grid-template-columns: minmax(170px, 1fr) 3.2rem minmax(190px, 300px) 2.6rem;
+    column-gap: .9rem;
+    row-gap: .1rem;
+    align-items: center;
+}
+.training-view .trn-g-name {
+    font-weight: 700;
+    font-size: .82rem;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    align-self: end;
+    padding-top: .35rem;
+}
+.training-view .trn-role-badge {
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: .35rem;
+    padding: .05rem .32rem;
+    border-radius: .3rem;
+    background: rgba(148, 163, 184, .16);
+    color: var(--text-secondary);
+    font-size: .62rem;
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+.training-view .trn-g-level {
+    grid-row: span 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: .18rem;
+    line-height: 1.1;
+}
+.training-view .trn-g-level-num {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+.training-view .trn-slider-delta {
+    font-size: .62rem;
+    font-weight: 700;
+}
+.training-view .trn-slider-proj {
+    font-size: .74rem;
+    font-weight: 700;
+}
+.training-view .trn-g-skillbar {
+    align-self: end;
+    padding-bottom: .2rem;
+}
+.training-view .trn-g-desc {
+    font-size: .68rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    padding-bottom: .5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+.training-view .trn-g-cell {
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+    align-self: stretch;
+}
+.training-view .trn-slider-bar-track {
+    height: 4px;
+    background: rgba(148, 163, 184, .22);
+    border-radius: 2px;
+    overflow: hidden;
+}
+.training-view .trn-slider-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+}
+.training-view .trn-g-control {
+    display: flex;
+    align-items: center;
+    padding-bottom: .5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+.training-view .trn-slider-input {
+    width: 100%;
+}
+.training-view .trn-g-value {
+    font-weight: 800;
+    font-size: .85rem;
+    text-align: right;
+    padding-bottom: .5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+@media (max-width: 640px) {
+    .training-view .trn-slider-grid {
+        grid-template-columns: 1fr;
+    }
+    .training-view .trn-g-name,
+    .training-view .trn-g-level {
+        padding-top: .5rem;
+    }
+    .training-view .trn-g-level {
+        grid-row: auto;
+        align-items: flex-start;
+        justify-content: flex-start;
+    }
+    .training-view .trn-g-cell {
+        display: none;
+    }
+}
+
+/* Load / Daily freshness summary under the Gym group — two small stat chips
+   instead of throwaway inline muted text, consistent with the gold-tinted,
+   badge-driven language used by .trn-group-icon and .trn-g-level-num. */
+.training-view .trn-load-row {
+    display: flex;
+    gap: .6rem;
+    flex-wrap: wrap;
+    margin-top: .6rem;
+}
+.training-view .trn-load-chip {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .3rem .65rem;
+    border-radius: .5rem;
+    background: rgba(245, 158, 11, .08);
+    border: 1px solid rgba(245, 158, 11, .22);
+}
+.training-view .trn-load-chip-label {
+    font-size: .68rem;
+    color: var(--text-secondary);
+}
+.training-view .trn-load-chip-value {
+    font-size: .85rem;
+    font-weight: 800;
+    color: var(--gold);
+}
+
+/* Player list mini stat grid (Forma/Fresc./Cond./Mor.) — slightly larger than the
+   previous .5rem text, which read as washed out next to the muddy red→green lerp
+   colors (now a crisp 3-tier red/gold/green scale, see $statColor in the view). */
+.training-view .trn-pstat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: .2rem .4rem;
+}
+.training-view .trn-pstat-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: .6rem;
+    color: var(--text-secondary);
+    margin-bottom: 2px;
+}
+.training-view .trn-pstat-head span:last-child {
+    font-weight: 700;
+}
+
+/* Selected player row: Bootstrap's default .btn-outline-secondary.active is a flat
+   mid-gray fill that reads poorly on this dark theme (text and child elements lose
+   contrast against it). Replace with the gold-tinted "current/selected" treatment
+   already used elsewhere in the app (nav pills, formation presets). */
+.training-view .player-train-item.active {
+    background: rgba(245, 158, 11, .1) !important;
+    border-color: rgba(245, 158, 11, .55) !important;
+    color: var(--text-primary) !important;
+}

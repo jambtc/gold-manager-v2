@@ -23,9 +23,11 @@ use app\components\TrainingPlayerHelper;
 use app\components\UiIconHelper;
 use app\assets\TrainingProgressAsset;
 use app\assets\TrainingStatsAsset;
+use app\assets\TrainingViewAsset;
 
 $this->title = Yii::t('app', 'Training');
 $this->params['breadcrumbs'][] = $this->title;
+TrainingViewAsset::register($this);
 
 $tab = Yii::$app->request->get('tab', 'fisico');
 $talentDefs = PlayerAttributeHelper::talentDefinitions();
@@ -66,6 +68,9 @@ $statBar = function (int $val, string $color): string {
     return '<div style="background:rgba(255,255,255,.08);border-radius:2px;height:3px;overflow:hidden">'
         . '<div style="width:' . $val . '%;height:100%;background:' . $color . ';border-radius:2px"></div></div>';
 };
+// Same green/gold/red thresholds used for form/freshness/condition elsewhere (e.g. views/team/view.php):
+// a continuous red→green RGB lerp passes through muddy olive/brown mid-tones that read as washed out.
+$statColor = static fn(int $v): string => $v >= 80 ? 'var(--accent-green)' : ($v >= 55 ? 'var(--gold)' : 'var(--accent-red)');
 $slider = function(string $name, int $val, string $label, string $desc, string $color = 'var(--gold)', bool $projected = false, bool $showProgress = false, ?int $currentValue = null, ?float $deltaValue = null): string {
     $val = (int) round($val / 5) * 5;
     $val = max(0, min(100, $val));
@@ -88,7 +93,7 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
             $projTitle = Html::encode(Yii::t('app', 'Maintenance threshold: {points}', [
                 'points' => number_format($maintenance, 1, '.', ''),
             ]));
-            $proj = ' · <span id="proj_' . $name . '" title="' . $projTitle . '" style="color:' . $projColor . '">' . $projText . '</span>';
+            $proj = '<span id="proj_' . $name . '" class="trn-slider-proj" title="' . $projTitle . '" style="color:' . $projColor . '">' . $projText . '</span>';
         } elseif ($isGym) {
             // alloc=50→+1.0/d, alloc=100→+2.1/d, alloc=0→-1.0/d
             $gymDelta = $net >= 0 ? ($net / 95.0) * (19.0 / 9.0) : ($net / 5.0);
@@ -107,14 +112,13 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
             $projColor = 'var(--accent-red)';
         }
         if (!$isOrganization) {
-            $proj = ' · <span id="proj_' . $name . '" style="color:' . $projColor . '">' . $projText . '</span>';
+            $proj = '<span id="proj_' . $name . '" class="trn-slider-proj" style="color:' . $projColor . '">' . $projText . '</span>';
         }
     }
-    $progress = '';
-    $lvBadge  = '';
+    $skillBar = '';
+    $levelCell = '';
     if ($showProgress) {
         $displayVal = max(0, min(100, (int) ($currentValue ?? $val)));
-        $badgeBase = 'display:inline-block;border-radius:.25rem;padding:0 .3rem;font-size:.65rem;font-weight:700;line-height:1.4;margin-right:.2rem';
         $deltaBadge = '';
         // Only show the delta when there is a real one to show: a hardcoded Δ0.0 next to
         // every skill would read as "training did nothing" rather than "no data".
@@ -122,33 +126,36 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
             $delta = (float) $deltaValue;
             $deltaColor = $delta > 0 ? 'var(--accent-green)' : ($delta < 0 ? 'var(--accent-red)' : 'var(--text-secondary)');
             $deltaText = ($delta > 0 ? '+' : '') . number_format($delta, 1, '.', '');
-            $deltaBadge = '<span id="delta_' . $name . '" style="' . $badgeBase . ';background:rgba(148,163,184,.08);color:' . $deltaColor . '">Δ' . $deltaText . '</span>';
+            $deltaBadge = '<span id="delta_' . $name . '" class="trn-slider-delta" style="color:' . $deltaColor . '">Δ' . $deltaText . '</span>';
         }
-        $lvBadge = '<div style="margin-top:2px;margin-bottom:1px">'
-            . '<span id="lv_' . $name . '" style="' . $badgeBase . ';background:rgba(148,163,184,.15);color:var(--text-secondary)">Lv ' . $displayVal . '</span>'
-            . $deltaBadge
-            . '</div>';
-        $progress = '<div style="height:3px;background:rgba(148,163,184,.22);border-radius:2px;overflow:hidden;margin-top:3px">'
-                  . '<div id="bar_' . $name . '" style="height:100%;width:' . $displayVal . '%;background:' . $color . ';border-radius:2px"></div></div>';
+        // The level cell spans both grid rows (see .trn-g-level) so the current value,
+        // the delta badge and the projection trend stack vertically centered between
+        // the slider's name/skill-bar row and its description/control row — the
+        // projection is not a description-row footnote, it belongs with the number.
+        $levelCell = '<span id="lv_' . $name . '" class="trn-g-level-num">' . $displayVal . '</span>' . $deltaBadge . $proj;
+        $skillBar = '<div class="trn-slider-bar-track"><div id="bar_' . $name . '" class="trn-slider-bar-fill" style="width:' . $displayVal . '%;background:' . $color . '"></div></div>';
     }
-    // Rows carrying the Lv badge and its bar hold more content, so they get a third of the
-    // row instead of a fixed 130px: against a flex:1 slider that read as a 2/10 split.
-    $labelStyle = $showProgress ? 'flex:0 0 33%;min-width:120px' : 'width:130px;flex-shrink:0';
-    return '<div style="display:flex;align-items:center;gap:.5rem;padding:.3rem 0;border-bottom:1px solid rgba(255,255,255,.04)">'
-         . '<div style="' . $labelStyle . ';overflow:hidden"><div style="font-weight:600;font-size:.72rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' . $label . '</div>'
-         . $lvBadge
-         . '<div style="font-size:.55rem;color:var(--text-secondary);line-height:1.35">' . $desc . $proj . '</div>'
-         . $progress . '</div>'
-         . '<input type="range" name="' . $name . '" id="sl_' . $name . '" value="' . $val . '" min="0" max="100" step="5"'
+    // Seven grid items per slider, emitted in document order into a shared parent
+    // `.trn-slider-grid` (4 columns × 2 rows): name/level/skill-bar/(empty) on row 1,
+    // desc/control/output on row 2 — the level cell spans both rows (grid-row: span 2),
+    // consuming its row-2 column so only one empty filler cell is needed (row 1 col 4).
+    // This is what keeps every slider's name, level, bar, control and value aligned in
+    // the same columns down the whole group, instead of each row sizing itself
+    // independently.
+    return '<div class="trn-g-name">' . $label . '</div>'
+         . '<div class="trn-g-level">' . $levelCell . '</div>'
+         . '<div class="trn-g-skillbar">' . $skillBar . '</div>'
+         . '<div class="trn-g-cell"></div>'
+         . '<div class="trn-g-desc">' . $desc . '</div>'
+         . '<div class="trn-g-control"><input type="range" class="trn-slider-input" name="' . $name . '" id="sl_' . $name . '" value="' . $val . '" min="0" max="100" step="5"'
          . ' data-current-skill="' . ((int) ($currentValue ?? 50)) . '"'
-         . ' style="flex:1;accent-color:' . $color . '"'
-         . ' oninput="updateSlider(\'' . $name . '\',this.value)">'
-         . '<span id="lbl_' . $name . '" style="font-weight:800;font-size:.75rem;color:' . $color . ';min-width:2rem;text-align:right">' . $val . '</span>'
-         . '</div>';
+         . ' style="accent-color:' . $color . '"'
+         . ' oninput="updateSlider(\'' . $name . '\',this.value)"></div>'
+         . '<div class="trn-g-value"><span id="lbl_' . $name . '" style="color:' . $color . '">' . $val . '</span></div>';
 };
 ?>
 
-<div class="py-2">
+<div class="py-2 training-view">
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <h1 class="h3 fw-black mb-0"><?= Yii::t('app', 'Training') ?></h1>
         <?php if (!empty($staffBonus['tactical']) || !empty($staffBonus['physical'])): ?>
@@ -177,6 +184,31 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
         </li>
         <?php endforeach; ?>
     </ul>
+
+    <?php if ($tab === 'fisico' || $tab === 'tattico'): ?>
+    <!-- SIP-0307 lotto 2: budget punti sempre visibile mentre scorri gli slider. -->
+    <div class="trn-budget-bar">
+        <?php if ($tab === 'fisico'): ?>
+            <div class="trn-budget-item">
+                <div class="trn-budget-head"><span class="trn-budget-name">💚 <?= Yii::t('app', 'Gym') ?></span><span id="gym-pts-sticky" class="trn-budget-val" style="color:var(--accent-green)">0/100</span></div>
+                <div class="trn-budget-track"><span id="gym-bar-sticky" class="trn-budget-fill" style="width:0%;background:var(--accent-green)"></span></div>
+            </div>
+            <div class="trn-budget-item">
+                <div class="trn-budget-head"><span class="trn-budget-name">🎯 <?= Yii::t('app', 'Technical') ?></span><span id="tech-pts-sticky" class="trn-budget-val" style="color:var(--gold)">0/100</span></div>
+                <div class="trn-budget-track"><span id="tech-bar-sticky" class="trn-budget-fill" style="width:0%;background:var(--gold)"></span></div>
+            </div>
+        <?php else: ?>
+            <div class="trn-budget-item">
+                <div class="trn-budget-head"><span class="trn-budget-name">⚡ <?= Yii::t('app', 'Tactical focus') ?></span><span id="focus-pts-sticky" class="trn-budget-val" style="color:var(--gold)">0/100</span></div>
+                <div class="trn-budget-track"><span id="focus-bar-sticky" class="trn-budget-fill" style="width:0%;background:var(--gold)"></span></div>
+            </div>
+            <div class="trn-budget-item">
+                <div class="trn-budget-head"><span class="trn-budget-name">🛡️ <?= Yii::t('app', 'Defensive organization') ?></span><span id="organization-pts-sticky" class="trn-budget-val" style="color:var(--gold)">0/100</span></div>
+                <div class="trn-budget-track"><span id="organization-bar-sticky" class="trn-budget-fill" style="width:0%;background:var(--gold)"></span></div>
+            </div>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
 
     <?php if ($tab === 'fisico'): ?>
     <!-- ── FISICO TAB ─────────────────────────────────── -->
@@ -233,15 +265,10 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                             style="padding:.55rem .65rem;border-color:<?= $isInjured ? 'rgba(248,113,113,.9)' : 'var(--border)' ?>;<?= $isInjured ? 'box-shadow:inset 0 0 0 1px rgba(248,113,113,.2)' : '' ?>"
                             onclick="selectTrainingPlayer(<?= (int) $p->id ?>)">
                         <?php
-                            $progressColor = static function (int $v): string {
-                                $v = max(0, min(100, $v));
-                                $from = [239, 68, 68]; $to = [34, 197, 94]; $t = $v / 100;
-                                return sprintf('rgb(%d,%d,%d)', (int)($from[0]+($to[0]-$from[0])*$t), (int)($from[1]+($to[1]-$from[1])*$t), (int)($from[2]+($to[2]-$from[2])*$t));
-                            };
-                            $formColor  = $progressColor((int) $p->form);
-                            $freshColor = $progressColor((int) $p->freshness);
-                            $condColor  = $progressColor((int) $p->condition);
-                            $morColor   = $progressColor((int) $p->morale);
+                            $formColor  = $statColor((int) $p->form);
+                            $freshColor = $statColor((int) $p->freshness);
+                            $condColor  = $statColor((int) $p->condition);
+                            $morColor   = $statColor((int) $p->morale);
                         ?>
                         <div style="display:flex;align-items:center;gap:.4rem;margin-bottom:.15rem">
                             <?= UiIconHelper::renderPositionBadge((string) $p->position, true, 10, 'font-size:.58rem;padding:.1rem .3rem') ?>
@@ -254,27 +281,27 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                             <?php endif; ?>
                             <span style="margin-left:auto;font-weight:800;font-size:.72rem;color:var(--gold)"><?= (int) $p->getNaturalOverall() ?></span>
                         </div>
-                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.2rem .4rem">
+                        <div class="trn-pstat-grid">
                             <div>
-                                <div style="display:flex;justify-content:space-between;font-size:.5rem;color:var(--text-secondary);margin-bottom:1px">
+                                <div class="trn-pstat-head">
                                     <span><?= Yii::t('app', 'Form') ?></span><span style="color:<?= $formColor ?>"><?= $p->form ?>%</span>
                                 </div>
                                 <?= $statBar($p->form, $formColor) ?>
                             </div>
                             <div>
-                                <div style="display:flex;justify-content:space-between;font-size:.5rem;color:var(--text-secondary);margin-bottom:1px">
+                                <div class="trn-pstat-head">
                                     <span><?= Yii::t('app', 'Fresh.') ?></span><span style="color:<?= $freshColor ?>"><?= $p->freshness ?>%</span>
                                 </div>
                                 <?= $statBar($p->freshness, $freshColor) ?>
                             </div>
                             <div>
-                                <div style="display:flex;justify-content:space-between;font-size:.5rem;color:var(--text-secondary);margin-bottom:1px">
+                                <div class="trn-pstat-head">
                                     <span><?= Yii::t('app', 'Cond.') ?></span><span style="color:<?= $condColor ?>"><?= $p->condition ?>%</span>
                                 </div>
                                 <?= $statBar($p->condition, $condColor) ?>
                             </div>
                             <div>
-                                <div style="display:flex;justify-content:space-between;font-size:.5rem;color:var(--text-secondary);margin-bottom:1px">
+                                <div class="trn-pstat-head">
                                     <span><?= Yii::t('app', 'Mor.') ?></span><span style="color:<?= $morColor ?>"><?= $p->morale ?>%</span>
                                 </div>
                                 <?= $statBar($p->morale, $morColor) ?>
@@ -312,15 +339,9 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
         <div class="col-lg-8">
             <div class="gm-card">
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-                    <div>
-                        <h3 class="h5 fw-bold text-white mb-1"><i class="bi bi-person-arms-up text-gold me-2"></i><?= Yii::t('app', 'Player Training') ?></h3>
-                        <div id="selected-player-label" class="text-muted-gm small">
-                            <?= Html::encode($selectedPlayer ? $selectedPlayer->name . ' (' . $selectedPlayer->position . ')' : '—') ?>
-                        </div>
-                    </div>
-                    <div class="text-muted-gm small">
-                        <?= Yii::t('app', 'Gym') ?>: <strong class="text-white">100</strong> · <?= Yii::t('app', 'Tech') ?>: <strong class="text-white">100</strong> · <?= Yii::t('app', 'Talents follow related training; Set Pieces requires 50%.') ?>
-                    </div>
+                    <h3 class="trn-player-heading mb-0">
+                        <i class="bi bi-person-arms-up text-gold me-2"></i><span id="selected-player-label"><?= Html::encode($selectedPlayer ? $selectedPlayer->name . ' (' . $selectedPlayer->position . ')' : '—') ?></span>
+                    </h3>
                 </div>
 
                 <form method="post" action="<?= Url::to(['/training/save-skill']) ?>" id="player-training-form">
@@ -339,49 +360,51 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                     </div>
                     <div id="training-slider-wrap">
                         <div style="margin-bottom:.5rem">
-                            <div style="display:flex;align-items:center;gap:.4rem;margin-bottom:.3rem">
-                                <i class="bi bi-heart-pulse text-accent-green" style="font-size:.8rem"></i>
-                                <span class="fw-bold text-white" style="font-size:.78rem"><?= Yii::t('app', 'Gym') ?></span>
-                                <span class="text-muted-gm" style="font-size:.6rem">(<?= Yii::t('app', 'cap') ?> 100)</span>
-                                <span id="gym-pts" class="text-muted-gm" style="font-size:.65rem;margin-left:auto">0/100</span>
+                            <div class="trn-group-head">
+                                <span class="trn-group-icon"><i class="bi bi-heart-pulse text-accent-green"></i></span>
+                                <span class="trn-group-title"><?= Yii::t('app', 'Gym') ?></span>
+                                <span id="gym-pts" class="trn-group-pts">0/100</span>
                             </div>
+                            <div class="trn-slider-grid">
                             <?= $slider('alloc_forma', (int)($selectedPlayerTraining['alloc_forma'] ?? 50), Yii::t('app','Form'), Yii::t('app','Psycho-physical recovery'), 'var(--accent-green)', true, true, $selectedCurrentValues['alloc_forma'] ?? 50) ?>
                             <?= $slider('alloc_cond',  (int)($selectedPlayerTraining['alloc_cond']  ?? 50), Yii::t('app','Condition'), Yii::t('app','Athletic efficiency'), '#f97316', true, true, $selectedCurrentValues['alloc_cond'] ?? 50) ?>
-                            <div style="font-size:.68rem;color:var(--text-secondary);margin-top:.4rem;display:flex;gap:.75rem;flex-wrap:wrap">
-                                <span><?= Yii::t('app', 'Load') ?>: <span id="load-label" style="font-weight:700;color:var(--gold)">—</span></span>
-                                <span><?= Yii::t('app', 'Daily freshness') ?>: <span id="freshness-impact" style="font-weight:700;color:var(--gold)">—</span></span>
+                            </div>
+                            <div class="trn-load-row">
+                                <div class="trn-load-chip">
+                                    <span class="trn-load-chip-label"><?= Yii::t('app', 'Load') ?></span>
+                                    <span id="load-label" class="trn-load-chip-value">—</span>
+                                </div>
+                                <div class="trn-load-chip">
+                                    <span class="trn-load-chip-label"><?= Yii::t('app', 'Daily freshness') ?></span>
+                                    <span id="freshness-impact" class="trn-load-chip-value">—</span>
+                                </div>
                             </div>
                         </div>
                         <div style="border-top:1px solid var(--border);padding-top:.5rem">
-                            <div style="display:flex;align-items:center;gap:.4rem;margin-bottom:.3rem">
-                                <i class="bi bi-dribbble text-gold" style="font-size:.8rem"></i>
-                                <span class="fw-bold text-white" style="font-size:.78rem"><?= Yii::t('app', 'Technical') ?></span>
-                                <span class="text-muted-gm" style="font-size:.6rem">(<?= Yii::t('app', 'cap') ?> 100)</span>
-                                <span id="tech-pts" class="text-muted-gm" style="font-size:.65rem;margin-left:auto">0/100</span>
+                            <div class="trn-group-head">
+                                <span class="trn-group-icon"><i class="bi bi-dribbble text-gold"></i></span>
+                                <span class="trn-group-title"><?= Yii::t('app', 'Technical') ?></span>
+                                <span id="tech-pts" class="trn-group-pts">0/100</span>
                             </div>
-                            <?= $slider('alloc_po',    (int)($selectedPlayerTraining['alloc_po']    ?? 10), Yii::t('app','Saves').' (PO)', Yii::t('app','Goalkeeper ability'), '#ea580c', true, true, $selectedCurrentValues['alloc_po'] ?? 50) ?>
-                            <?= $slider('alloc_df',    (int)($selectedPlayerTraining['alloc_df']    ?? 10), Yii::t('app','Defence').' (DF)', Yii::t('app','Defensive ability'), 'var(--accent-blue)', true, true, $selectedCurrentValues['alloc_df'] ?? 50) ?>
-                            <?= $slider('alloc_cn',    (int)($selectedPlayerTraining['alloc_cn']    ?? 10), Yii::t('app','Tackles').' (CN)', Yii::t('app','Duels and aggression'), 'var(--accent-blue)', true, true, $selectedCurrentValues['alloc_cn'] ?? 50) ?>
-                            <?= $slider('alloc_pa',    (int)($selectedPlayerTraining['alloc_pa']    ?? 10), Yii::t('app','Passes').' (PA)', Yii::t('app','Passing accuracy'), 'var(--accent-green)', true, true, $selectedCurrentValues['alloc_pa'] ?? 50) ?>
-                            <?= $slider('alloc_rg',    (int)($selectedPlayerTraining['alloc_rg']    ?? 10), Yii::t('app','Playmaker').' (RG)', Yii::t('app','Vision and build-up'), 'var(--accent-green)', true, true, $selectedCurrentValues['alloc_rg'] ?? 50) ?>
-                            <?= $slider('alloc_cr',    (int)($selectedPlayerTraining['alloc_cr']    ?? 10), Yii::t('app','Cross').' (CR)', Yii::t('app','Cross quality'), 'var(--gold)', true, true, $selectedCurrentValues['alloc_cr'] ?? 50) ?>
-                            <?= $slider('alloc_tc',    (int)($selectedPlayerTraining['alloc_tc']    ?? 10), Yii::t('app','Technique').' (TC)', Yii::t('app','Ball control'), 'var(--gold)', true, true, $selectedCurrentValues['alloc_tc'] ?? 50) ?>
-                            <?= $slider('alloc_tr',    (int)($selectedPlayerTraining['alloc_tr']    ?? 10), Yii::t('app','Shot').' (TR)', Yii::t('app','Power and precision'), 'var(--accent-red)', true, true, $selectedCurrentValues['alloc_tr'] ?? 50) ?>
-                            <?= $slider('alloc_calci_piazzati', (int)($selectedPlayerTraining['alloc_calci_piazzati'] ?? 10), Yii::t('app','Set Pieces'), Yii::t('app','Corner and free kick schemes'), 'var(--gold)', true, true, $selectedCurrentValues['alloc_calci_piazzati'] ?? 50) ?>
+                            <div class="trn-slider-grid">
+                            <?= $slider('alloc_po',    (int)($selectedPlayerTraining['alloc_po']    ?? 10), '<span class="trn-role-badge">PO</span> ' . Yii::t('app','Saves'), Yii::t('app','Goalkeeper ability'), '#ea580c', true, true, $selectedCurrentValues['alloc_po'] ?? 50) ?>
+                            <?= $slider('alloc_df',    (int)($selectedPlayerTraining['alloc_df']    ?? 10), '<span class="trn-role-badge">DF</span> ' . Yii::t('app','Defence'), Yii::t('app','Defensive ability'), 'var(--accent-blue)', true, true, $selectedCurrentValues['alloc_df'] ?? 50) ?>
+                            <?= $slider('alloc_cn',    (int)($selectedPlayerTraining['alloc_cn']    ?? 10), '<span class="trn-role-badge">CN</span> ' . Yii::t('app','Tackles'), Yii::t('app','Duels and aggression'), 'var(--accent-blue)', true, true, $selectedCurrentValues['alloc_cn'] ?? 50) ?>
+                            <?= $slider('alloc_pa',    (int)($selectedPlayerTraining['alloc_pa']    ?? 10), '<span class="trn-role-badge">PA</span> ' . Yii::t('app','Passes'), Yii::t('app','Passing accuracy'), 'var(--accent-green)', true, true, $selectedCurrentValues['alloc_pa'] ?? 50) ?>
+                            <?= $slider('alloc_rg',    (int)($selectedPlayerTraining['alloc_rg']    ?? 10), '<span class="trn-role-badge">RG</span> ' . Yii::t('app','Playmaker'), Yii::t('app','Vision and build-up'), 'var(--accent-green)', true, true, $selectedCurrentValues['alloc_rg'] ?? 50) ?>
+                            <?= $slider('alloc_cr',    (int)($selectedPlayerTraining['alloc_cr']    ?? 10), '<span class="trn-role-badge">CR</span> ' . Yii::t('app','Cross'), Yii::t('app','Cross quality'), 'var(--gold)', true, true, $selectedCurrentValues['alloc_cr'] ?? 50) ?>
+                            <?= $slider('alloc_tc',    (int)($selectedPlayerTraining['alloc_tc']    ?? 10), '<span class="trn-role-badge">TC</span> ' . Yii::t('app','Technique'), Yii::t('app','Ball control'), 'var(--gold)', true, true, $selectedCurrentValues['alloc_tc'] ?? 50) ?>
+                            <?= $slider('alloc_tr',    (int)($selectedPlayerTraining['alloc_tr']    ?? 10), '<span class="trn-role-badge">TR</span> ' . Yii::t('app','Shot'), Yii::t('app','Power and precision'), 'var(--accent-red)', true, true, $selectedCurrentValues['alloc_tr'] ?? 50) ?>
+                            <?= $slider('alloc_calci_piazzati', (int)($selectedPlayerTraining['alloc_calci_piazzati'] ?? 10), Yii::t('app','Set Pieces'), Yii::t('app','Corner and free kick schemes — requires 50%'), 'var(--gold)', true, true, $selectedCurrentValues['alloc_calci_piazzati'] ?? 50) ?>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="d-flex align-items-center justify-content-between mt-4 pt-3 flex-wrap gap-3" style="border-top:1px solid var(--border)">
-                        <div>
-                            <span style="color:var(--text-secondary)"><?= Yii::t('app', 'Total') ?>: </span>
-                            <span id="gym-pts-foot" style="font-weight:700;font-size:.85rem;color:var(--accent-green)">0</span>
-                            <span style="color:var(--text-secondary)"> + </span>
-                            <span id="tech-pts-foot" style="font-weight:700;font-size:.85rem;color:var(--gold)">0</span>
-                            <div id="match-week-warning" style="display:none;font-size:.72rem;color:#f87171;margin-top:.2rem">
-                                ⚠️ <?= Yii::t('app', 'Match within 3 days: heavy load reduces pre-match form') ?>.
-                            </div>
+                    <div class="d-flex align-items-center mt-4 pt-3 flex-wrap gap-3" style="border-top:1px solid var(--border)">
+                        <div id="match-week-warning" style="display:none;font-size:.72rem;color:#f87171">
+                            ⚠️ <?= Yii::t('app', 'Match within 3 days: heavy load reduces pre-match form') ?>.
                         </div>
-                        <div class="d-flex gap-2 flex-wrap">
+                        <div class="d-flex gap-2 flex-wrap ms-auto">
                             <button type="button" class="btn btn-outline-secondary btn-sm" onclick="applyTrainingPreset('balanced')"><?= Yii::t('app', 'Balanced') ?></button>
                             <button type="button" class="btn btn-outline-secondary btn-sm" onclick="applyTrainingPreset('role')"><?= Yii::t('app', 'Per role') ?></button>
                             <button type="submit" name="copy_role" value="1" class="btn btn-outline-secondary btn-sm"><?= Yii::t('app', 'Copy to same role') ?></button>
@@ -574,11 +597,11 @@ JS, View::POS_READY);
                 </p>
                 <form method="post" action="<?= Url::to(['/training/save-tactic']) ?>" id="tactic-plan-form">
                     <input type="hidden" name="<?= Yii::$app->request->csrfParam ?>" value="<?= Yii::$app->request->getCsrfToken() ?>">
-                    <div style="display:flex;align-items:center;gap:.4rem;margin-bottom:.4rem">
-                        <i class="bi bi-diagram-3 text-gold"></i>
-                        <strong class="text-white" style="font-size:.85rem"><?= Yii::t('app', 'Tactical focus') ?></strong>
-                        <span class="text-muted-gm ms-auto" style="font-size:.7rem"><span id="focus-pts">0</span>/100</span>
+                    <div class="trn-group-head">
+                        <span class="trn-group-icon"><i class="bi bi-diagram-3 text-gold"></i></span>
+                        <span class="trn-group-title"><?= Yii::t('app', 'Tactical focus') ?></span>
                     </div>
+                    <div class="trn-slider-grid">
                     <?= $slider('pressing',     (int)($tacticPlan['pressing']     ?? 15), Yii::t('app','Pressing'),         Yii::t('app','+8% mid duel'), 'var(--accent-red)',    false, true, (int)($tactic['pressing']     ?? 0), (float)($tacticDelta['pressing']     ?? 0)) ?>
                     <?= $slider('contropiede', (int)($tacticPlan['contropiede']  ?? 15), Yii::t('app','Counter-attack'),   Yii::t('app','+7.5% attack mult'),                '#f97316',             false, true, (int)($tactic['contropiede']  ?? 0), (float)($tacticDelta['contropiede']  ?? 0)) ?>
                     <?= $slider('possesso',    (int)($tacticPlan['possesso']     ?? 15), Yii::t('app','Ball Possession'),  Yii::t('app','+10% mid duel'), 'var(--accent-green)', false, true, (int)($tactic['possesso']     ?? 0), (float)($tacticDelta['possesso']     ?? 0)) ?>
@@ -587,17 +610,19 @@ JS, View::POS_READY);
                     <?= $slider('catenaccio',  (int)($tacticPlan['catenaccio']   ?? 15), Yii::t('app','Catenaccio'),       Yii::t('app','+12% def at max'),                         'var(--accent-blue)',false, true, (int)($tactic['catenaccio']   ?? 0), (float)($tacticDelta['catenaccio']   ?? 0)) ?>
                     <?= $slider('ampiezza_fasce',   (int)($tacticPlan['ampiezza_fasce']    ??  8), Yii::t('app','Wing Play'),      Yii::t('app','+7% attack (wide)'),      '#a78bfa', false, true, (int)($tactic['ampiezza_fasce']    ?? 0), (float)($tacticDelta['ampiezza_fasce']    ?? 0)) ?>
                     <?= $slider('attacco_centrale', (int)($tacticPlan['attacco_centrale']  ??  7), Yii::t('app','Central Attack'), Yii::t('app','+8% attack (central)'),   '#38bdf8', false, true, (int)($tactic['attacco_centrale']  ?? 0), (float)($tacticDelta['attacco_centrale']  ?? 0)) ?>
+                    </div>
 
                     <hr style="border-color:var(--border);margin:1rem 0 .75rem">
-                    <div style="display:flex;align-items:center;gap:.4rem;margin-bottom:.4rem">
-                        <i class="bi bi-shield-check text-gold"></i>
-                        <strong class="text-white" style="font-size:.85rem"><?= Yii::t('app', 'Defensive organization') ?></strong>
-                        <span class="text-muted-gm ms-auto" style="font-size:.7rem"><span id="organization-pts">0</span>/100</span>
+                    <div class="trn-group-head">
+                        <span class="trn-group-icon"><i class="bi bi-shield-check text-gold"></i></span>
+                        <span class="trn-group-title"><?= Yii::t('app', 'Defensive organization') ?></span>
                     </div>
                     <p class="text-muted-gm mb-2" style="font-size:.68rem"><?= Yii::t('app', 'Train marking systems and the offside trap in a separate 100-point pool. Only selected match settings are active.') ?></p>
+                    <div class="trn-slider-grid">
                     <?= $slider('marcatura_uomo', (int)($tacticPlan['marcatura_uomo'] ?? 40), Yii::t('app','Man marking training'), Yii::t('app','Strong centrally, vulnerable on wide lanes'), '#3b82f6', true, true, (int)($tactic['marcatura_uomo'] ?? 100), (float)($tacticDelta['marcatura_uomo'] ?? 0)) ?>
                     <?= $slider('marcatura_zona', (int)($tacticPlan['marcatura_zona'] ?? 40), Yii::t('app','Zone marking training'), Yii::t('app','Stronger wide coverage and compact defensive shape'), '#22c55e', true, true, (int)($tactic['marcatura_zona'] ?? 100), (float)($tacticDelta['marcatura_zona'] ?? 0)) ?>
                     <?= $slider('fuorigioco', (int)($tacticPlan['fuorigioco'] ?? 20), Yii::t('app','Offside training'), Yii::t('app','Lv 50+ required · below 50 backfires'), 'var(--text-secondary)', true, true, (int)($tactic['fuorigioco'] ?? 0), (float)($tacticDelta['fuorigioco'] ?? 0)) ?>
+                    </div>
                     <hr style="border-color:var(--border);margin:.75rem 0 1rem">
 
                     <div class="d-flex align-items-center justify-content-end mt-4 pt-3" style="border-top:1px solid var(--border)">
@@ -814,7 +839,7 @@ window.selectTrainingPlayer = function(playerId) {
         // The Lv badge and its bar are rendered server-side for the player loaded with the
         // page: without this they would keep showing that player's skills after a switch.
         var lv = document.getElementById('lv_' + field);
-        if (lv) lv.textContent = 'Lv ' + cur;
+        if (lv) lv.textContent = cur;
         var bar = document.getElementById('bar_' + field);
         if (bar) bar.style.width = cur + '%';
         window.updateTrainingProjection(field, value);
@@ -859,8 +884,10 @@ window.recalc = function() {
         TECH_FIELDS.forEach(function(f){ var s = document.getElementById('sl_' + f); if (s) techT += parseInt(s.value)||0; });
         var gymEl = document.getElementById('gym-pts'); if (gymEl) gymEl.textContent = gymT + '/100';
         var techEl = document.getElementById('tech-pts'); if (techEl) techEl.textContent = techT + '/100';
-        var gymFoot = document.getElementById('gym-pts-foot'); if (gymFoot) { gymFoot.textContent = gymT; gymFoot.style.color = gymT > GYM_CAP ? 'var(--accent-red)' : 'var(--accent-green)'; }
-        var techFoot = document.getElementById('tech-pts-foot'); if (techFoot) { techFoot.textContent = techT; techFoot.style.color = techT > TECH_CAP ? 'var(--accent-red)' : 'var(--gold)'; }
+        var gymSticky = document.getElementById('gym-pts-sticky'); if (gymSticky) { gymSticky.textContent = gymT + '/100'; gymSticky.style.color = gymT > GYM_CAP ? 'var(--accent-red)' : 'var(--accent-green)'; }
+        var techSticky = document.getElementById('tech-pts-sticky'); if (techSticky) { techSticky.textContent = techT + '/100'; techSticky.style.color = techT > TECH_CAP ? 'var(--accent-red)' : 'var(--gold)'; }
+        var gymBarSticky = document.getElementById('gym-bar-sticky'); if (gymBarSticky) gymBarSticky.style.width = Math.min(100, gymT) + '%';
+        var techBarSticky = document.getElementById('tech-bar-sticky'); if (techBarSticky) techBarSticky.style.width = Math.min(100, techT) + '%';
 
         var load = Math.min(100, gymT);
         var loadLabel = document.getElementById('load-label');
@@ -900,16 +927,10 @@ window.recalc = function() {
         };
         var focus = sumGroup(FOCUS_TACTIC_FIELDS);
         var organization = sumGroup(ORGANIZATION_TACTIC_FIELDS);
-        var focusTotal = document.getElementById('focus-pts');
-        var organizationTotal = document.getElementById('organization-pts');
-        if (focusTotal) {
-            focusTotal.textContent = focus;
-            focusTotal.style.color = focus > TACTIC_CAP ? 'var(--accent-red)' : 'var(--gold)';
-        }
-        if (organizationTotal) {
-            organizationTotal.textContent = organization;
-            organizationTotal.style.color = organization > TACTIC_CAP ? 'var(--accent-red)' : 'var(--gold)';
-        }
+        var focusSticky = document.getElementById('focus-pts-sticky'); if (focusSticky) { focusSticky.textContent = focus + '/100'; focusSticky.style.color = focus > TACTIC_CAP ? 'var(--accent-red)' : 'var(--gold)'; }
+        var organizationSticky = document.getElementById('organization-pts-sticky'); if (organizationSticky) { organizationSticky.textContent = organization + '/100'; organizationSticky.style.color = organization > TACTIC_CAP ? 'var(--accent-red)' : 'var(--gold)'; }
+        var focusBarSticky = document.getElementById('focus-bar-sticky'); if (focusBarSticky) focusBarSticky.style.width = Math.min(100, focus) + '%';
+        var organizationBarSticky = document.getElementById('organization-bar-sticky'); if (organizationBarSticky) organizationBarSticky.style.width = Math.min(100, organization) + '%';
     }
 };
 if (CURRENT_TAB === 'fisico' && window.GM_TRAINING_PLAYER_CFG) {

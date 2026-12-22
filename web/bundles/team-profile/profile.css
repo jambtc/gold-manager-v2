@@ -1,0 +1,151 @@
+/* SIP-0307 lotto 2: Profilo club — identita' e reputazione in un'unica striscia, trofei/storico/rivalita' come riga di consultazione. */
+.team-profile .team-table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #fff;
+    --bs-table-border-color: rgba(255,255,255,.08);
+    --bs-table-striped-bg: rgba(255,255,255,.02);
+    --bs-table-striped-color: #fff;
+    --bs-table-hover-bg: rgba(255,255,255,.04);
+    --bs-table-hover-color: #fff;
+    background: transparent;
+}
+.team-profile .team-table > :not(caption) > * > * {
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.team-profile .tp-idbar {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    flex-wrap: wrap;
+    background: var(--card-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(245, 158, 11, .22);
+    border-radius: 1rem;
+    padding: 1.1rem 1.3rem;
+    margin-bottom: 1.3rem;
+}
+.team-profile .tp-idbar-crest {
+    line-height: 1;
+    flex-shrink: 0;
+}
+.team-profile .tp-idbar-main {
+    flex: 1 1 auto;
+    min-width: 200px;
+}
+.team-profile .tp-idbar-name {
+    font-weight: 900;
+    font-size: 1.3rem;
+}
+.team-profile .tp-idbar-meta {
+    color: var(--text-secondary);
+    font-size: .82rem;
+    margin-top: .1rem;
+}
+.team-profile .tp-idbar-rep {
+    text-align: right;
+    flex: 0 0 auto;
+}
+.team-profile .tp-idbar-badge-tier {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    font-weight: 800;
+    font-size: .78rem;
+    padding: .25rem .6rem;
+    border-radius: .4rem;
+}
+.team-profile .tp-idbar-wdl {
+    font-size: .72rem;
+    color: var(--text-secondary);
+    margin-top: .35rem;
+}
+.team-profile .tp-idbar-wdl b {
+    color: #fff;
+}
+.team-profile .tp-idbar-actions {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+.team-profile .tp-ref-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+@media (max-width: 980px) {
+    .team-profile .tp-ref-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.team-profile .tp-ref-card {
+    background: rgba(255, 255, 255, .022);
+    border: 1px solid rgba(255, 255, 255, .07);
+    border-radius: .85rem;
+    padding: 1.1rem;
+}
+.team-profile .tp-ref-card h4 {
+    margin: 0 0 .8rem;
+    font-size: .84rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+.team-profile .tp-ref-badge {
+    background: rgba(255, 255, 255, .08);
+    border-radius: .3rem;
+    padding: .05rem .35rem;
+    font-size: .65rem;
+    font-weight: 700;
+}
+.team-profile .tp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .8rem;
+}
+.team-profile .tp-table th {
+    text-align: left;
+    color: var(--text-secondary);
+    font-size: .68rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    padding: .4rem .5rem;
+    border-bottom: 1px solid var(--border);
+}
+.team-profile .tp-table td {
+    padding: .5rem .5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+}
+.team-profile .tp-table th.c,
+.team-profile .tp-table td.c {
+    text-align: center;
+}
+.team-profile .tp-trophy-chip {
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid var(--border);
+    border-radius: .5rem;
+    padding: .6rem;
+    margin-bottom: .5rem;
+}
+.team-profile .tp-trophy-chip:last-child {
+    margin-bottom: 0;
+}
+.team-profile .tp-trophy-ic {
+    font-size: 1.3rem;
+}
+.team-profile .tp-rival-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .45rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+    font-size: .78rem;
+}
+.team-profile .tp-rival-row:last-child {
+    border-bottom: none;
+}

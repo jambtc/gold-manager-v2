@@ -47,7 +47,7 @@ $usesIconNav = $mainIdentity && !$mainIdentity->isAdmin();
 </div>
 
 <main id="main" class="flex-grow-1<?= $usesIconNav ? '' : ' pt-5' ?>" role="main">
-    <div class="container pt-4 mb-5">
+    <div class="<?= $usesIconNav ? 'container-fluid' : 'container' ?> pt-4 mb-5">
 
         <div class="animate__animated animate__fadeIn">
             <?= $content ?>
