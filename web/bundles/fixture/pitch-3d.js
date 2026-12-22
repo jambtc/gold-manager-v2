@@ -44,6 +44,14 @@
     var ballFlight = null, pendingBallEvent = null, lastBallEventKey = null;
     var penaltyStage = null;
     var freeKickStage = null, lastFreeKickAwardKey = null;
+    // SIP-0306 Phase 3: buffered interpolation of the 4 Hz "positions" SSE snapshots (Phase 2),
+    // kept separate from onTick's per-logical-tick state machine (fieldTransition/substitution/
+    // penalty/free-kick staging) on purpose -- those already own .tX/.tZ while active and must
+    // not be fought over by a 60fps feed that carries no event/staging context at all.
+    var positionBuffer = [];
+    var POSITION_RENDER_DELAY_MS = 350; // render slightly in the past so interpolation never runs dry
+    var POSITION_MAX_EXTRAPOLATION_MS = 250;
+    var POSITION_BUFFER_MAX_SAMPLES = 12;
     var lastPenaltyAwardKey = null;
     var fieldTransition = null, fieldTransitionSeen = {};
     var offFieldPlayers = {};
@@ -1208,6 +1216,88 @@
         return true;
     }
 
+    // SIP-0306 Phase 3: true while a staged animation (substitution walk-on, field transition,
+    // penalty or free-kick set-piece) already owns every mesh's .tX/.tZ target -- the same gate
+    // onTick itself uses at its own entry points, reused here so the buffered feed never clobbers
+    // a staged target mid-animation.
+    function positionsSuspended() {
+        return !!fieldTransition || isSubstituting() || !!penaltyStage || !!freeKickStage;
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    // Interpolates (t in [0,1]) or extrapolates (t>1, continuing the same velocity) between two
+    // SIP-0259-shaped frames. Players present in only one frame (a substitute arriving, a red
+    // card leaving) are taken as-is from whichever frame has them -- the same "no walk-on, no
+    // fade-out" limitation already documented server-side (SpatialState.SetTarget), not a new one.
+    function interpolatePositionFrames(a, b, t) {
+        var out = { ball_x: lerp(a.ball_x, b.ball_x, t), ball_y: lerp(a.ball_y, b.ball_y, t), players: [] };
+        var byKeyB = {};
+        b.players.forEach(function (p) { byKeyB[p.id + '_' + p.side] = p; });
+        var seenInA = {};
+        a.players.forEach(function (pa) {
+            var key = pa.id + '_' + pa.side;
+            seenInA[key] = true;
+            var pb = byKeyB[key];
+            if (!pb) { out.players.push(pa); return; }
+            out.players.push({ id: pa.id, side: pa.side, gk: pa.gk, x: lerp(pa.x, pb.x, t), y: lerp(pa.y, pb.y, t) });
+        });
+        b.players.forEach(function (pb) {
+            if (!seenInA[pb.id + '_' + pb.side]) { out.players.push(pb); }
+        });
+        return out;
+    }
+
+    // Reads the position buffer at renderTime (already shifted POSITION_RENDER_DELAY_MS into the
+    // past by the caller). Holds the earliest sample while the buffer is still filling, holds the
+    // latest sample once extrapolation would run past POSITION_MAX_EXTRAPOLATION_MS, otherwise
+    // interpolates between the two bracketing real samples -- never a raw, un-timed snap.
+    function bufferedPositionFrameAt(renderTime) {
+        var len = positionBuffer.length;
+        if (!len) { return null; }
+        var first = positionBuffer[0], last = positionBuffer[len - 1];
+        if (renderTime <= first.t) { return first.frame; }
+        if (renderTime >= last.t) {
+            var aheadMs = renderTime - last.t;
+            if (len < 2 || aheadMs > POSITION_MAX_EXTRAPOLATION_MS) { return last.frame; }
+            var prev = positionBuffer[len - 2];
+            var span = last.t - prev.t;
+            if (span <= 0) { return last.frame; }
+            return interpolatePositionFrames(prev.frame, last.frame, 1 + aheadMs / span);
+        }
+        for (var i = 0; i < len - 1; i++) {
+            var s0 = positionBuffer[i], s1 = positionBuffer[i + 1];
+            if (renderTime >= s0.t && renderTime <= s1.t) {
+                var frac = s1.t > s0.t ? (renderTime - s0.t) / (s1.t - s0.t) : 0;
+                return interpolatePositionFrames(s0.frame, s1.frame, frac);
+            }
+        }
+        return last.frame;
+    }
+
+    // SIP-0306 Phase 3 entry point: one 4 Hz "positions" SSE snapshot (Phase 2), buffered for
+    // smooth, correctly-timed playback instead of being applied immediately. Reduced-motion and
+    // any staged animation both suspend AND clear the buffer (not just skip it), so resuming never
+    // interpolates across a gap between a stale pre-suspend sample and a fresh post-suspend one.
+    function feedPositions(positions) {
+        if (!active || !positions || !Array.isArray(positions.players)) { return; }
+        if (positionsSuspended() || (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+            positionBuffer = [];
+            return;
+        }
+        positionBuffer.push({ t: Date.now(), frame: positions });
+        if (positionBuffer.length > POSITION_BUFFER_MAX_SAMPLES) {
+            positionBuffer.splice(0, positionBuffer.length - POSITION_BUFFER_MAX_SAMPLES);
+        }
+        startLoop();
+    }
+
+    // Dropping stale samples across a reconnect gap is the client half of SIP-0306's "reconnection
+    // always resyncs" requirement; the server half is unchanged -- the next real "state" tick
+    // (existing SIP-0259 broadcast, at most one MinSpacing away) still carries the authoritative
+    // frame via onTick/applyRealFrame exactly as before Phase 3 existed.
+    function resetPositionBuffer() { positionBuffer = []; }
+
     // Map the live signals (same as the 2D GMCombiPitch) to 3D targets. Fallback for when no real
     // per-player frame is available (replay has no live positions; pre-kickoff has no tick at all).
     function computeTargets(bp, lane, attackSide, event) {
@@ -1477,6 +1567,14 @@
         if (rafId != null) { return; }
         var step = function () {
             if (!active || !renderer || !scene) { rafId = null; return; }
+            // SIP-0306 Phase 3: re-derive this frame's targets from the buffered "positions" stream,
+            // timed POSITION_RENDER_DELAY_MS in the past, before the existing easing below chases
+            // them. A no-op whenever nothing has been buffered yet (replay, pre-kickoff, reduced
+            // motion) or a staged animation currently owns the targets instead.
+            if (positionBuffer.length && !positionsSuspended()) {
+                var buffered = bufferedPositionFrameAt(Date.now() - POSITION_RENDER_DELAY_MS);
+                if (buffered) { applyRealFrame(buffered); }
+            }
             var moved = false;
             var k = 0.12; // easing toward targets
             for (var i = 0; i < playerMeshes.length; i++) {
@@ -1890,6 +1988,7 @@
         onEvent(null);
         hidePlayerTooltip();
         lastTick = null;
+        positionBuffer = []; // SIP-0306 Phase 3: a reset (match switch/reload) invalidates any buffered samples
         if (hadSubstitutions) { onLineups(); }
         playerMeshes.forEach(function (p) {
             if (p.spin && p.spin.morphTo) { paintPlayer(p.mesh, p.spin.morphTo); }
@@ -1921,7 +2020,7 @@
     w.GMPitch3D = {
         activate: activate, deactivate: deactivate, isActive: function () { return active; },
         onTick: onTick, onLineups: onLineups, reset: reset, onEvent: onEvent, setStyle: setStyle,
-        isSubstituting: isSubstituting,
+        isSubstituting: isSubstituting, feedPositions: feedPositions, resetPositionBuffer: resetPositionBuffer,
         isPresentationBusy: function () { return !!fieldTransition || !!((penaltyStage || freeKickStage) && ballFlight); },
         setPlaybackPaused: function (paused) {
             if (paused && !subPausedAt) { subPausedAt = Date.now(); }

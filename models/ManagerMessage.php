@@ -61,4 +61,14 @@ class ManagerMessage extends ActiveRecord
             ->andWhere(['>=', 'created_at', strtotime('today')])
             ->count();
     }
+
+    /**
+     * SIP-0305/SIP-0307: unread badge for the Messaggi nav icon.
+     */
+    public static function unreadCount(int $userId): int
+    {
+        return (int) self::find()
+            ->where(['to_user_id' => $userId, 'is_read' => 0])
+            ->count();
+    }
 }
