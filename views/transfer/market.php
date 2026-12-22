@@ -79,12 +79,51 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
         'tab' => $activeTab,
     ], $extra));
 };
+
+$marketNow = time();
+$marketOfferUrgencyWindow = 6 * 3600;
+$marketMoney = static fn(int $amount): string => '€' . number_format($amount, 0, ',', '.');
+
+// Offerte inviate ancora aperte su cui un club rivale ha rilanciato.
+$marketOutbidOffers = array_values(array_filter($myOffersSent, static function (TransferOffer $offer) use ($marketNow): bool {
+    $rival = (int) ($offer->transfer?->rival_bid_amount ?? 0);
+    return $offer->status === TransferOffer::STATUS_PENDING
+        && $offer->player !== null
+        && $offer->transfer !== null
+        && $rival > (int) $offer->offered_fee
+        && (!$offer->expires_at || (int) $offer->expires_at > $marketNow);
+}));
+
+// Aste svincolati ancora aperte in cui la nostra offerta non e' piu' la piu' alta.
+$marketOutbidAuctions = [];
+foreach ($myAuctionBids as $urgentBid) {
+    $urgentRefId = (int) $urgentBid->market_ref_id;
+    if ((int) $urgentBid->bid_amount >= (int) ($auctionHighestBids[$urgentRefId] ?? 0)) {
+        continue;
+    }
+    $urgentPool = \app\models\PlayerPool::findOne($urgentRefId);
+    if (!$urgentPool || (int) $urgentPool->expires_at <= $marketNow) {
+        continue;
+    }
+    $marketOutbidAuctions[] = ['bid' => $urgentBid, 'pool' => $urgentPool];
+}
+
+// Inserzioni proprie con offerte concrete che scadono entro la finestra di urgenza.
+$marketExpiringListings = array_values(array_filter($myListings, static function (Transfer $listing) use ($incomingOfferCountByTransfer, $marketNow, $marketOfferUrgencyWindow): bool {
+    $remaining = (int) $listing->expires_at - $marketNow;
+    return $listing->player !== null
+        && ($incomingOfferCountByTransfer[(int) $listing->id] ?? 0) > 0
+        && $remaining > 0
+        && $remaining <= $marketOfferUrgencyWindow;
+}));
+
+$hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] || $marketExpiringListings !== [];
 ?>
 
 <div class="transfer-market">
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <div>
-            <h1 class="mb-0 fw-black"><?= Yii::t('app', 'Transfer Market') ?></h1>
+            <h1 class="h3 fw-black mb-0"><?= Yii::t('app', 'Transfer Market') ?></h1>
             <p class="text-muted-gm mb-0">
                 <?= (int) $marketTotal ?> <?= Yii::t('app', 'players in single list') ?>
             </p>
@@ -98,6 +137,116 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
             <?php endif; ?>
         </div>
     </div>
+
+    <?php if ($hasMarketUrgent): ?>
+    <section class="gm-card market-urgent mb-4" aria-labelledby="market-urgent-title">
+        <h2 class="market-urgent-title" id="market-urgent-title">
+            <i class="bi bi-lightning-fill" aria-hidden="true"></i> <?= Yii::t('app', 'You have been outbid or an offer is about to expire') ?>
+        </h2>
+
+        <?php foreach ($marketOutbidOffers as $outbidOffer):
+            $ooPlayer = $outbidOffer->player;
+            $ooTransfer = $outbidOffer->transfer;
+            $ooTeam = $outbidOffer->toTeam;
+            $ooIsLoan = $ooTransfer->transfer_type === Transfer::TYPE_LOAN;
+            $ooRivalAmount = (int) ($ooTransfer->rival_bid_amount ?? 0);
+            $ooRaiseIncrement = max(1000, (int) round($ooRivalAmount * 0.01, -3));
+            $ooSuggestedRaise = $ooRivalAmount + $ooRaiseIncrement;
+        ?>
+        <div class="market-urgent-row">
+            <div class="market-urgent-who">
+                <?= UiIconHelper::renderPositionBadge((string) $ooPlayer->position, true, 10, 'font-size:.72rem;padding:.1rem .36rem') ?>
+                <div>
+                    <div class="market-urgent-name"><?= Html::encode($ooPlayer->name) ?></div>
+                    <div class="market-urgent-meta">
+                        <?= $ooIsLoan ? Yii::t('app', 'Loan') : Yii::t('app', 'Sale') ?>
+                        · <?= $ooTeam ? Html::encode($ooTeam->name) : Yii::t('app', 'Unknown club') ?>
+                        <?php if ($outbidOffer->expires_at): ?>
+                            · <span class="auction-countdown market-urgent-countdown" data-expires="<?= (int) $outbidOffer->expires_at ?>" data-prefix="<?= Html::encode(Yii::t('app', 'expires in')) ?> ">--</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <div class="market-urgent-bid">
+                <div class="market-urgent-mine"><?= Yii::t('app', 'Your bid') ?>: <?= $marketMoney((int) $outbidOffer->offered_fee) ?></div>
+                <div class="market-urgent-rival"><i class="bi bi-lightning-fill" aria-hidden="true"></i> <?= Yii::t('app', 'Rival bid') ?>: <?= $marketMoney($ooRivalAmount) ?></div>
+            </div>
+            <button type="button" class="btn btn-gold btn-sm js-bid-open"
+                    data-player="<?= Html::encode($ooPlayer->name) ?>"
+                    data-action="<?= Html::encode(Url::to(['/transfer/make-offer', 'id' => (int) $ooTransfer->id])) ?>"
+                    data-ask="<?= (int) ($ooTransfer->asking_fee ?: $ooTransfer->fee) ?>"
+                    data-type="<?= Html::encode($ooIsLoan ? Yii::t('app', 'Loan') : Yii::t('app', 'Sale')) ?>"
+                    data-current-bid="<?= (int) $outbidOffer->offered_fee ?>"
+                    data-suggested-bid="<?= $ooSuggestedRaise ?>">
+                <i class="bi bi-arrow-up-circle" aria-hidden="true"></i> <?= Yii::t('app', 'Raise') ?>
+            </button>
+        </div>
+        <?php endforeach; ?>
+
+        <?php foreach ($marketOutbidAuctions as $outbidAuction):
+            $outbidBid = $outbidAuction['bid'];
+            $obPool = $outbidAuction['pool'];
+            $obPlayer = $obPool->player;
+            $obPlayerName = $obPlayer?->name ?: Yii::t('app', 'Auction #{id}', ['id' => (int) $outbidBid->market_ref_id]);
+            $obPosition = $obPlayer?->position ?: 'MF';
+            $obHighestBid = (int) ($auctionHighestBids[(int) $outbidBid->market_ref_id] ?? 0);
+            $obSuggestedRaise = max((int) ($obPool->asking_fee ?? 0), FreeAgentAuctionService::suggestedRaise($obHighestBid));
+        ?>
+        <div class="market-urgent-row">
+            <div class="market-urgent-who">
+                <?= UiIconHelper::renderPositionBadge((string) $obPosition, true, 10, 'font-size:.72rem;padding:.1rem .36rem') ?>
+                <div>
+                    <div class="market-urgent-name"><?= Html::encode($obPlayerName) ?></div>
+                    <div class="market-urgent-meta">
+                        <?= Yii::t('app', 'Free agent auction') ?>
+                        · <span class="auction-countdown market-urgent-countdown" data-expires="<?= (int) $obPool->expires_at ?>" data-prefix="<?= Html::encode(Yii::t('app', 'expires in')) ?> ">--</span>
+                    </div>
+                </div>
+            </div>
+            <div class="market-urgent-bid">
+                <div class="market-urgent-mine"><?= Yii::t('app', 'Your bid') ?>: <?= $marketMoney((int) $outbidBid->bid_amount) ?></div>
+                <div class="market-urgent-rival"><i class="bi bi-lightning-fill" aria-hidden="true"></i> <?= Yii::t('app', 'Highest bid') ?>: <?= $marketMoney($obHighestBid) ?></div>
+            </div>
+            <button type="button" class="btn btn-gold btn-sm js-bid-open"
+                    data-player="<?= Html::encode($obPlayerName) ?>"
+                    data-action="<?= Html::encode(Url::to(['/transfer/sign-free-agent', 'id' => (int) $outbidBid->market_ref_id])) ?>"
+                    data-ask="<?= (int) ($obPool->asking_fee ?? 0) ?>"
+                    data-min-bid="<?= $obPool->minimumBid() ?>"
+                    data-type="<?= Html::encode(Yii::t('app', 'Free agent auction')) ?>"
+                    data-current-bid="<?= (int) $outbidBid->bid_amount ?>"
+                    data-suggested-bid="<?= $obSuggestedRaise ?>">
+                <i class="bi bi-arrow-up-circle" aria-hidden="true"></i> <?= Yii::t('app', 'Raise') ?>
+            </button>
+        </div>
+        <?php endforeach; ?>
+
+        <?php foreach ($marketExpiringListings as $expiringListing):
+            $elPlayer = $expiringListing->player;
+            $elConcreteOffers = (int) ($incomingOfferCountByTransfer[(int) $expiringListing->id] ?? 0);
+        ?>
+        <div class="market-urgent-row">
+            <div class="market-urgent-who">
+                <?= UiIconHelper::renderPositionBadge((string) $elPlayer->position, true, 10, 'font-size:.72rem;padding:.1rem .36rem') ?>
+                <div>
+                    <div class="market-urgent-name"><?= Html::encode($elPlayer->name) ?></div>
+                    <div class="market-urgent-meta">
+                        <?= Yii::t('app', 'Concrete offers') ?>: <?= $elConcreteOffers ?>
+                        · <span class="auction-countdown market-urgent-countdown" data-expires="<?= (int) $expiringListing->expires_at ?>" data-prefix="<?= Html::encode(Yii::t('app', 'expires in')) ?> ">--</span>
+                    </div>
+                </div>
+            </div>
+            <div class="market-urgent-bid">
+                <div class="market-urgent-mine"><?= Yii::t('app', 'Request') ?>: <?= $marketMoney((int) ($expiringListing->asking_fee ?: $expiringListing->fee)) ?></div>
+            </div>
+            <?= Html::a(
+                '<i class="bi bi-envelope" aria-hidden="true"></i> ' . Yii::t('app', 'View offers'),
+                ['/transfer/listing', 'id' => (int) $expiringListing->id],
+                ['class' => 'btn btn-outline-secondary btn-sm', 'encode' => false]
+            ) ?>
+        </div>
+        <?php endforeach; ?>
+    </section>
+    <?php endif; ?>
 
     <form method="get" action="<?= Html::encode(Url::to(['/transfer/market'])) ?>" class="gm-card py-3 px-4 mb-4 d-flex align-items-center gap-3 flex-wrap">
         <input type="hidden" name="tab" id="filter-tab" value="<?= Html::encode($activeTab) ?>">
@@ -155,12 +304,12 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                 $mineBadge   = count($myListings);
                 if ($tabId === 'mine' && $mineBadge > 0):
                 ?>
-                <span style="display:inline-flex;align-items:center;justify-content:center;background:var(--gold);color:#000;border-radius:50%;font-size:.6rem;font-weight:900;width:16px;height:16px;margin-left:.3rem"><?= $mineBadge ?></span>
+                <span style="display:inline-flex;align-items:center;justify-content:center;background:var(--gold);color:#000;border-radius:50%;font-size:.64rem;font-weight:900;width:18px;height:18px;margin-left:.3rem"><?= $mineBadge ?></span>
                 <?php
                 endif;
                 if ($tabId === 'offers' && $offersBadge > 0):
                 ?>
-                <span style="display:inline-flex;align-items:center;justify-content:center;background:var(--accent-red);color:#fff;border-radius:50%;font-size:.6rem;font-weight:900;width:16px;height:16px;margin-left:.3rem"><?= $offersBadge ?></span>
+                <span style="display:inline-flex;align-items:center;justify-content:center;background:var(--accent-red);color:#fff;border-radius:50%;font-size:.64rem;font-weight:900;width:18px;height:18px;margin-left:.3rem"><?= $offersBadge ?></span>
                 <?php endif; ?>
             </button>
         </li>
@@ -223,7 +372,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                                     $talents = PlayerAttributeHelper::talents($p, 2);
                                     ?>
                                     <tr data-market-player-id="<?= (int) $p->id ?>"<?= $expiresAt > 0 ? ' data-expire-lock="order"' : '' ?><?= $isFlash ? ' style="background:rgba(251,191,36,.04);border-left:2px solid rgba(251,191,36,.4)"' : '' ?>>
-                                        <td><?= UiIconHelper::renderPositionBadge((string) $p->position, true, 10, 'font-size:.62rem;padding:.14rem .34rem') ?></td>
+                                        <td><?= UiIconHelper::renderPositionBadge((string) $p->position, true, 10, 'font-size:.72rem;padding:.1rem .36rem') ?></td>
                                         <td>
                                             <div class="fw-semibold text-white" style="font-size:.85rem"><?= Html::encode($p->name) ?></div>
                                             <div class="text-muted-gm" style="font-size:.7rem">
@@ -262,21 +411,21 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                                         </td>
                                         <td>
                                             <?php if ($isFlash): ?>
-                                                <span class="badge" style="background:rgba(251,191,36,.2);color:#fbbf24;font-size:.65rem;border:1px solid rgba(251,191,36,.4)">⚡ Flash</span>
+                                                <span class="badge" style="background:rgba(251,191,36,.2);color:#fbbf24;font-size:.74rem;border:1px solid rgba(251,191,36,.4)">⚡ Flash</span>
                                             <?php elseif ($kind === 'market'): ?>
-                                                <span class="badge bg-secondary" style="font-size:.65rem"><?= Yii::t('app', 'Free agent') ?></span>
+                                                <span class="badge bg-secondary" style="font-size:.74rem"><?= Yii::t('app', 'Free agent') ?></span>
                                             <?php elseif ($transfer && $transfer->transfer_type === \app\models\Transfer::TYPE_LOAN): ?>
-                                                <span class="badge" style="background:rgba(59,130,246,.25);color:#93c5fd;font-size:.65rem"><?= Yii::t('app', 'Loan') ?></span>
+                                                <span class="badge" style="background:rgba(59,130,246,.25);color:#93c5fd;font-size:.74rem"><?= Yii::t('app', 'Loan') ?></span>
                                                 <?php if ($transfer->loan_ends_at): ?>
-                                                <div style="font-size:.65rem;color:var(--text-secondary);margin-top:.15rem">
+                                                <div style="font-size:.74rem;color:var(--text-secondary);margin-top:.15rem">
                                                     <?= Yii::t('app', 'until') ?> <?= date('d/m/Y', $transfer->loan_ends_at) ?>
                                                 </div>
                                                 <?php endif; ?>
                                             <?php else: ?>
-                                                <span class="badge bg-secondary" style="font-size:.65rem"><?= Yii::t('app', 'Sale') ?></span>
+                                                <span class="badge bg-secondary" style="font-size:.74rem"><?= Yii::t('app', 'Sale') ?></span>
                                             <?php endif; ?>
                                             <?php if ($interestedClubs > 0): ?>
-                                                <div style="font-size:.63rem;color:#f87171;margin-top:.2rem">
+                                                <div style="font-size:.74rem;color:#f87171;margin-top:.2rem">
                                                     🔥 <?= $interestedClubs ?> <?= Yii::t('app', $interestedClubs === 1 ? 'club interested' : 'clubs interested') ?>
                                                 </div>
                                             <?php endif; ?>
@@ -289,7 +438,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                                                 <span class="text-muted-gm">—</span>
                                             <?php endif; ?>
                                             <?php if ($rivalBidAmount !== null && !$isOwn): ?>
-                                                <div style="font-size:.63rem;color:#f87171;margin-top:.2rem" title="<?= Yii::t('app', 'A rival club has placed a higher bid') ?>">
+                                                <div style="font-size:.74rem;color:#f87171;margin-top:.2rem" title="<?= Yii::t('app', 'A rival club has placed a higher bid') ?>">
                                                     ⚡ €<?= number_format((int) $rivalBidAmount, 0, ',', '.') ?>
                                                 </div>
                                             <?php endif; ?>
@@ -333,7 +482,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                                                     </button>
                                                 <?php elseif ($myTransferOffer): ?>
                                                     <?php /* Manager already has a pending offer on this transfer */ ?>
-                                                    <span class="badge" style="background:rgba(245,158,11,.15);color:var(--gold);font-size:.65rem;border:1px solid rgba(245,158,11,.3);white-space:nowrap">
+                                                    <span class="badge" style="background:rgba(245,158,11,.15);color:var(--gold);font-size:.74rem;border:1px solid rgba(245,158,11,.3);white-space:nowrap">
                                                         ✓ €<?= number_format((int) $myTransferOffer->offered_fee, 0, ',', '.') ?>
                                                     </span>
                                                     <button type="button" class="btn btn-outline-warning btn-sm js-bid-open"
@@ -377,7 +526,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
         <div class="tab-pane fade <?= $activeTab === 'mine' ? 'show active' : '' ?>" id="mine" role="tabpanel">
             <div class="d-flex align-items-center justify-content-between mb-2 px-1">
                 <h3 class="h6 text-white mb-0"><i class="bi bi-tags me-1 text-gold"></i><?= Yii::t('app', 'Active listings') ?></h3>
-                <span class="badge bg-secondary" style="font-size:.65rem"><?= count($myListings) ?></span>
+                <span class="badge bg-secondary" style="font-size:.74rem"><?= count($myListings) ?></span>
             </div>
             <?php if (empty($myListings)): ?>
                 <div class="gm-card p-5 text-center">
@@ -415,7 +564,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                                     tabindex="0"
                                     role="link"
                                     aria-label="<?= Html::encode(Yii::t('app', 'View offers for {name}', ['name' => $mlp->name])) ?>">
-                                    <td><?= UiIconHelper::renderPositionBadge((string) $mlp->position, true, 10, 'font-size:.62rem;padding:.14rem .34rem') ?></td>
+                                    <td><?= UiIconHelper::renderPositionBadge((string) $mlp->position, true, 10, 'font-size:.72rem;padding:.1rem .36rem') ?></td>
                                     <td>
                                         <div class="fw-semibold text-white"><?= Html::encode($mlp->name) ?></div>
                                         <div class="text-muted-gm" style="font-size:.7rem"><?= (int) $mlp->age ?>a</div>
@@ -423,9 +572,9 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                                     <td class="text-center text-gold fw-bold"><?= (int) $mlp->getNaturalOverall() ?></td>
                                     <td>
                                         <?php if ($isLoan): ?>
-                                            <span class="badge" style="background:rgba(59,130,246,.25);color:#93c5fd;font-size:.65rem"><?= Yii::t('app', 'Loan') ?></span>
+                                            <span class="badge" style="background:rgba(59,130,246,.25);color:#93c5fd;font-size:.74rem"><?= Yii::t('app', 'Loan') ?></span>
                                         <?php else: ?>
-                                            <span class="badge bg-secondary" style="font-size:.65rem"><?= Yii::t('app', 'Sale') ?></span>
+                                            <span class="badge bg-secondary" style="font-size:.74rem"><?= Yii::t('app', 'Sale') ?></span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-center text-gold fw-bold">€<?= number_format((int) ($ml->asking_fee ?: $ml->fee), 0, ',', '.') ?></td>
@@ -445,16 +594,16 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                                             <span class="text-muted-gm">—</span>
                                         <?php endif; ?>
                                         <?php if ($concreteOffers > 0): ?>
-                                            <span class="badge ms-1" style="background:rgba(52,211,153,.15);color:#34d399;font-size:.62rem">
+                                            <span class="badge ms-1" style="background:rgba(52,211,153,.15);color:#34d399;font-size:.74rem">
                                                 <i class="bi bi-envelope-fill"></i> <?= $concreteOffers ?>
                                             </span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-center">
                                         <?php if ($isBidMade): ?>
-                                            <span class="badge" style="background:rgba(245,158,11,.15);color:#f59e0b;border:1px solid rgba(245,158,11,.3);font-size:.65rem"><?= Yii::t('app', 'Bid received') ?></span>
+                                            <span class="badge" style="background:rgba(245,158,11,.15);color:#f59e0b;border:1px solid rgba(245,158,11,.3);font-size:.74rem"><?= Yii::t('app', 'Bid received') ?></span>
                                         <?php else: ?>
-                                            <span class="badge" style="background:rgba(100,116,139,.15);color:#94a3b8;font-size:.65rem"><?= Yii::t('app', 'Listed') ?></span>
+                                            <span class="badge" style="background:rgba(100,116,139,.15);color:#94a3b8;font-size:.74rem"><?= Yii::t('app', 'Listed') ?></span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end">
@@ -489,7 +638,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
             <?php endif; ?>
 
             <div class="gm-card mt-4">
-                <h3 class="h6 text-white mb-3"><i class="bi bi-clock-history me-1 text-muted-gm"></i><?= Yii::t('app', 'Listing history') ?> <span class="badge bg-secondary ms-1" style="font-size:.65rem"><?= (int) $historyTotal ?></span></h3>
+                <h3 class="h6 text-white mb-3"><i class="bi bi-clock-history me-1 text-muted-gm"></i><?= Yii::t('app', 'Listing history') ?> <span class="badge bg-secondary ms-1" style="font-size:.74rem"><?= (int) $historyTotal ?></span></h3>
                 <?php if (empty($myListingsHistory)): ?>
                     <div class="text-center py-4">
                         <i class="bi bi-clock-history d-block mb-2 text-muted-gm" style="font-size:2rem;opacity:.4"></i>
@@ -516,17 +665,17 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                             if (!$hlp) continue;
                             $isLoan = $hl->transfer_type === Transfer::TYPE_LOAN;
                             if ($hl->status === Transfer::STATUS_COMPLETED) {
-                                $resultBadge = '<span class="badge" style="background:rgba(52,211,153,.15);color:#34d399;font-size:.63rem">'
+                                $resultBadge = '<span class="badge" style="background:rgba(52,211,153,.15);color:#34d399;font-size:.74rem">'
                                     . ($isLoan ? Yii::t('app', 'Loaned out') : Yii::t('app', 'Sold')) . '</span>';
                             } elseif ($hl->status === Transfer::STATUS_EXPIRED) {
-                                $resultBadge = '<span class="badge" style="background:rgba(100,116,139,.15);color:#94a3b8;font-size:.63rem">'
+                                $resultBadge = '<span class="badge" style="background:rgba(100,116,139,.15);color:#94a3b8;font-size:.74rem">'
                                     . ($isLoan ? Yii::t('app', 'Not loaned') : Yii::t('app', 'Not sold')) . '</span>';
                             } else {
-                                $resultBadge = '<span class="badge" style="background:rgba(248,113,113,.15);color:#f87171;font-size:.63rem">' . Yii::t('app', 'Cancelled') . '</span>';
+                                $resultBadge = '<span class="badge" style="background:rgba(248,113,113,.15);color:#f87171;font-size:.74rem">' . Yii::t('app', 'Cancelled') . '</span>';
                             }
                         ?>
                         <tr>
-                            <td><?= UiIconHelper::renderPositionBadge((string) $hlp->position, true, 10, 'font-size:.62rem;padding:.14rem .34rem') ?></td>
+                            <td><?= UiIconHelper::renderPositionBadge((string) $hlp->position, true, 10, 'font-size:.72rem;padding:.1rem .36rem') ?></td>
                             <td>
                                 <div class="fw-semibold text-white"><?= Html::encode($hlp->name) ?></div>
                                 <div class="text-muted-gm" style="font-size:.7rem"><?= (int) $hlp->age ?>a</div>
@@ -534,9 +683,9 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                             <td class="text-center text-gold fw-bold"><?= (int) $hlp->getNaturalOverall() ?></td>
                             <td>
                                 <?php if ($isLoan): ?>
-                                    <span class="badge" style="background:rgba(59,130,246,.25);color:#93c5fd;font-size:.65rem"><?= Yii::t('app', 'Loan') ?></span>
+                                    <span class="badge" style="background:rgba(59,130,246,.25);color:#93c5fd;font-size:.74rem"><?= Yii::t('app', 'Loan') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-secondary" style="font-size:.65rem"><?= Yii::t('app', 'Sale') ?></span>
+                                    <span class="badge bg-secondary" style="font-size:.74rem"><?= Yii::t('app', 'Sale') ?></span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center text-gold">€<?= number_format((int) ($hl->asking_fee ?: $hl->fee), 0, ',', '.') ?></td>
@@ -595,7 +744,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                 ?>
                 <div class="d-flex justify-content-between align-items-center py-2 px-2 border-bottom <?= $isOutbid ? 'market-offer-outbid' : '' ?>" style="border-color:var(--border)!important">
                     <div class="d-flex align-items-center gap-2">
-                        <?= \app\components\UiIconHelper::renderPositionBadge((string) $toPlayer->position, true, 9, 'font-size:.6rem;padding:.1rem .3rem') ?>
+                        <?= \app\components\UiIconHelper::renderPositionBadge((string) $toPlayer->position, true, 9, 'font-size:.72rem;padding:.1rem .36rem') ?>
                         <div>
                             <div class="text-white small fw-bold"><?= Html::encode($toPlayer->name) ?></div>
                             <div class="text-muted-gm" style="font-size:.72rem">
@@ -623,7 +772,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                         </div>
                     </div>
                     <div class="d-flex gap-1 align-items-center">
-                        <span class="badge" style="background:<?= $sc['bg'] ?>;color:<?= $sc['color'] ?>;border:1px solid <?= $sc['color'] ?>44;font-size:.65rem"><?= $sc['label'] ?></span>
+                        <span class="badge" style="background:<?= $sc['bg'] ?>;color:<?= $sc['color'] ?>;border:1px solid <?= $sc['color'] ?>44;font-size:.74rem"><?= $sc['label'] ?></span>
                         <?php if ($isOutbid && $toTransfer): ?>
                             <button type="button"
                                     class="btn btn-outline-danger btn-sm js-bid-open"
@@ -661,7 +810,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                 <div class="d-flex justify-content-between align-items-center py-2 px-2 border-bottom <?= $isAuctionOutbid ? 'market-offer-outbid' : '' ?>" style="border-color:var(--border)!important">
                     <div>
                         <div class="d-flex align-items-center gap-2">
-                            <?= \app\components\UiIconHelper::renderPositionBadge((string) $bidPosition, true, 9, 'font-size:.6rem;padding:.1rem .3rem') ?>
+                            <?= \app\components\UiIconHelper::renderPositionBadge((string) $bidPosition, true, 9, 'font-size:.72rem;padding:.1rem .36rem') ?>
                             <span class="text-white small fw-bold"><?= Html::encode($bidPlayerName) ?></span>
                         </div>
                         <div class="text-muted-gm" style="font-size:.72rem">
@@ -772,7 +921,7 @@ $pagerUrl = static function (array $extra = []) use ($q, $pos, $minOverall, $lis
                         <?php endif; ?>
                         <span class="text-white ms-2"><?= Html::encode((string)($bid->result_note ?? '')) ?></span>
                     </div>
-                    <div class="text-muted-gm" style="font-size:.68rem">
+                    <div class="text-muted-gm" style="font-size:.74rem">
                         <?= $bid->resolved_at ? date('d/m H:i', (int)$bid->resolved_at) : '' ?>
                     </div>
                 </div>
