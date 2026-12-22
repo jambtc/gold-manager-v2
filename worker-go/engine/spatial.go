@@ -109,13 +109,31 @@ type SpatialState struct {
 	queue      []MatchFrame
 	queueHoldS float64
 	queueWaitS float64
+	// ballPath (SIP-0306 tactic staging): ball-only waypoints still to visit before the ball
+	// heads for the current target's own ball position (its last element). Independent of the
+	// players, who chase their targets meanwhile -- the team moves while the ball is passed.
+	ballPath []ballWaypoint
+	// endsSwapped echoes the latest target's MatchFrame.EndsSwapped into Frame().
+	endsSwapped bool
 }
+
+// ballPathBudget caps the ball's whole route (current position -> waypoints -> final ball) in
+// normalized pitch units: at BallMaxSpeed that is under two seconds, inside the 2.5s logical
+// tick spacing, so the tick's real outcome position is still reached before the next tick
+// replaces the target. Over budget, the EARLIEST waypoints are dropped first: the pass that
+// leads into the outcome is the one worth keeping.
+const ballPathBudget = 0.45
+
+// ballWaypointReach: the ball moves on to the next waypoint once this close (1m-ish), so a
+// slower animation cadence (where the eased ball approaches but never lands exactly) cannot stall
+// the route.
+const ballWaypointReach = 0.01
 
 // NewSpatialState builds a spatial layer already AT the given frame: a brand-new match (or a
 // viewer reconnecting, SIP-0306 section 4) must not animate a flight from (0,0) to the current
 // play, it should simply start where the game already is.
 func NewSpatialState(frame MatchFrame) *SpatialState {
-	s := &SpatialState{minute: frame.Minute}
+	s := &SpatialState{minute: frame.Minute, endsSwapped: frame.EndsSwapped}
 	s.players = make([]spatialPlayer, 0, len(frame.Players))
 	for _, p := range frame.Players {
 		s.players = append(s.players, spatialPlayer{
@@ -170,6 +188,8 @@ func (s *SpatialState) SetTarget(frame MatchFrame) {
 	}
 	s.players = kept
 	s.ball.TargetX, s.ball.TargetY = frame.BallX, frame.BallY
+	s.endsSwapped = frame.EndsSwapped
+	s.ballPath = nil // a new target always supersedes an unfinished route, like the queue below
 	// A plain SetTarget (an ordinary logical tick) always supersedes any waypoints left over from
 	// an earlier staged sequence that never finished playing out within its tick's time budget --
 	// SetTargetSequence re-queues its own right after calling this, so this never fights it.
@@ -191,6 +211,35 @@ func (s *SpatialState) SetTargetSequence(frames []MatchFrame, holdSeconds float6
 	s.queueWaitS = 0
 }
 
+// SetBallPath routes the ball through path (absolute frame coordinates) before it reaches the
+// ball position of the target already set by SetTarget/SetTargetSequence -- call it right after
+// those. The route is trimmed from the front to ballPathBudget, measured from where the ball is
+// now; an empty path, or one that does not fit at all, leaves the plain straight chase as is.
+func (s *SpatialState) SetBallPath(path []ballWaypoint) {
+	if len(path) == 0 {
+		return
+	}
+	final := ballWaypoint{X: s.ball.TargetX, Y: s.ball.TargetY}
+	route := append(append([]ballWaypoint(nil), path...), final)
+	for len(route) > 1 && routeLength(s.ball.X, s.ball.Y, route) > ballPathBudget {
+		route = route[1:]
+	}
+	if len(route) == 1 {
+		return
+	}
+	s.ball.TargetX, s.ball.TargetY = route[0].X, route[0].Y
+	s.ballPath = route[1:]
+}
+
+func routeLength(x, y float64, route []ballWaypoint) float64 {
+	total := 0.0
+	for _, w := range route {
+		total += math.Hypot(w.X-x, w.Y-y)
+		x, y = w.X, w.Y
+	}
+	return total
+}
+
 // Step advances every player and the ball toward its current target by dt seconds, each at its
 // own speed cap (goalkeeper vs. outfield; the ball separately and faster). Call this on the
 // animation cadence (4 Hz, i.e. dt=0.25, to start) — NOT on the logical tick cadence, which
@@ -205,6 +254,11 @@ func (s *SpatialState) Step(dt float64) {
 		s.players[i].step(dt, speed)
 	}
 	s.ball.step(dt, BallMaxSpeed)
+	if len(s.ballPath) > 0 && math.Hypot(s.ball.TargetX-s.ball.X, s.ball.TargetY-s.ball.Y) <= ballWaypointReach {
+		next := s.ballPath[0]
+		s.ballPath = s.ballPath[1:]
+		s.ball.TargetX, s.ball.TargetY = next.X, next.Y
+	}
 	if len(s.queue) > 0 && s.Settled() {
 		s.queueWaitS += dt
 		if s.queueWaitS >= s.queueHoldS {
@@ -227,11 +281,12 @@ func (s *SpatialState) Frame() MatchFrame {
 		players[i] = PlayerPos{ID: p.ID, Side: p.Side, GK: p.GK, X: p.X, Y: p.Y}
 	}
 	return MatchFrame{
-		Version: PositionFrameVersion,
-		Minute:  s.minute,
-		BallX:   s.ball.X,
-		BallY:   s.ball.Y,
-		Players: players,
+		Version:     PositionFrameVersion,
+		Minute:      s.minute,
+		BallX:       s.ball.X,
+		BallY:       s.ball.Y,
+		Players:     players,
+		EndsSwapped: s.endsSwapped,
 	}
 }
 
@@ -240,6 +295,9 @@ func (s *SpatialState) Frame() MatchFrame {
 // snapshot at all.
 func (s *SpatialState) Settled() bool {
 	const eps = 1e-9
+	if len(s.ballPath) > 0 {
+		return false // the ball still has teammates to visit
+	}
 	if math.Hypot(s.ball.TargetX-s.ball.X, s.ball.TargetY-s.ball.Y) > eps {
 		return false
 	}
