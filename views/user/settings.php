@@ -42,7 +42,7 @@ $inputStyle = 'background:rgba(255,255,255,.06);border:1px solid var(--border);c
         <!-- ── Account ── -->
         <div class="col-lg-6">
             <div class="gm-card h-100">
-                <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Account') ?></h3>
+                <h2 class="h5 text-white mb-3"><?= Yii::t('app', 'Account') ?></h2>
                 <div class="d-flex justify-content-between py-2 border-bottom border-secondary">
                     <span class="text-muted-gm"><?= Yii::t('app', 'Username') ?></span>
                     <span class="text-white fw-bold"><?= Html::encode($user->username) ?></span>
@@ -61,7 +61,7 @@ $inputStyle = 'background:rgba(255,255,255,.06);border:1px solid var(--border);c
         <!-- ── Club ── -->
         <div class="col-lg-6">
             <div class="gm-card h-100">
-                <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Club') ?></h3>
+                <h2 class="h5 text-white mb-3"><?= Yii::t('app', 'Club') ?></h2>
                 <?php if ($team): ?>
                     <div class="d-flex justify-content-between py-2 border-bottom border-secondary">
                         <span class="text-muted-gm"><?= Yii::t('app', 'Team') ?></span>
@@ -205,7 +205,7 @@ $inputStyle = 'background:rgba(255,255,255,.06);border:1px solid var(--border);c
 
     <!-- ── Settings: email + language ── -->
     <div class="gm-card mt-4">
-        <h3 class="h5 text-white mb-3"><i class="bi bi-gear text-gold me-2"></i><?= Yii::t('app', 'Settings') ?></h3>
+        <h2 class="h5 text-white mb-3"><i class="bi bi-gear text-gold me-2"></i><?= Yii::t('app', 'Settings') ?></h2>
         <div class="row g-4">
 
             <!-- Email -->
@@ -259,7 +259,7 @@ $inputStyle = 'background:rgba(255,255,255,.06);border:1px solid var(--border);c
 
     <!-- ── Change password ── -->
     <div class="gm-card mt-4">
-        <h3 class="h5 text-white mb-3"><i class="bi bi-lock text-gold me-2"></i><?= Yii::t('app', 'Change password') ?></h3>
+        <h2 class="h5 text-white mb-3"><i class="bi bi-lock text-gold me-2"></i><?= Yii::t('app', 'Change password') ?></h2>
         <?= Html::beginForm(['/user/change-password'], 'post', ['class' => 'row g-3']) ?>
             <div class="col-md-4">
                 <label class="form-label text-muted-gm small mb-1"><?= Yii::t('app', 'Current password') ?></label>
@@ -281,7 +281,7 @@ $inputStyle = 'background:rgba(255,255,255,.06);border:1px solid var(--border);c
 
     <!-- ── Account deletion ── -->
     <div class="gm-card mt-4">
-        <h3 class="h5 text-white mb-3"><i class="bi bi-exclamation-octagon text-danger me-2"></i><?= Yii::t('app', 'Account deletion') ?></h3>
+        <h2 class="h5 text-white mb-3"><i class="bi bi-exclamation-octagon text-danger me-2"></i><?= Yii::t('app', 'Account deletion') ?></h2>
 
         <?php if ($user->scheduled_deletion_at): ?>
             <?php if ($user->scheduled_deletion_reason === User::DELETION_REASON_USER_REQUEST): ?>
@@ -416,7 +416,7 @@ $tgMatchCategories = [
      ])) ?>">
 
     <div class="d-flex align-items-center justify-content-between mb-3">
-        <h3 class="h5 text-white mb-0"><i class="bi bi-telegram text-gold me-2"></i><?= Yii::t('app', 'Telegram notifications') ?></h3>
+        <h2 class="h5 text-white mb-0"><i class="bi bi-telegram text-gold me-2"></i><?= Yii::t('app', 'Telegram notifications') ?></h2>
         <?php if ($tgLinked): ?>
         <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" id="tg-toggle" <?= $tgEnabled ? 'checked' : '' ?>>

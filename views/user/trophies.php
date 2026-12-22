@@ -33,7 +33,7 @@ $this->params['breadcrumbs'][] = $this->title;
         <!-- ── Trophy grid ── -->
         <div class="col-lg-8">
             <div class="gm-card">
-                <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Trophies') ?></h3>
+                <h2 class="h5 text-white mb-3"><?= Yii::t('app', 'Trophies') ?></h2>
 
                 <?php if (empty($trophies)): ?>
                     <p class="text-muted-gm mb-0"><?= Yii::t('app', 'No trophies yet. Win a league title or earn promotion to get your first one!') ?></p>
@@ -61,7 +61,7 @@ $this->params['breadcrumbs'][] = $this->title;
             <!-- Reputation -->
             <?php if ($reputation): ?>
             <div class="gm-card mb-4">
-                <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Reputation') ?></h3>
+                <h2 class="h5 text-white mb-3"><?= Yii::t('app', 'Reputation') ?></h2>
                 <?php
                 $tierColors = [
                     ManagerReputation::TIER_UNKNOWN  => '#6c757d',
@@ -70,10 +70,15 @@ $this->params['breadcrumbs'][] = $this->title;
                     ManagerReputation::TIER_RESPECTED=> '#fd7e14',
                     ManagerReputation::TIER_ELITE    => '#ffc107',
                 ];
+                $tierTextColors = [
+                    ManagerReputation::TIER_RESPECTED => '#1a1a1a',
+                    ManagerReputation::TIER_ELITE     => '#1a1a1a',
+                ];
                 $tc = $tierColors[(string) $reputation->tier] ?? '#6c757d';
+                $tcText = $tierTextColors[(string) $reputation->tier] ?? '#fff';
                 ?>
                 <div class="d-flex align-items-center gap-2 mb-2">
-                    <span class="badge" style="background:<?= $tc ?>"><?= Html::encode((string) $reputation->tier) ?></span>
+                    <span class="badge" style="background:<?= $tc ?>;color:<?= $tcText ?>"><?= Html::encode((string) $reputation->tier) ?></span>
                     <span class="text-muted-gm small"><?= (int) $reputation->score ?>/100</span>
                 </div>
                 <div class="row g-2 text-center">
@@ -95,7 +100,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
             <!-- Season history -->
             <div class="gm-card">
-                <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Season History') ?></h3>
+                <h2 class="h5 text-white mb-3"><?= Yii::t('app', 'Season History') ?></h2>
                 <?php if (empty($seasonHistory)): ?>
                     <p class="text-muted-gm small mb-0"><?= Yii::t('app', 'No archived seasons yet.') ?></p>
                 <?php else: ?>
