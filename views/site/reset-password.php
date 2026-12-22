@@ -29,7 +29,7 @@ $this->title = Yii::t('app', 'Reset password');
         <?= Html::beginForm(['/site/reset-password', 'token' => $token], 'post') ?>
         <div class="auth-input-group">
             <label class="form-label small text-secondary">
-                <?= Yii::t('app', 'New password') ?> <span class="text-muted-gm" style="font-size:.75em"><?= Yii::t('app', '(minimum 6 characters)') ?></span>
+                <?= Yii::t('app', 'New password') ?> <span class="auth-label-hint"><?= Yii::t('app', '(minimum 6 characters)') ?></span>
             </label>
             <input type="password" name="password" class="form-control" placeholder="••••••••" required autofocus>
         </div>

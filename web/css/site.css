@@ -692,6 +692,32 @@ h1, h2, h3, h4 {
     margin-bottom: 1.5rem;
 }
 
+/* SIP-0307 lotto 11: varianti dalle pagine di accesso del prototipo. */
+.auth-card--wide { max-width: 480px; }
+
+.auth-badge--block {
+    display: flex;
+    text-align: left;
+    border-radius: 0.6rem;
+    padding: 0.5rem 0.8rem;
+    margin-bottom: 1.3rem;
+}
+
+.auth-badge .bi-info-circle { color: var(--gold); flex-shrink: 0; }
+.auth-badge .bi-check-circle { color: #4ade80; flex-shrink: 0; }
+
+.auth-footer--tight {
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+}
+
+.auth-input-group label .auth-label-hint {
+    text-transform: none;
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--text-secondary);
+}
+
 /* ── Dropdown options: native <option>/<optgroup> popups ignore the
    translucent .form-select background, so force a solid dark theme
    to avoid white-on-white text (e.g. the timezone selector). ───── */

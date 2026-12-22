@@ -42,7 +42,7 @@ $this->title = Yii::t('app', 'Login');
                     'class'       => 'form-control',
                     'placeholder' => '••••••••',
                 ],
-            ])->passwordInput()->label('Password') ?>
+            ])->passwordInput()->label(Yii::t('app', 'Password')) ?>
         </div>
 
         <div class="mb-3">
@@ -58,7 +58,7 @@ $this->title = Yii::t('app', 'Login');
 
         <hr class="auth-divider">
 
-        <div class="auth-footer mb-2">
+        <div class="auth-footer auth-footer--tight">
             <?= Html::a(Yii::t('app', 'Forgot your password?'), ['/site/forgot-password'], ['class' => 'text-gold']) ?>
         </div>
         <div class="auth-footer">
