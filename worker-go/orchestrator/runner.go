@@ -346,6 +346,8 @@ var jobEndpoint = map[string]string{
 	"account.retention_scan":    "/orchestrator/retention-scan",
 	"account.retention_delete":  "/orchestrator/retention-delete",
 	"account.prune_access_logs": "/orchestrator/prune-access-logs",
+	// transfer market retention (SIP-0311)
+	"market.prune_expired_transfers": "/orchestrator/prune-expired-transfers",
 }
 
 func (r *Runner) execScheduleJob(row scheduleRow) (map[string]any, error) {

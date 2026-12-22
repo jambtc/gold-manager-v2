@@ -104,7 +104,12 @@ class TransferController extends Controller
         } elseif ($listingType === 'loan') {
             $listedQuery->andWhere(['t.transfer_type' => Transfer::TYPE_LOAN]);
         }
-        $transfers = $listingType === 'free' ? [] : $listedQuery->orderBy(['t.listed_at' => SORT_DESC])->all();
+        // Safety cap: the active listed/bid market keeps growing with the league and has no
+        // retention job yet (SIP-0299 only covers account data, not expired transfers/offers).
+        // Without a cap this eager ->with() fetch is unbounded and repeats actionLoans()'s crash
+        // once the active count outgrows HeavyRequestGuard's 512M ceiling.
+        $queryCap = 10000;
+        $transfers = $listingType === 'free' ? [] : $listedQuery->orderBy(['t.listed_at' => SORT_DESC])->limit($queryCap)->all();
         if ($minOverall > 0) {
             $transfers = array_values(array_filter(
                 $transfers,
@@ -445,14 +450,16 @@ class TransferController extends Controller
         $maxFee   = (int) Yii::$app->request->get('max_fee', 0);
         $maxAge   = (int) Yii::$app->request->get('max_age', 0);
         $perPage  = 20;
+        // Le inserzioni scadute si accumulano (SIP-0299, non ancora applicata): senza un tetto
+        // la query carica in memoria ogni riga attiva (migliaia) ed esaurisce il memory_limit.
+        $queryCap = 500;
 
         $loanQuery = Transfer::find()
             ->alias('t')
             ->where(['t.status' => [Transfer::STATUS_LISTED, Transfer::STATUS_BID_MADE]])
             ->andWhere(['t.transfer_type' => Transfer::TYPE_LOAN])
             ->andWhere(['<>', 't.from_team_id', (int) $team->id])
-            ->innerJoin(['p' => Player::tableName()], 'p.id = t.player_id')
-            ->with(['player', 'fromTeam']);
+            ->innerJoin(['p' => Player::tableName()], 'p.id = t.player_id');
 
         if ($search !== '') {
             $loanQuery->andWhere(['like', 'p.name', $search]);
@@ -467,7 +474,13 @@ class TransferController extends Controller
             $loanQuery->andWhere(['<=', 'p.age', $maxAge]);
         }
 
-        $loanTransfers = $loanQuery->orderBy(['t.listed_at' => SORT_DESC])->all();
+        $loanTotal = (int) (clone $loanQuery)->count();
+
+        $loanTransfers = (clone $loanQuery)
+            ->with(['player', 'fromTeam'])
+            ->orderBy(['t.listed_at' => SORT_DESC])
+            ->limit($queryCap)
+            ->all();
         if ($minSkill > 0) {
             $loanTransfers = array_values(array_filter($loanTransfers, static function (Transfer $t) use ($minSkill): bool {
                 return $t->player !== null && (int) $t->player->getNaturalOverall() >= $minSkill;
@@ -490,6 +503,7 @@ class TransferController extends Controller
                 'sortTs' => (int) ($transfer->listed_at ?? 0),
             ];
         }
+        $loanRows = array_slice($loanRows, 0, $perPage);
 
         // SIP-0172 #8: the loan market must never permanently show zero
         // results. Top it up from CPU squad surplus and rebuild the rows.
@@ -497,7 +511,12 @@ class TransferController extends Controller
         if (count($loanRows) < $minResults) {
             $generated = \app\components\LoanMarketScoutingService::generateCandidates($minResults - count($loanRows));
             if ($generated > 0) {
-                $loanTransfers = $loanQuery->all();
+                $loanTotal = (int) (clone $loanQuery)->count();
+                $loanTransfers = (clone $loanQuery)
+                    ->with(['player', 'fromTeam'])
+                    ->orderBy(['t.listed_at' => SORT_DESC])
+                    ->limit($queryCap)
+                    ->all();
                 if ($minSkill > 0) {
                     $loanTransfers = array_values(array_filter($loanTransfers, static function (Transfer $t) use ($minSkill): bool {
                         return $t->player !== null && (int) $t->player->getNaturalOverall() >= $minSkill;
@@ -520,6 +539,7 @@ class TransferController extends Controller
                         'sortTs' => (int) ($transfer->listed_at ?? 0),
                     ];
                 }
+                $loanRows = array_slice($loanRows, 0, $perPage);
             }
         }
 
@@ -570,7 +590,7 @@ class TransferController extends Controller
             'minSkill' => $minSkill,
             'maxFee' => $maxFee,
             'maxAge' => $maxAge,
-            'loanTotal' => count($loanRows),
+            'loanTotal' => $loanTotal,
             'pendingCount' => count($incomingLoanOffers),
         ]);
     }
