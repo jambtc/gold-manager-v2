@@ -45,7 +45,7 @@ $detailTier = static fn(int $efficiency): int => Staff::efficiencyTier($efficien
 $tierBadge = static function (int $efficiency) use ($detailTier): string {
     $tier = $detailTier($efficiency);
     return sprintf(
-        '<span class="badge" style="background:rgba(245,158,11,.12);color:#fbbf24;font-size:.7rem">T%s</span>',
+        '<span class="badge" style="background:rgba(245,158,11,.12);color:#fbbf24;font-size:.74rem">T%s</span>',
         $tier
     );
 };
@@ -79,6 +79,85 @@ $orderedRoles = [
         </div>
     </div>
 
+    <?php
+    // SIP-0307 lotto 8 (Club): contratti in scadenza e offerte d'asta vicine alla
+    // chiusura diventano una zona dominante in cima, invece di un badge nella
+    // card o un conto alla rovescia dentro la tabella del mercato.
+    $expiringStaff = array_values(array_filter($staff, static fn($s) => $s->isExpiring($currentSeason)));
+    $auctionClosingSoonSeconds = 3 * 3600;
+    $closingSoonOffers = array_values(array_filter($pendingOffers, static function ($po) use ($auctionClosingSoonSeconds) {
+        $cand = $po['candidate'];
+        if (!$cand) {
+            return false;
+        }
+        $remaining = (int) $cand->expires_at - time();
+        return $remaining > 0 && $remaining <= $auctionClosingSoonSeconds;
+    }));
+    ?>
+    <?php if (!empty($expiringStaff) || !empty($closingSoonOffers)): ?>
+        <section class="staff-today">
+            <h2><i class="bi bi-hourglass-split"></i> <?= Yii::t('app', 'Expiring contracts and auctions closing soon') ?></h2>
+            <?php foreach ($expiringStaff as $member): ?>
+                <div class="staff-today-row">
+                    <div class="ic"><?= $roleIcon((string) $member->role) ?></div>
+                    <div>
+                        <h3>
+                            <?= Html::encode((string) $member->name) ?>
+                            <span class="badge staff-badge-expiring"><?= Yii::t('app', 'Expiring') ?></span>
+                        </h3>
+                        <div class="sub">
+                            <?= Html::encode($roleLabel((string) $member->role)) ?> · <?= Yii::t('app', 'Eff.') ?> <?= (int) $member->efficiency ?> (T<?= $detailTier((int) $member->efficiency) ?>) · <?= Yii::t('app', 'End') ?>: S<?= (int) $member->contract_ends ?>
+                        </div>
+                    </div>
+                    <div class="meta meta-wage">
+                        <?= Yii::t('app', 'Wage') ?><strong>€<?= number_format((int) round((int) $member->salary / 12), 0, ',', '.') ?>/<?= Yii::t('app', 'mo') ?></strong>
+                    </div>
+                    <div class="act">
+                        <?= Html::beginForm(['/staff/renew', 'id' => $member->id], 'post', ['class' => 'd-inline-flex gap-1 align-items-center']) ?>
+                            <?= Html::hiddenInput('seasons', 2) ?>
+                            <?= Html::submitButton('<i class="bi bi-arrow-repeat"></i> ' . Yii::t('app', 'Renew'), ['class' => 'btn btn-gold btn-sm text-nowrap', 'encode' => false]) ?>
+                        <?= Html::endForm() ?>
+                        <a class="btn btn-outline-secondary btn-sm js-staff-goto-card" href="#staff-card-<?= Html::encode((string) $member->role) ?>" data-card="staff-card-<?= Html::encode((string) $member->role) ?>"><?= Yii::t('app', 'Details') ?></a>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+            <?php foreach ($closingSoonOffers as $po):
+                /** @var \app\models\MarketBid $bid */
+                $bid = $po['bid'];
+                $cand = $po['candidate'];
+            ?>
+                <div class="staff-today-row" data-expire-lock="order">
+                    <div class="ic"><i class="bi bi-binoculars"></i></div>
+                    <div>
+                        <h3>
+                            <?= Yii::t('app', 'Offer for {name}', ['name' => Html::encode((string) $cand->name)]) ?>
+                            <span class="badge staff-badge-auction"><?= Yii::t('app', 'Auction') ?></span>
+                        </h3>
+                        <div class="sub">
+                            <?= Html::encode($roleLabel((string) $cand->role)) ?> · <?= Yii::t('app', 'Your') ?>: €<?= number_format((int) $bid->bid_amount, 0, ',', '.') ?>/<?= Yii::t('app', 'yr') ?>
+                            · <span class="auction-countdown" data-expires="<?= (int) $cand->expires_at ?>" data-prefix="<?= Yii::t('app', 'scade tra ') ?>">--</span>
+                        </div>
+                    </div>
+                    <div class="meta meta-request">
+                        <?= Yii::t('app', 'Request') ?><strong>€<?= number_format((int) $cand->salary, 0, ',', '.') ?>/<?= Yii::t('app', 'yr') ?></strong>
+                    </div>
+                    <div class="act">
+                        <button type="button"
+                                class="btn btn-gold btn-sm js-bid-open"
+                                data-candidate="<?= Html::encode((string) $cand->name) ?>"
+                                data-role="<?= Html::encode($roleLabel((string) $cand->role)) ?>"
+                                data-action="<?= Html::encode(\yii\helpers\Url::to(['/staff/negotiate', 'id' => (int) $cand->id])) ?>"
+                                data-ask="<?= (int) $cand->salary ?>"
+                                data-current-bid="<?= (int) $bid->bid_amount ?>"
+                                data-expires="<?= (int) $cand->expires_at ?>">
+                            <i class="bi bi-pencil"></i> <?= Yii::t('app', 'Edit offer') ?>
+                        </button>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+
     <ul class="nav nav-tabs mb-4" id="staffTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="current-tab" data-bs-toggle="tab" data-bs-target="#current" type="button" role="tab">
@@ -109,7 +188,7 @@ $orderedRoles = [
                     $member = $staffByRole[$role] ?? null;
                 ?>
                     <div class="col-lg-6">
-                        <div class="gm-card h-100">
+                        <div class="gm-card h-100" id="staff-card-<?= Html::encode($role) ?>">
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <div>
                                     <div class="fw-bold text-white">
@@ -128,7 +207,7 @@ $orderedRoles = [
                                         <div class="text-muted-gm" style="font-size:.72rem">
                                             <?= Yii::t('app', 'End') ?>: S<?= (int) $member->contract_ends ?>
                                             <?php if ($member->isExpiring($currentSeason)): ?>
-                                                <span class="badge" style="font-size:.6rem;background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.4)"><?= Yii::t('app', 'Expiring') ?></span>
+                                                <span class="badge staff-badge-expiring"><?= Yii::t('app', 'Expiring') ?></span>
                                             <?php endif; ?>
                                         </div>
                                     <?php else: ?>
@@ -140,10 +219,10 @@ $orderedRoles = [
                                 <div class="small text-muted-gm mb-3">
                                     <?= Yii::t('app', 'Skills') ?> <?= (int) $member->ability ?> · <?= Yii::t('app', 'Motivation') ?> <?= (int) $member->motivation ?> · <?= Yii::t('app', 'Experience') ?> <?= (int) $member->experience ?>
                                     <?php if ($role === Staff::ROLE_HEAD_COACH && !empty($member->playing_style)): ?>
-                                        <span class="ms-2 badge" style="font-size:.62rem;background:<?= Staff::styleColor((string) $member->playing_style) ?>20;color:<?= Staff::styleColor((string) $member->playing_style) ?>;border:1px solid <?= Staff::styleColor((string) $member->playing_style) ?>40" title="<?= Html::encode(Staff::styleLabel((string) $member->playing_style)) ?>"><?= Staff::styleIcon((string) $member->playing_style) ?> <?= Staff::styleLabel((string) $member->playing_style) ?></span>
+                                        <span class="ms-2 badge" style="font-size:.72rem;background:<?= Staff::styleColor((string) $member->playing_style) ?>20;color:<?= Staff::styleColor((string) $member->playing_style) ?>;border:1px solid <?= Staff::styleColor((string) $member->playing_style) ?>40" title="<?= Html::encode(Staff::styleLabel((string) $member->playing_style)) ?>"><?= Staff::styleIcon((string) $member->playing_style) ?> <?= Staff::styleLabel((string) $member->playing_style) ?></span>
                                     <?php endif; ?>
                                     <?php if ($role === Staff::ROLE_HEAD_COACH && !empty($member->trait)): ?>
-                                        <span class="ms-1 badge" style="font-size:.62rem;background:rgba(245,158,11,.14);color:var(--gold);border:1px solid rgba(245,158,11,.35)" title="<?= Html::encode(Staff::traitDescription((string) $member->trait)) ?>">★ <?= Html::encode(Staff::traitLabel((string) $member->trait)) ?></span>
+                                        <span class="ms-1 badge" style="font-size:.72rem;background:rgba(245,158,11,.14);color:var(--gold);border:1px solid rgba(245,158,11,.35)" title="<?= Html::encode(Staff::traitDescription((string) $member->trait)) ?>">★ <?= Html::encode(Staff::traitLabel((string) $member->trait)) ?></span>
                                     <?php endif; ?>
                                 </div>
                                 <?php if ($role === Staff::ROLE_HEAD_COACH && (string) ($member->trait ?? '') === Staff::TRAIT_MOTIVATOR): ?>
@@ -176,7 +255,7 @@ $orderedRoles = [
                                         <?= Html::beginForm(['/staff/fire', 'id' => $member->id], 'post', ['class' => 'd-inline']) ?>
                                             <button type="button"
                                                     class="btn btn-outline-danger btn-sm"
-                                                    onclick="window.gmConfirm(<?= json_encode(Yii::t('app', 'Fire {name}? Termination fee: €{fee}', ['name' => $member->name, 'fee' => number_format($proFee, 0, ',', '.')])) ?>).then(function(ok){if(ok)this.closest('form').submit();}.bind(this))">
+                                                    onclick="window.gmConfirm(<?= Html::encode(json_encode(Yii::t('app', 'Fire {name}? Termination fee: €{fee}', ['name' => $member->name, 'fee' => number_format($proFee, 0, ',', '.')]))) ?>).then(function(ok){if(ok)this.closest('form').submit();}.bind(this))">
                                                 <?= Yii::t('app', 'Fire') ?>
                                             </button>
                                         <?= Html::endForm() ?>
@@ -226,10 +305,10 @@ $orderedRoles = [
                                         <span class="me-1 text-gold"><?= $roleIcon((string) $cand->role) ?></span>
                                         <?= Html::encode($roleLabel((string) $cand->role)) ?>
                                         <?php if ((string) $cand->role === Staff::ROLE_HEAD_COACH && !empty($cand->playing_style)): ?>
-                                            <span class="badge ms-1" style="font-size:.55rem;background:<?= Staff::styleColor((string) $cand->playing_style) ?>20;color:<?= Staff::styleColor((string) $cand->playing_style) ?>;border:1px solid <?= Staff::styleColor((string) $cand->playing_style) ?>40" title="<?= Html::encode(Staff::styleLabel((string) $cand->playing_style)) ?>"><?= Staff::styleIcon((string) $cand->playing_style) ?> <?= Staff::styleLabel((string) $cand->playing_style) ?></span>
+                                            <span class="badge ms-1" style="font-size:.72rem;background:<?= Staff::styleColor((string) $cand->playing_style) ?>20;color:<?= Staff::styleColor((string) $cand->playing_style) ?>;border:1px solid <?= Staff::styleColor((string) $cand->playing_style) ?>40" title="<?= Html::encode(Staff::styleLabel((string) $cand->playing_style)) ?>"><?= Staff::styleIcon((string) $cand->playing_style) ?> <?= Staff::styleLabel((string) $cand->playing_style) ?></span>
                                         <?php endif; ?>
                                         <?php if ((string) $cand->role === Staff::ROLE_HEAD_COACH && !empty($cand->trait)): ?>
-                                            <span class="badge ms-1" style="font-size:.55rem;background:rgba(245,158,11,.14);color:var(--gold);border:1px solid rgba(245,158,11,.35)" title="<?= Html::encode(Staff::traitDescription((string) $cand->trait)) ?>">★ <?= Html::encode(Staff::traitLabel((string) $cand->trait)) ?></span>
+                                            <span class="badge ms-1" style="font-size:.72rem;background:rgba(245,158,11,.14);color:var(--gold);border:1px solid rgba(245,158,11,.35)" title="<?= Html::encode(Staff::traitDescription((string) $cand->trait)) ?>">★ <?= Html::encode(Staff::traitLabel((string) $cand->trait)) ?></span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-center"><?= (int) $cand->ability ?></td>
@@ -318,7 +397,7 @@ $orderedRoles = [
                         <?php endif; ?>
                         <span class="text-white ms-2"><?= Html::encode((string) ($bid->result_note ?? '')) ?></span>
                     </div>
-                    <div class="text-muted-gm" style="font-size:.68rem">
+                    <div class="text-muted-gm" style="font-size:.72rem">
                         <?= $bid->resolved_at ? date('d/m H:i', (int) $bid->resolved_at) : '' ?>
                     </div>
                 </div>
@@ -337,9 +416,9 @@ $orderedRoles = [
                             <?php
                             $reasonBadge = static function (string $reason): string {
                                 return match ($reason) {
-                                    'hired'   => '<span class="badge" style="background:rgba(34,197,94,.15);color:#22c55e;font-size:.65rem">↗ ' . Yii::t('app', 'Hired') . '</span>',
-                                    'fired'   => '<span class="badge" style="background:rgba(239,68,68,.12);color:#ef4444;font-size:.65rem">↙ ' . Yii::t('app', 'Fired') . '</span>',
-                                    'expired' => '<span class="badge" style="background:rgba(156,163,175,.10);color:#9ca3af;font-size:.65rem">⏱ ' . Yii::t('app', 'Expired') . '</span>',
+                                    'hired'   => '<span class="badge" style="background:rgba(34,197,94,.15);color:#22c55e;font-size:.72rem">↗ ' . Yii::t('app', 'Hired') . '</span>',
+                                    'fired'   => '<span class="badge" style="background:rgba(239,68,68,.12);color:#ef4444;font-size:.72rem">↙ ' . Yii::t('app', 'Fired') . '</span>',
+                                    'expired' => '<span class="badge" style="background:rgba(156,163,175,.10);color:#9ca3af;font-size:.72rem">⏱ ' . Yii::t('app', 'Expired') . '</span>',
                                     default   => Html::encode($reason),
                                 };
                             };
