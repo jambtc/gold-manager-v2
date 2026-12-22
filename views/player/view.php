@@ -186,6 +186,70 @@ $trainingLogs = Yii::$app->db->createCommand(
     </div>
 
     <?php
+    // SIP-0307 lotto 3: what needs a decision now becomes a dominant zone between the identity strip and the consultation grid.
+    $hasInjury = ((int) ($player->injury_weeks ?? 0)) > 0;
+    $needsContract = $isMyPlayer && !$contract;
+    $marketForSale = !$isMyPlayer && ($playerPool || $activeTransfer);
+    $marketNotForSale = !$isMyPlayer && !$playerPool && !$activeTransfer;
+    $hasPlayerActions = $hasInjury || $needsContract || $marketForSale || $marketNotForSale;
+    ?>
+    <?php if ($hasPlayerActions): ?>
+        <section class="gm-card player-actions mb-4">
+            <h2 class="player-actions-title"><i class="bi bi-exclamation-circle me-2"></i><?= Yii::t('app', 'Actions') ?></h2>
+
+            <?php if ($hasInjury): ?>
+                <div class="player-action-row is-alert">
+                    <div class="txt">
+                        <i class="bi bi-bandaid"></i> <?= Yii::t('app', 'Injury') ?>:
+                        <?= match ($player->injury_type) {
+                            'lieve' => '🏥 ' . Yii::t('app', 'Minor'),
+                            'medio' => '🩹 ' . Yii::t('app', 'Medium'),
+                            'grave' => '🚑 ' . Yii::t('app', 'Serious'),
+                            default => '🏥',
+                        } ?>
+                        <small><?= Yii::t('app', 'Injured for {weeks} week(s).', ['weeks' => (int) $player->injury_weeks]) ?></small>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($needsContract): ?>
+                <div class="player-action-row">
+                    <div class="txt"><i class="bi bi-file-earmark-text"></i> <?= Yii::t('app', 'No active contract.') ?></div>
+                    <?php if ($isYouthPlayer && $isAcademyPlayer): ?>
+                        <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#promoteModal">
+                            <i class="bi bi-person-up me-1"></i><?= Yii::t('app', 'Promote to first team') ?>
+                        </button>
+                    <?php else: ?>
+                        <?php $offerMktSalary = (int) ($player->general_skill * 500 + $player->experience * 100); ?>
+                        <button type="button" class="btn btn-gold btn-sm js-player-offer"
+                            data-player-id="<?= (int) $player->id ?>"
+                            data-player-name="<?= Html::encode($player->name) ?>"
+                            data-market-value="<?= (int) $offerMktSalary ?>">
+                            <i class="bi bi-file-earmark-plus me-1"></i><?= Yii::t('app', 'Offer contract') ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($marketForSale): ?>
+                <?php
+                $saleType = $playerPool ? Yii::t('app', 'Free agent auction') : ($activeTransfer->transfer_type === 'loan' ? Yii::t('app', 'Loan') : Yii::t('app', 'Sale'));
+                $salePrice = $playerPool ? (int) $playerPool->asking_fee : (int) ($activeTransfer->asking_fee ?: $activeTransfer->fee);
+                ?>
+                <div class="player-action-row">
+                    <div class="txt"><i class="bi bi-shop"></i> <?= Html::encode($saleType) ?> <small>€<?= number_format($salePrice, 0, ',', '.') ?></small></div>
+                    <a class="btn btn-gold btn-sm" href="#player-purchase-card"><?= Yii::t('app', 'Bid') ?></a>
+                </div>
+            <?php elseif ($marketNotForSale): ?>
+                <div class="player-action-row">
+                    <div class="txt"><i class="bi bi-shop"></i> <?= Yii::t('app', 'Not for sale.') ?></div>
+                    <?= Html::a(Yii::t('app', 'Market'), ['/transfer/market'], ['class' => 'btn btn-outline-secondary btn-sm']) ?>
+                </div>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php
     // ── SIP-0068 helpers (shared across columns) ──────────────────────────
     $qBonusMap = [];
     foreach ($quadrantHeatmap as $q => $qd) {
@@ -349,20 +413,6 @@ $trainingLogs = Yii::$app->db->createCommand(
                             <?php endif; ?>
                         </span>
                     </li>
-                    <?php if (($player->injury_weeks ?? 0) > 0): ?>
-                        <li>
-                            <span class="text-muted-gm"><?= Yii::t('app', 'Injury') ?></span>
-                            <span class="fw-bold" style="color:#fca5a5">
-                                <?= match ($player->injury_type) {
-                                    'lieve' => '🏥 ' . Yii::t('app', 'Minor'),
-                                    'medio' => '🩹 ' . Yii::t('app', 'Medium'),
-                                    'grave' => '🚑 ' . Yii::t('app', 'Serious'),
-                                    default => '🏥'
-                                } ?>
-                                — <?= $player->injury_weeks ?> <?= Yii::t('app', 'wk.') ?>
-                            </span>
-                        </li>
-                    <?php endif; ?>
                 </ul>
             </div>
 
@@ -679,36 +729,12 @@ $trainingLogs = Yii::$app->db->createCommand(
                         </div>
                     <?php endif; ?>
                 <?php else: ?>
-                    <p class="text-muted-gm small"><?= Yii::t('app', 'No active contract.') ?></p>
-                    <?php if ($isMyPlayer): ?>
-                        <?php if ($isYouthPlayer && $isAcademyPlayer): ?>
-                            <?php
-                            $promoteSalary = max(10000, (int) round($player->general_skill * 500, -3));
-                            $promoteFee = \app\models\Contract::calcTerminationFee($promoteSalary, 1, 0.35);
-                            ?>
-                            <button type="button" class="btn btn-warning w-100 btn-sm"
-                                data-bs-toggle="modal" data-bs-target="#promoteModal">
-                                <i class="bi bi-person-up me-1"></i><?= Yii::t('app', 'Promote to first team') ?>
-                            </button>
-                        <?php else: ?>
-                            <?php
-                            $offerMktSalary = (int) ($player->general_skill * 500 + $player->experience * 100);
-                            $offerMinSalary = (int) floor($offerMktSalary * 0.85);
-                            $offerSuggested  = (int) round(($offerMktSalary * \app\models\Contract::durationSalaryMultiplier(2)) / 100) * 100;
-                            ?>
-                            <button type="button" class="btn btn-gold w-100 btn-sm js-player-offer"
-                                data-player-id="<?= (int) $player->id ?>"
-                                data-player-name="<?= Html::encode($player->name) ?>"
-                                data-market-value="<?= (int) $offerMktSalary ?>">
-                                <i class="bi bi-file-earmark-plus me-1"></i><?= Yii::t('app', 'Offer contract') ?>
-                            </button>
-                        <?php endif; ?>
-                    <?php endif; ?>
+                    <p class="text-muted-gm small mb-0"><?= Yii::t('app', 'No active contract.') ?></p>
                 <?php endif; ?>
             </div>
 
             <?php if (!$isMyPlayer): ?>
-                <div class="gm-card">
+                <div class="gm-card" id="player-purchase-card">
                     <h3 class="h5 mb-3 text-white"><i class="bi bi-shop text-gold me-2"></i><?= Yii::t('app', 'Purchase') ?></h3>
                     <ul class="attribute-list mb-3">
                         <li>

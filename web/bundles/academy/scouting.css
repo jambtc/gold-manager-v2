@@ -1,6 +1,5 @@
 .academy-scouting-header,
 .academy-scouting-summary,
-.academy-scouting-tools,
 .academy-inline-form,
 .academy-filter-form,
 .academy-ai-form,
@@ -9,52 +8,176 @@
 .academy-scouting-header { justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .academy-scouting-summary { gap: 1rem; flex-wrap: wrap; color: var(--text-secondary); font-size: .78rem; }
 .academy-scouting-summary strong { color: var(--gold); margin-left: .25rem; }
-.academy-scouting-tools { gap: 1.5rem; flex-wrap: wrap; }
-.academy-tool-block { flex: 1 1 25rem; min-width: 0; }
-.academy-tool-block + .academy-tool-block { border-left: 1px solid var(--border); padding-left: 1.5rem; }
-.academy-tool-block h2 { color: #fff; font-size: .88rem; font-weight: 800; margin: 0 0 .65rem; }
+
+/* SIP-0307 lotto 3 (prototype docs/prototypes/scouting/scouting-youth.html): rarely used tools as a compact bar of two small cards. */
+.academy-scouting-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.academy-tool-block {
+    min-width: 0;
+    background: rgba(255, 255, 255, .03);
+    border: 1px solid var(--border);
+    border-radius: .8rem;
+    padding: .9rem 1.1rem;
+}
+.academy-tool-block h2 { color: var(--text-primary); font-size: .85rem; font-weight: 700; margin: 0 0 .5rem; }
 .academy-tool-block h2 i { color: var(--gold); margin-right: .45rem; }
-.academy-tool-block small { display: block; color: var(--text-secondary); margin-top: .5rem; }
-.academy-inline-form { gap: .5rem; }
+.academy-tool-block small { display: block; color: var(--text-secondary); margin-top: .4rem; font-size: .72rem; }
+.academy-inline-form { gap: .5rem; flex-wrap: wrap; }
 .academy-inline-form .form-control,
 .academy-inline-form .form-select { max-width: 11rem; }
-.academy-youth-filter { display: grid; grid-template-columns: minmax(14rem, 1fr) auto auto; align-items: end; gap: 1rem; }
+
+/* Pending scout request: thin gold notice, not a card. */
+.academy-pending {
+    background: rgba(245, 158, 11, .06);
+    border: 1px solid rgba(245, 158, 11, .25);
+    border-radius: .7rem;
+    padding: .8rem 1rem;
+}
+.academy-pending-list > div { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .45rem 0; border-top: 1px solid rgba(245, 158, 11, .15); color: var(--text-secondary); font-size: .82rem; }
+.academy-pending-list > div:first-child { border-top: 0; padding-top: 0; }
+.academy-pending-list > div:last-child { padding-bottom: 0; }
+.academy-pending-list strong { color: var(--text-primary); }
+
+/* AI selections with a deadline: dominant zone (same "Today" language as lotto 1). */
+.academy-today {
+    border: 1px solid rgba(245, 158, 11, .35);
+    border-radius: 1.1rem;
+    background: radial-gradient(ellipse 120% 100% at 0% 0%, rgba(245, 158, 11, .1), transparent 55%), var(--card-bg);
+    padding: 1.3rem;
+}
+.academy-today-title { margin: 0 0 1rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); font-weight: 800; }
+.academy-ai-picks { display: grid; gap: 0; }
+.academy-ai-picks article {
+    display: grid;
+    grid-template-columns: 2.2rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 1rem;
+    padding: .9rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.academy-ai-picks article:first-child { padding-top: 0; }
+.academy-ai-picks article:last-child { border-bottom: none; padding-bottom: 0; }
+.academy-ai-rank { font-weight: 900; font-size: 1.05rem; color: var(--gold); }
+.academy-pick-name { margin: 0 0 .2rem; font-size: .9rem; font-weight: 700; color: var(--text-primary); }
+.academy-pick-sub { font-size: .74rem; color: var(--text-secondary); margin-bottom: .35rem; }
+.academy-ai-picks p { margin: 0 0 .4rem; color: var(--text-secondary); font-size: .76rem; max-width: 60ch; }
+.academy-badges { display: flex; gap: .3rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.academy-badge { font-size: .72rem; font-weight: 700; border-radius: 999px; padding: .15rem .55rem; }
+.academy-pro { background: rgba(16, 185, 129, .14); border: 1px solid rgba(16, 185, 129, .3); color: #8ef0c8; }
+.academy-con { background: rgba(239, 68, 68, .12); border: 1px solid rgba(239, 68, 68, .28); color: #ffb6b6; }
+.academy-expiry {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .72rem;
+    font-weight: 800;
+    color: #ffb6b6;
+    background: rgba(239, 68, 68, .22);
+    border: 1px solid rgba(239, 68, 68, .45);
+    border-radius: .4rem;
+    padding: .2rem .55rem;
+}
+.academy-expiry .academy-countdown { display: inline; color: inherit; font-size: inherit; }
+.academy-pick-actions { display: flex; flex-direction: column; gap: .4rem; min-width: 140px; }
+.academy-pick-actions form { display: contents; }
+.academy-pick-actions .btn { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.academy-pick-actions .academy-dismiss { color: var(--text-secondary); }
+
+/* Candidate filters: compact bar. */
+.academy-youth-filter {
+    display: grid;
+    grid-template-columns: minmax(14rem, 1fr) auto auto;
+    align-items: center;
+    gap: 1rem;
+    background: rgba(255, 255, 255, .03);
+    border: 1px solid var(--border);
+    border-radius: .8rem;
+    padding: .9rem 1.1rem;
+}
+.academy-filter-title { margin: 0 0 .1rem; font-size: .85rem; font-weight: 700; color: var(--text-primary); }
 .academy-youth-filter p { font-size: .75rem; }
 .academy-filter-form { gap: .5rem; flex-wrap: wrap; }
 .academy-filter-form .form-control,
 .academy-filter-form .form-select { width: 9.5rem; }
 .academy-ai-form { justify-content: flex-end; }
-.academy-pending-list > div { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-top: 1px solid var(--border); color: var(--text-secondary); font-size: .78rem; }
-.academy-pending-list > div:first-child { border-top: 0; }
-.academy-pending-list strong { color: #fff; }
-.academy-ai-picks { display: grid; gap: .6rem; }
-.academy-ai-picks article { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding: .75rem; border: 1px solid rgba(56, 189, 248, .22); background: rgba(56, 189, 248, .04); border-radius: .4rem; }
-.academy-ai-rank { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 1px solid #38bdf8; color: #7dd3fc; border-radius: 50%; font-size: .72rem; font-weight: 900; }
-.academy-ai-picks strong { display: block; color: #fff; }
-.academy-ai-picks article > div > span { color: var(--text-secondary); font-size: .72rem; }
-.academy-ai-picks p { margin: .25rem 0; color: var(--text-secondary); font-size: .77rem; }
-.academy-pro { background: rgba(34, 197, 94, .15); color: #86efac; margin-right: .25rem; }
-.academy-con { background: rgba(248, 113, 113, .14); color: #fca5a5; margin-right: .25rem; }
-.academy-list-title { padding: 1rem; border-bottom: 1px solid var(--border); }
+
+/* Candidate table with column bands (same treatment as web/bundles/team/view.css, lotto 2). */
+.academy-list-title { padding: 1rem 1.2rem; border-bottom: 1px solid var(--border); }
 .academy-list-title span { color: var(--text-secondary); font-size: .75rem; }
-.academy-candidate-table { --bs-table-bg: transparent; --bs-table-color: var(--text-secondary); --bs-table-hover-bg: rgba(255,255,255,.025); min-width: 850px; }
-.academy-candidate-table > :not(caption) > * > * { background-color: transparent; border-color: var(--border); }
-.academy-candidate-table th { padding: .7rem 1rem; color: var(--text-secondary); font-size: .68rem; text-transform: uppercase; }
-.academy-candidate-table td { padding: .75rem 1rem; font-size: .8rem; }
+.academy-candidate-table { width: 100%; min-width: 850px; border-collapse: separate; border-spacing: 0; font-size: .8rem; white-space: nowrap; color: var(--text-secondary); }
+.academy-candidate-table th,
+.academy-candidate-table td { padding: .55rem .7rem; text-align: center; }
+.academy-candidate-table .academy-group-row th {
+    padding: .4rem .7rem;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    font-weight: 800;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+}
+.academy-candidate-table .academy-field-row th {
+    font-size: .72rem;
+    color: var(--text-secondary);
+    font-weight: 700;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+}
+.academy-candidate-table .academy-pos-col,
+.academy-candidate-table .academy-name-col { text-align: left; }
+.academy-candidate-table .academy-pos-col { width: 44px; }
+.academy-candidate-table tbody td { border-bottom: 1px solid rgba(255, 255, 255, .05); }
+.academy-candidate-table tbody tr:last-child td { border-bottom: 0; }
+.academy-candidate-table tbody tr:hover > td:not(.name-cell) { background-color: rgba(255, 255, 255, .025); }
 .academy-candidate-table td strong { color: #fff; }
-.academy-ai-badge { margin-left: .4rem; background: rgba(56, 189, 248, .14); color: #7dd3fc; }
-.academy-countdown { display: block; color: var(--gold); font-size: .76rem; }
-.academy-candidate-table time { color: var(--text-secondary); font-size: .68rem; }
-.academy-row-actions { gap: .35rem; justify-content: flex-end; }
+.academy-grp-identity { background: rgba(255, 255, 255, .012); }
+.academy-grp-potential { background: rgba(56, 189, 248, .03); }
+.academy-grp-cost { background: rgba(245, 158, 11, .03); }
+.academy-candidate-table .academy-potential { color: var(--accent-green); font-weight: 700; }
+.academy-candidate-table .name-cell { position: sticky; z-index: 1; background: #141c30; }
+.academy-candidate-table .academy-pos-col.name-cell { left: 0; }
+.academy-candidate-table .academy-name-col.name-cell { left: 44px; }
+.academy-candidate-table thead .name-cell { background: #0f172a; }
+.academy-candidate-table thead .academy-group-row .name-cell { left: 0; }
+.academy-ai-badge { margin-left: .4rem; background: rgba(56, 189, 248, .1); border: 1px solid rgba(56, 189, 248, .3); color: #38bdf8; font-size: .72rem; }
+.academy-countdown { display: block; color: var(--text-secondary); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.academy-countdown.is-soon { color: #f97316; }
+.academy-countdown.is-urgent { color: #fca5a5; }
+.academy-expiry .academy-countdown.is-soon,
+.academy-expiry .academy-countdown.is-urgent { color: inherit; }
+.academy-candidate-table time { color: var(--text-secondary); font-size: .72rem; }
+.academy-row-actions { gap: .3rem; justify-content: flex-end; }
+
+/* SIP-0307 lotto 3: .btn-mini was used but never defined in the prototype bundle; defined here for the table actions. */
+.academy-scouting .btn-mini {
+    font-size: .72rem;
+    font-weight: 700;
+    line-height: 1.3;
+    border-radius: .4rem;
+    padding: .3rem .6rem;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, .04);
+    color: var(--text-primary);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.academy-scouting .btn-mini:hover { background: rgba(255, 255, 255, .08); }
+.academy-scouting .btn-mini:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.academy-scouting .btn-mini.gold { background: rgba(245, 158, 11, .14); border-color: rgba(245, 158, 11, .35); color: var(--gold); }
+.academy-scouting .btn-mini.gold:hover { background: rgba(245, 158, 11, .24); }
+.academy-scouting .btn-mini.danger { background: rgba(239, 68, 68, .1); border-color: rgba(239, 68, 68, .3); color: #fca5a5; }
+.academy-scouting .btn-mini.danger:hover { background: rgba(239, 68, 68, .18); }
+
 .academy-pagination { justify-content: space-between; padding: .5rem .65rem .65rem; border-top: 1px solid var(--border); }
 .academy-pagination > span { color: var(--text-secondary); font-size: .72rem; }
 @media (max-width: 900px) {
     .academy-youth-filter { grid-template-columns: 1fr; align-items: start; }
     .academy-ai-form { justify-content: flex-start; }
-    .academy-tool-block + .academy-tool-block { border-left: 0; border-top: 1px solid var(--border); padding: 1rem 0 0; }
+}
+@media (max-width: 760px) {
+    .academy-scouting-tools { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-    .academy-ai-picks article { grid-template-columns: 2.25rem minmax(0, 1fr); }
-    .academy-ai-picks .academy-row-actions { grid-column: 1 / -1; justify-content: flex-start; }
+    .academy-ai-picks article { grid-template-columns: 2.2rem minmax(0, 1fr); }
+    .academy-pick-actions { grid-column: 2; flex-direction: row; flex-wrap: wrap; min-width: 0; }
     .academy-pending-list > div { flex-direction: column; gap: .25rem; }
 }
