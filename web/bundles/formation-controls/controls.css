@@ -1,0 +1,77 @@
+/* SIP-0307 lotto 2: Tattica — priorita' tra i controlli della colonna destra.
+   Modulo/stile/sforzo sempre aperti in un box con bordo dorato; tattica allenata, marcature,
+   fuorigioco e ruoli speciali in un <details> nativo chiuso di default. */
+.fm-box {
+    background: rgba(255, 255, 255, .03);
+    border: 1px solid var(--border);
+}
+.fm-primary-box {
+    border-color: rgba(245, 158, 11, .3);
+}
+.fm-eyebrow {
+    font-size: .68rem;
+    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-secondary);
+    font-weight: 800;
+    margin: 0 0 .6rem;
+}
+.fm-eyebrow-gold {
+    color: var(--gold);
+    margin-bottom: .8rem;
+}
+
+details.fm-advanced {
+    border: 1px solid var(--border);
+    border-radius: .7rem;
+    padding: .2rem .9rem;
+    margin-bottom: 1rem;
+}
+details.fm-advanced > summary {
+    cursor: pointer;
+    padding: .7rem 0;
+    font-size: .82rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+details.fm-advanced > summary::-webkit-details-marker {
+    display: none;
+}
+details.fm-advanced > summary::before {
+    content: '\25B8';
+    transition: transform .15s;
+}
+details.fm-advanced[open] > summary::before {
+    transform: rotate(90deg);
+}
+details.fm-advanced > summary:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+    border-radius: .3rem;
+}
+details.fm-advanced .fm-advanced-hint {
+    margin-left: auto;
+    font-size: .68rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+    text-align: right;
+}
+details.fm-advanced .fm-advanced-inner {
+    padding-bottom: 1rem;
+}
+details.fm-advanced .fm-advanced-roles {
+    padding-top: .7rem;
+    border-top: 1px solid rgba(255, 255, 255, .05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    details.fm-advanced > summary::before {
+        transition: none;
+    }
+}
