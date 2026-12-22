@@ -1,3 +1,20 @@
+.friendly-pending {
+    border: 1px solid rgba(245, 158, 11, .35);
+    border-radius: 1.1rem;
+    background: radial-gradient(ellipse 120% 100% at 0% 0%, rgba(245, 158, 11, .1), transparent 55%), var(--card-bg, #1e293b);
+    padding: 1.3rem;
+    margin-bottom: 1.4rem;
+}
+
+.friendly-pending h2 {
+    margin: 0 0 1rem;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--gold);
+    font-weight: 800;
+}
+
 .gm-friendly-format-modal .swal2-radio {
     display: grid;
     gap: .55rem;

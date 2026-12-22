@@ -1,6 +1,7 @@
 .cup-page { --cup-line: rgba(148, 163, 184, .28); }
 .cup-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1.25rem; }
 .cup-heading-actions { display:flex; align-items:center; justify-content:flex-end; gap:.75rem; flex-wrap:wrap; }
+.cup-status-bar { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; background:rgba(245,158,11,.06); border:1px solid rgba(245,158,11,.22); border-radius:.7rem; padding:.65rem 1rem; margin-bottom:1.25rem; font-size:.84rem; }
 .cup-summary { display:grid; grid-template-columns:repeat(4,minmax(130px,1fr)); border-block:1px solid var(--border-color,rgba(148,163,184,.2)); margin-bottom:1.25rem; }
 .cup-summary-item { padding:.85rem 1rem; border-right:1px solid var(--border-color,rgba(148,163,184,.2)); }
 .cup-summary-item:last-child { border-right:0; }

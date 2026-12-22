@@ -1287,6 +1287,7 @@ return [
     'Penalty taker' => 'Rigorista',
     'Pending' => 'In attesa',
     'Pending Offers' => 'Offerte in attesa',
+    'Pending invites - awaiting your response' => 'Inviti in attesa di risposta',
     'Perfect Week' => 'Settimana perfetta',
     'Performance' => 'Performance',
     'Performance Lab' => '',

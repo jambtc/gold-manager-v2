@@ -174,13 +174,13 @@ $renderTie = static function (?CupTie $tie) use ($myTeamId, $renderTeam): string
             <div class="cup-summary-item"><div class="cup-summary-label"><?= Yii::t('app', 'Winner prize') ?></div><div class="cup-summary-value"><?= Yii::$app->formatter->asCurrency($winnerPrize, 'EUR') ?></div></div>
         </section>
 
-        <div class="d-flex align-items-center justify-content-between gap-3 mb-2 flex-wrap">
-            <div class="small <?= $qualified ? 'text-success' : 'text-muted-gm' ?>">
+        <div class="cup-status-bar">
+            <div class="<?= $qualified ? 'text-success' : 'text-muted-gm' ?>">
                 <i class="bi <?= $qualified ? 'bi-check-circle' : 'bi-info-circle' ?> me-1"></i>
                 <?= $qualified ? Yii::t('app', 'Your team is qualified.') : Yii::t('app', 'Your team is not in this edition.') ?>
             </div>
             <?php if ($cup->winnerTeam): ?>
-                <div class="small text-gold fw-bold"><i class="bi bi-trophy me-1"></i><?= Html::encode(Yii::t('app', 'Winner: {team}', ['team' => $cup->winnerTeam->name])) ?></div>
+                <div class="text-gold fw-bold"><i class="bi bi-trophy me-1"></i><?= Html::encode(Yii::t('app', 'Winner: {team}', ['team' => $cup->winnerTeam->name])) ?></div>
             <?php endif; ?>
         </div>
 
