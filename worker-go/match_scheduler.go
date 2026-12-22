@@ -151,9 +151,20 @@ func runMatchScheduler(ctx context.Context, admit, prewarm func()) (resultErr er
 		}
 	}()
 	var lanes sync.WaitGroup
-	lanes.Add(3)
+	lanes.Add(4)
 	go func() { defer lanes.Done(); runPeriodic(ctx, time.Second, admit) }()
 	go func() { defer lanes.Done(); runPeriodic(ctx, 5*time.Second, prewarm) }()
+	// SIP-0306 Phase 2: animate spectated fixtures between logical ticks. Decoupled from
+	// MinSpacing (newMatchDispatcher above) on purpose: the logical tick cadence (event
+	// resolution) stays exactly as it was; this lane only chases the Phase 1 spatial layer
+	// (engine.SpatialState) toward whatever target the last logical tick set, and only for
+	// fixtures that currently have at least one connected spectator (e.Hub.Keys(), the same
+	// "only users actually connected" scoping SIP-0291 already uses for notifications).
+	go func() {
+		defer lanes.Done()
+		spatialTick := time.Duration(envIntBounded("GM_SPATIAL_TICK_MS", 250, 100, 1000)) * time.Millisecond
+		runPeriodic(ctx, spatialTick, func() { matchEngine.AnimateSpectatedFixtures(spatialTick) })
+	}()
 	go func() {
 		defer lanes.Done()
 		runPeriodic(ctx, 10*time.Second, func() {

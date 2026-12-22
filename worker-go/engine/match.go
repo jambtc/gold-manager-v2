@@ -25,6 +25,7 @@ type MatchEngine struct {
 	DB                *sqlx.DB
 	Hub               *stream.Hub
 	clocks            sync.Map
+	spatial           sync.Map // SIP-0306 Phase 2: fixtureID -> *SpatialState, the animation layer's state
 	optionalTasks     accessoryTaskLimiter
 	notificationTasks accessoryTaskLimiter
 }
@@ -146,7 +147,8 @@ func clearMatchStrengthCache(fixtureID int) {
 	matchStrengthCacheMu.Lock()
 	delete(matchStrengthCache, fixtureID)
 	matchStrengthCacheMu.Unlock()
-	clearLineupCache(fixtureID) // SIP-0259: drop the cached XI used by the position frame
+	clearLineupCache(fixtureID)  // SIP-0259: drop the cached XI used by the position frame
+	clearMarkingCache(fixtureID) // SIP-0306 Phase 4 part 3: drop the cached marker->marked pairs too
 }
 
 var (
@@ -248,6 +250,39 @@ func oppositeSide(side string) string {
 		return "home"
 	}
 	return "away"
+}
+
+// SIP-0306 Phase 4: trapPushSideForTick returns which side's back line should visibly step up
+// this tick -- the side that actually sprang its offside trap (phase.OffsideState "success" or
+// "backfire"), i.e. the side NOT currently attacking. Cosmetic staging only, derived from a
+// decision already made elsewhere; "" when no trap was sprung this tick or attackSide is neither
+// "home" nor "away" (e.g. an ambient tick with no real attacking side).
+func trapPushSideForTick(attackSide, offsideState string) string {
+	if offsideState != "success" && offsideState != "backfire" {
+		return ""
+	}
+	switch attackSide {
+	case "home":
+		return "away"
+	case "away":
+		return "home"
+	default:
+		return ""
+	}
+}
+
+// SIP-0306 Phase 4: isRealOffsideBlock distinguishes the real resolveOffsideGate block (always
+// phase.OffsideState=="success") from the ambient/ambientRoll path that can also produce
+// branch=="attack_attempt" with phase.OffsideState=="" -- only the former should be narrated as
+// an offside call.
+func isRealOffsideBlock(offsideState string) bool { return offsideState == "success" }
+
+// SIP-0306 Phase 4: isOffsideTrapFailNarratable reports whether this tick's event is a genuine
+// trap backfire (phase.OffsideState=="backfire", i.e. this exact tick's resolveOffsideGate roll,
+// not a decoupled re-roll against static training) that actually resulted in a goal or near miss
+// worth narrating as "the trap failed".
+func isOffsideTrapFailNarratable(offsideState, eventType string) bool {
+	return offsideState == "backfire" && (eventType == "goal" || eventType == "near_miss")
 }
 
 func (e *MatchEngine) matchDiagnosticsEnabled() bool {
@@ -1330,6 +1365,12 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 
 	var eventType, teamSide, detail, fallback, suspenseText string
 	var eventPlayerID *int
+	// shotPlayerID: the player who actually struck the ball, for the position frame below --
+	// distinct from eventPlayerID on a gk_save, where eventPlayerID is the goalkeeper instead.
+	var shotPlayerID *int
+	// shotAssisterID: set only for a goal with a real, different assister -- drives the two-leg
+	// pass hand-off below (ball to the assister, then to the shooter), not just a single anchor.
+	var shotAssisterID int
 	var goalNotifications []func()
 	queueGoalNotification := func(fixtureID, userID int, category, icon, title, body, telegramText, telegramCategory string) {
 		goalNotifications = append(goalNotifications, func() {
@@ -1352,6 +1393,7 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 		}
 		if scorerID > 0 {
 			eventPlayerID = &scorerID
+			shotPlayerID = &scorerID
 		}
 		suspense := pickSuspense(homeSuspense)
 		suspenseText = suspense
@@ -1361,6 +1403,7 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 		if assisterID == scorerID {
 			assisterID, assisterName = 0, ""
 		}
+		shotAssisterID = assisterID
 
 		// Build fallback with assister when available
 		if assisterName != "" {
@@ -1416,6 +1459,7 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 		}
 		if scorerID > 0 {
 			eventPlayerID = &scorerID
+			shotPlayerID = &scorerID
 		}
 		suspense := pickSuspense(awaySuspense)
 		suspenseText = suspense
@@ -1425,6 +1469,7 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 		if assisterIDa == scorerID {
 			assisterIDa, assisterNamea = 0, ""
 		}
+		shotAssisterID = assisterIDa
 
 		if assisterNamea != "" {
 			fallback = fmt.Sprintf(loc.GoalWithAssist,
@@ -1469,6 +1514,9 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	case "home_critical_save_or_miss":
 		attackSide = "home"
 		shooterID, shooter := e.weightedScorerIDName(fixtureID, "home", 0)
+		if shooterID > 0 {
+			shotPlayerID = &shooterID
+		}
 		gkID, gk := e.randomPlayerIDName(fixtureID, "away", "GK")
 		if phase.TalentCredit == "riflessi" && phase.TalentSide == "away" {
 			gkID, gk = phase.TalentPlayerID, phase.TalentPlayerName
@@ -1520,6 +1568,9 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	case "away_critical_save_or_miss":
 		attackSide = "away"
 		shooterID, shooter := e.weightedScorerIDName(fixtureID, "away", 0)
+		if shooterID > 0 {
+			shotPlayerID = &shooterID
+		}
 		gkID, gk := e.randomPlayerIDName(fixtureID, "home", "GK")
 		if phase.TalentCredit == "riflessi" && phase.TalentSide == "home" {
 			gkID, gk = phase.TalentPlayerID, phase.TalentPlayerName
@@ -1594,19 +1645,29 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	case "attack_attempt":
 		teamSide = attackSide
 		_, att := e.weightedScorerIDName(fixtureID, teamSide, 0)
-		eventType = "attack_attempt"
-		fallback = fmt.Sprintf(loc.AttackPhrases[rand.Intn(len(loc.AttackPhrases))], att)
-		gameState := deriveGameState(state.HomeScore, state.AwayScore, teamSide, state.CurrentMinute)
-		if tpl, ok := e.pickTemplate("attack_attempt", "", gameState, state.CurrentMinute, fixtureID, map[string]string{
-			"home_team":       e.teamName(fixtureID, "home"),
-			"away_team":       e.teamName(fixtureID, "away"),
-			"attacking_team":  e.teamName(fixtureID, teamSide),
-			"player_attacker": att,
-			"minute":          fmt.Sprintf("%d", state.CurrentMinute),
-		}); ok {
-			fallback = tpl
+		if isRealOffsideBlock(phase.OffsideState) {
+			// SIP-0306 Phase 4: resolveOffsideGate actually blocked THIS tick's attack. Narrate it
+			// for real instead of folding it into a generic attack phrase -- loc.OffsideTrapSuccess
+			// already has the right wording (SIP-0208); this is its first use tied to the real
+			// per-tick decision rather than the decoupled flavor roll removed below.
+			eventType = "offside"
+			fallback = fmt.Sprintf(loc.OffsideTrapSuccess[rand.Intn(len(loc.OffsideTrapSuccess))], att)
+			detail = fmt.Sprintf(`{"description":%q,"attacker_name":%q}`, fallback, att)
+		} else {
+			eventType = "attack_attempt"
+			fallback = fmt.Sprintf(loc.AttackPhrases[rand.Intn(len(loc.AttackPhrases))], att)
+			gameState := deriveGameState(state.HomeScore, state.AwayScore, teamSide, state.CurrentMinute)
+			if tpl, ok := e.pickTemplate("attack_attempt", "", gameState, state.CurrentMinute, fixtureID, map[string]string{
+				"home_team":       e.teamName(fixtureID, "home"),
+				"away_team":       e.teamName(fixtureID, "away"),
+				"attacking_team":  e.teamName(fixtureID, teamSide),
+				"player_attacker": att,
+				"minute":          fmt.Sprintf("%d", state.CurrentMinute),
+			}); ok {
+				fallback = tpl
+			}
+			detail = fmt.Sprintf(`{"description":%q,"attacker_name":%q}`, fallback, att)
 		}
-		detail = fmt.Sprintf(`{"description":%q,"attacker_name":%q}`, fallback, att)
 
 	// SIP-0200: counter_attack HOME
 	case "counter_attack_home":
@@ -1772,6 +1833,11 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	}
 	tickBallPosition := ballPositionForTick(attackSide, branch)
 
+	// SIP-0306 Phase 4: when the defending side actually sprang its offside trap this tick
+	// (success = blocked, backfire = sprung but beaten), its back line visibly steps up -- staging
+	// only, phase.OffsideState above already recorded the real decision this never touches.
+	trapPushSide := trapPushSideForTick(attackSide, phase.OffsideState)
+
 	// Suspense and outcome are selected independently; keep heading actions semantically neutral.
 	harmonizedDescription := harmonizeSuspenseDescription(suspenseText, fallback)
 	if harmonizedDescription != fallback && detail != "" {
@@ -1834,9 +1900,54 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	// SIP-0265/0267: one lane per tick, shared by the 2D ball and the 3D position frame. tickLane/
 	// tickBallPosition were computed once, before the transaction (SIP-0270 step 1), and reused here
 	// unchanged — not recomputed, so this stays the same single source of truth for the tick.
-	frame := e.positionFrame(fixtureID, state.CurrentMinute, attackSide, branch, tickLane, state.HomeFormationID, state.AwayFormationID)
+	frame := e.positionFrame(fixtureID, state.CurrentMinute, attackSide, branch, tickLane, state.HomeFormationID, state.AwayFormationID, trapPushSide, homeTactics.ManMarking, awayTactics.ManMarking)
+	// preShotFrame, when set, is chased BEFORE frame instead of jumping straight to it -- the
+	// assist's penultimate pass, shown at the real passer's position, ahead of the final one that
+	// reaches the shooter (see the goal branch below).
+	var preShotFrame *MatchFrame
 	if (eventType == "midfield_duel" || eventType == "possession_control") && eventPlayerID != nil {
 		anchorBallToPlayer(&frame, teamSide, *eventPlayerID)
+		// SIP-0306 Phase 4 part 4: only midfield_duel is a real contested battle -- possession_control
+		// is explicitly the calm, no-danger tick (loc text says so), so it stays as one player alone.
+		if eventType == "midfield_duel" {
+			homeSlots, awaySlots := e.lineupFor(fixtureID, intOr0(state.HomeFormationID), intOr0(state.AwayFormationID))
+			applyMidfieldDuelChallenge(&frame, teamSide, homeSlots, awaySlots)
+		}
+	} else if (eventType == "goal" || eventType == "near_miss" || eventType == "gk_save") && shotPlayerID != nil {
+		// Bugfix 2026-12-20, reported live: the ball for a shot outcome was placed at a generic
+		// depth near the box, never anchored to any real player, so it visibly came "from nowhere"
+		// instead of reaching the actual shooter's feet before the result. shotPlayerID is always
+		// the shooter, even on a gk_save where eventPlayerID is the goalkeeper instead.
+		//
+		// Also reported live, same day: a defender or midfielder who scores cannot be shown shooting
+		// from their own normal (deep) formation zone -- the goal must read as a move that reaches
+		// the box, assister's penultimate pass included when there is a real one. applyShooterRun
+		// moves the shooter (and the ball with them) to a believable in-the-box spot regardless of
+		// their role; for a goal with a genuine, different assister, the ball is chased to the
+		// assister's own (unmodified, realistic) position first, then to the shooter's new one.
+		if eventType == "goal" && shotAssisterID > 0 && shotAssisterID != *shotPlayerID {
+			assist := frame
+			assist.Players = append([]PlayerPos(nil), frame.Players...)
+			anchorBallToPlayer(&assist, teamSide, shotAssisterID)
+			preShotFrame = &assist
+		}
+		applyShooterRun(&frame, teamSide, *shotPlayerID, tickLane)
+	}
+	// SIP-0306 Phase 4 part 5: a dribble or pace burst that just beat an opponent -- independent
+	// of eventType, since phase.TalentEvent can co-occur with an "attack_attempt" (offside-blocked)
+	// or a shot branch (near_miss/gk_save/goal) just as much as a midfield_duel tick.
+	if phase.TalentEvent == "dribbling" || phase.TalentEvent == "velocita" {
+		applyTalentBreakthrough(&frame, phase.TalentEventSide, phase.TalentEventPlayerID)
+	}
+
+	// SIP-0306 Phase 2: hand this tick's frame to the Phase 1 spatial layer as its new chase
+	// target. Purely additive -- frame itself is unchanged, still broadcast as "state" below
+	// exactly as before; a separate animation driver (AnimateSpectatedFixtures) decides
+	// independently whether/when to broadcast the resulting interpolated "positions" snapshots.
+	if preShotFrame != nil {
+		e.updateSpatialTargetSequence(fixtureID, []MatchFrame{*preShotFrame, frame}, 0.2)
+	} else {
+		e.updateSpatialTarget(fixtureID, frame)
 	}
 
 	e.broadcast(fixtureID, streamPayload{
@@ -1874,9 +1985,12 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 		loc := getLocale(e.fixtureLang(fixtureID))
 		_, attName := e.weightedScorerIDName(fixtureID, teamSide, 0)
 
-		// Offside trap fail: trap active but untrained (<50), attack succeeds (goal or near_miss)
-		if defTac.OffsideTrapActive && defTac.Fuorigioco < 50 &&
-			(eventType == "goal" || eventType == "near_miss") && rand.Float64() < 0.25 {
+		// SIP-0306 Phase 4: tied to THIS tick's real resolveOffsideGate backfire instead of a
+		// decoupled re-roll against the team's static trap training -- the old condition
+		// (defTac.Fuorigioco < 50 + a fresh rand.Float64()<0.25) could narrate "trap fails" on a
+		// goal/near_miss that had nothing to do with the trap that tick at all. phase.OffsideState
+		// == "backfire" already implies trap active + undertrained + this tick's own dice roll.
+		if isOffsideTrapFailNarratable(phase.OffsideState, eventType) {
 			phrases := loc.OffsideTrapFail
 			desc := fmt.Sprintf(phrases[rand.Intn(len(phrases))], attName)
 			det := fmt.Sprintf(`{"description":%q}`, desc)
@@ -1887,18 +2001,11 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 			}
 		}
 
-		// Offside trap success: trap active and trained (>=50), attack stopped (near_miss or gk_save)
-		if defTac.OffsideTrapActive && defTac.Fuorigioco >= 50 &&
-			(eventType == "near_miss" || eventType == "gk_save") && rand.Float64() < 0.20 {
-			phrases := loc.OffsideTrapSuccess
-			desc := fmt.Sprintf(phrases[rand.Intn(len(phrases))], attName)
-			det := fmt.Sprintf(`{"description":%q}`, desc)
-			evID, err2 := e.commitAuxiliaryEvent("INSERT INTO match_event (fixture_id, minute, type, team_side, detail) VALUES (?, ?, 'offside_trap_success', ?, ?)",
-				fixtureID, state.CurrentMinute, defSide, det)
-			if err2 == nil {
-				e.broadcastEvent(fixtureID, evID, state.CurrentMinute, "offside_trap_success", defSide, desc, state.HomeScore, state.AwayScore, "")
-			}
-		}
+		// "Offside trap success" used to live here as a decoupled proxy (static training level +
+		// its own rand.Float64()<0.20 re-roll, gated on near_miss/gk_save) that could fire on a
+		// tick where no trap decision happened at all. Removed: the "attack_attempt" case above now
+		// narrates the REAL resolveOffsideGate block (phase.OffsideState == "success") with the same
+		// loc.OffsideTrapSuccess phrases, tied to the tick that actually earned them.
 
 		// Man marking stop: man marking active, attack stopped
 		if defTac.ManMarking &&
@@ -2723,6 +2830,28 @@ func (e *MatchEngine) commitSetPieceSetup(fixtureID int, state *models.MatchStat
 	state.TickSequence++
 	*committedState = *state
 	e.broadcastEvent(fixtureID, eventID, state.CurrentMinute, "setpiece_setup", side, description, state.HomeScore, state.AwayScore, "")
+
+	// SIP-0306 Phase 4 (parts 2 and 2-bis): stage the dead ball for this tick -- wall (freekick),
+	// box scrum (corner), or just the taker over the spot (penalty) -- all three kinds SIP-0297
+	// already fixes a taker for. Anchored player is actorID, not takerID: for a corner the two
+	// already differ on purpose (weightedScorerIDName above picks who actually meets the ball,
+	// while takerID is who originally won it), and the setup chronicle itself narrates the actor
+	// as the one about to strike (loc.CornerSetup) -- anchoring the taker instead, as a 2026-12-19
+	// oversight did, showed the wrong player standing over the ball (fixed 2026-12-20).
+	if awardKind == "freekick" || awardKind == "penalty_awarded" || awardKind == "corner" {
+		frame := e.setPieceFrame(fixtureID, state.CurrentMinute, side, awardKind, actorID, state.HomeFormationID, state.AwayFormationID)
+		e.updateSpatialTarget(fixtureID, frame)
+		e.broadcast(fixtureID, streamPayload{
+			"type":          "state",
+			"minute":        state.CurrentMinute,
+			"home_score":    state.HomeScore,
+			"away_score":    state.AwayScore,
+			"attack_side":   side,
+			"ball_position": frame.BallX * 100,
+			"attack_lane":   "c",
+			"positions":     frame,
+		})
+	}
 	return true, nil
 }
 
@@ -2982,7 +3111,7 @@ func (e *MatchEngine) resolvePendingSetPiece(fixtureID int, state *models.MatchS
 	}
 	// SIP-0137: include telemetry in set-piece state broadcast
 	spHomePct, spAwayPct := possessionPct(*state)
-	e.broadcast(fixtureID, streamPayload{
+	setPiecePayload := streamPayload{
 		"type":                "state",
 		"minute":              state.CurrentMinute,
 		"home_score":          state.HomeScore,
@@ -2992,7 +3121,34 @@ func (e *MatchEngine) resolvePendingSetPiece(fixtureID int, state *models.MatchS
 		"away_possession_pct": spAwayPct,
 		"home_avg_freshness":  e.avgFreshnessForSide(fixtureID, "home", state.HomeFreshnessSpent),
 		"away_avg_freshness":  e.avgFreshnessForSide(fixtureID, "away", state.AwayFreshnessSpent),
-	})
+	}
+	// SIP-0306 Phase 4 (part 2): this is the resolution tick for the same dead ball staged in
+	// commitSetPieceSetup above -- keep the pitch showing the same staged scene (wall + taker at
+	// the spot) rather than snapping back to whatever ordinary-play frame preceded the award.
+	// Anchored player is actorID (see the matching comment in commitSetPieceSetup); for a corner
+	// header this is already reassigned above (line ~3001) to whoever actually got on the end of
+	// it, not the corner taker.
+	// On a goal, the ball also needs to move: freezing it at the pre-kick dead-ball spot while the
+	// chronicle says GOAL made the goal read as scored before any shot was ever seen (reported
+	// 2026-12-20) -- the ball never had a frame showing it anywhere near the net. Moved to the
+	// scored goal's line so the last thing shown before the kickoff restart is the ball having
+	// actually gone in.
+	if setup.SetpieceKind == "freekick" || setup.SetpieceKind == "penalty_awarded" || setup.SetpieceKind == "corner" {
+		frame := e.setPieceFrame(fixtureID, state.CurrentMinute, side, setup.SetpieceKind, actorID, state.HomeFormationID, state.AwayFormationID)
+		if eventType == "goal" {
+			goalDepth := 0.99
+			if side == "away" {
+				goalDepth = 0.01
+			}
+			frame.BallX = goalDepth
+			anchorPlayerToBall(&frame, side, actorID)
+		}
+		e.updateSpatialTarget(fixtureID, frame)
+		setPiecePayload["positions"] = frame
+		setPiecePayload["ball_position"] = frame.BallX * 100
+		setPiecePayload["attack_lane"] = "c"
+	}
+	e.broadcast(fixtureID, setPiecePayload)
 	return true, nil
 }
 
@@ -5504,6 +5660,7 @@ func (e *MatchEngine) endMatch(fixtureID int) error {
 	}
 	if status == 2 {
 		e.clocks.Delete(fixtureID)
+		e.spatial.Delete(fixtureID) // SIP-0306 Phase 2: drop the animation layer for a finished fixture
 		clearMatchStrengthCache(fixtureID)
 		clearFixtureRand(fixtureID)
 		return nil
@@ -5690,6 +5847,7 @@ func (e *MatchEngine) endMatch(fixtureID int) error {
 	// then release fixture caches before giving up the shared fixture lock.
 	defer func() {
 		e.clocks.Delete(fixtureID)
+		e.spatial.Delete(fixtureID) // SIP-0306 Phase 2: drop the animation layer for a finished fixture
 		clearMatchStrengthCache(fixtureID)
 	}()
 	for _, notify := range postCommit {

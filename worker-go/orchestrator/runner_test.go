@@ -309,3 +309,13 @@ func TestRetentionSchedulesHaveInternalEndpoints(t *testing.T) {
 		}
 	}
 }
+
+func TestTransferRetentionScheduleHasInternalEndpoint(t *testing.T) {
+	got, ok := jobEndpoint["market.prune_expired_transfers"]
+	if !ok {
+		t.Fatal("market.prune_expired_transfers missing from orchestrator job map")
+	}
+	if got != "/orchestrator/prune-expired-transfers" {
+		t.Fatalf("got %q want %q", got, "/orchestrator/prune-expired-transfers")
+	}
+}

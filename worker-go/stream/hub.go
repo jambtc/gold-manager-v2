@@ -18,6 +18,19 @@ type Hub struct {
 	authorize       AuthorizeFunc
 	notifyAuthorize NotificationAuthorizeFunc
 	maxDuration     time.Duration
+	// onSubscribe (SIP-0306 section 4, "Riconnessione e coerenza"): optional, called once per new
+	// subscriber right after it is authorized and added, with the resolved channel key. A true
+	// result is written to that one connection immediately, before it waits on its channel for the
+	// next broadcast -- so a page opened mid-match, or a reconnect, does not sit on a stale/empty
+	// pitch for up to one logical tick. Never touches Hub.Broadcast (that still only reaches
+	// already-subscribed clients): this is a single extra write to the new client's own response.
+	onSubscribe func(key int) (message string, ok bool)
+}
+
+// SetOnSubscribe installs (or clears, with nil) the onSubscribe hook. Not safe to call
+// concurrently with ServeHTTP/ServeResolvedHTTP; set once at startup, same as NewHub's authorizer.
+func (h *Hub) SetOnSubscribe(fn func(key int) (string, bool)) {
+	h.onSubscribe = fn
 }
 
 // NewHub denies HTTP subscriptions unless an authorizer is explicitly supplied.
@@ -201,6 +214,15 @@ func (h *Hub) serveStream(w http.ResponseWriter, r *http.Request, key int, cooki
 
 	clientCh := h.AddClient(key)
 	defer h.RemoveClient(key, clientCh)
+
+	if h.onSubscribe != nil {
+		if msg, ok := h.onSubscribe(key); ok {
+			if _, err := fmt.Fprintf(w, "data: %s\n\n", msg); err != nil {
+				return
+			}
+			flusher.Flush()
+		}
+	}
 
 	notify := r.Context().Done()
 	heartbeat := time.NewTicker(10 * time.Second)

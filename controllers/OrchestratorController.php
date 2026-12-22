@@ -58,6 +58,7 @@ class OrchestratorController extends Controller
             'retention-scan',
             'retention-delete',
             'prune-access-logs',
+            'prune-expired-transfers',
         ];
 
         return [
@@ -336,6 +337,12 @@ class OrchestratorController extends Controller
     public function actionPruneAccessLogs(): Response
     {
         return $this->job(fn() => OrchestratorTaskBridge::pruneAccessLogs());
+    }
+
+    // SIP-0311
+    public function actionPruneExpiredTransfers(): Response
+    {
+        return $this->job(fn() => OrchestratorTaskBridge::pruneExpiredTransfers());
     }
 
     private function job(\Closure $fn): Response

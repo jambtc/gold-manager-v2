@@ -126,6 +126,54 @@ func TestHubAuthorizedStreamExpiresAndClosesSubscription(t *testing.T) {
 	}
 }
 
+// SIP-0306 section 4 ("Riconnessione e coerenza"): a fresh subscriber gets whatever onSubscribe
+// returns written immediately, before it ever waits on a broadcast.
+
+func TestHubWritesOnSubscribeSnapshotBeforeAnyBroadcast(t *testing.T) {
+	hub := NewHub(func(_ *http.Request, id int) Authorization { return Authorization{Status: 204} })
+	hub.maxDuration = 5 * time.Millisecond
+	var gotKey int
+	hub.SetOnSubscribe(func(key int) (string, bool) {
+		gotKey = key
+		return `{"type":"positions"}`, true
+	})
+	r := httptest.NewRequest("GET", "http://game.test/stream/42", nil)
+	r.Header.Set("Origin", "http://game.test")
+	w := httptest.NewRecorder()
+	hub.ServeHTTP(w, r)
+	if gotKey != 42 {
+		t.Fatalf("onSubscribe called with key=%d, want 42", gotKey)
+	}
+	if !strings.Contains(w.Body.String(), `data: {"type":"positions"}`) {
+		t.Fatalf("initial snapshot not written before the stream loop: %s", w.Body.String())
+	}
+}
+
+func TestHubSkipsOnSubscribeWhenItReturnsFalse(t *testing.T) {
+	hub := NewHub(func(_ *http.Request, id int) Authorization { return Authorization{Status: 204} })
+	hub.maxDuration = 5 * time.Millisecond
+	hub.SetOnSubscribe(func(int) (string, bool) { return "", false })
+	r := httptest.NewRequest("GET", "http://game.test/stream/42", nil)
+	r.Header.Set("Origin", "http://game.test")
+	w := httptest.NewRecorder()
+	hub.ServeHTTP(w, r)
+	if strings.Contains(w.Body.String(), `"type":"positions"`) {
+		t.Fatalf("must write nothing when onSubscribe reports false: %s", w.Body.String())
+	}
+}
+
+func TestHubWithoutOnSubscribeConfiguredIsUnaffected(t *testing.T) {
+	hub := NewHub(func(_ *http.Request, id int) Authorization { return Authorization{Status: 204} })
+	hub.maxDuration = 5 * time.Millisecond
+	r := httptest.NewRequest("GET", "http://game.test/stream/42", nil)
+	r.Header.Set("Origin", "http://game.test")
+	w := httptest.NewRecorder()
+	hub.ServeHTTP(w, r) // must not panic with no hook installed
+	if w.Code != 200 || !strings.Contains(w.Body.String(), ": connected") {
+		t.Fatal("stream must still work normally with no onSubscribe hook")
+	}
+}
+
 // SIP-0291: notification channel key comes from the authorizer, never from
 // the client/URL.
 

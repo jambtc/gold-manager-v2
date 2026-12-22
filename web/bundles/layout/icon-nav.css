@@ -1,0 +1,56 @@
+/* SIP-0305/SIP-0307: barra di navigazione a icone per il manager autenticato (non admin, non ospite). */
+.gm-topbar {
+  display: flex; align-items: center; gap: .85rem; flex-wrap: nowrap;
+  padding: .6rem 1.1rem; background: rgba(15,23,42,.92); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1030;
+}
+.gm-brand { display: flex; align-items: center; gap: .5rem; color: var(--gold); font-weight: 800;
+  letter-spacing: -.02em; font-size: 1.05rem; text-decoration: none; flex: 0 0 auto; }
+.gm-brand img { width: 28px; height: 28px; display: block; }
+.gm-brand span { color: #fff; }
+.gm-icon-nav { display: flex; align-items: center; gap: .1rem; flex: 1 1 auto; min-width: 0; }
+.gm-nav-group { position: relative; flex: 0 0 auto; }
+.gm-icon-btn {
+  width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: .55rem; color: var(--text-secondary); text-decoration: none; font-size: 1rem;
+  position: relative; border: none; background: none; cursor: pointer; flex: 0 0 auto;
+}
+.gm-icon-btn:hover, .gm-icon-btn.active, .gm-nav-group.expanded > .gm-icon-btn { color: var(--gold); background: rgba(245,158,11,.1); }
+.gm-icon-btn .gm-badge {
+  position: absolute; top: 1px; right: 1px; background: var(--accent-red); color: #fff;
+  border-radius: 50%; font-size: .52rem; font-weight: 900; width: 13px; height: 13px;
+  display: flex; align-items: center; justify-content: center; line-height: 1;
+}
+.gm-icon-btn::after {
+  content: attr(data-label); position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  background: #0b1320; border: 1px solid var(--border); color: var(--text-primary); font-size: .66rem;
+  padding: .2rem .5rem; border-radius: .35rem; white-space: nowrap; opacity: 0; pointer-events: none;
+  transition: opacity .12s ease; z-index: 20;
+}
+.gm-icon-btn:hover::after { opacity: 1; }
+.gm-nav-group.expanded > .gm-icon-btn::after { content: none; }
+.gm-nav-pills {
+  display: inline-flex; align-items: center; gap: .3rem; overflow: hidden; white-space: nowrap;
+  max-width: 0; opacity: 0; transition: max-width .28s ease, opacity .18s ease, margin .28s ease;
+  vertical-align: middle; margin-left: 0;
+}
+.gm-nav-group.expanded .gm-nav-pills { max-width: 480px; opacity: 1; margin-left: .3rem; }
+.gm-nav-pills a {
+  display: inline-flex; align-items: center; gap: .3rem; font-size: .76rem; font-weight: 600;
+  color: var(--text-primary); text-decoration: none; background: rgba(255,255,255,.05);
+  border: 1px solid var(--border); border-radius: .5rem; padding: .32rem .55rem; white-space: nowrap;
+}
+.gm-nav-pills a:hover { border-color: rgba(245,158,11,.5); color: var(--gold); }
+.gm-nav-pills .close-pill {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--text-secondary); cursor: pointer; flex: 0 0 auto;
+}
+.gm-identity { margin-left: auto; display: flex; align-items: center; gap: .6rem; flex: 0 0 auto; }
+.gm-identity form { display: flex; align-items: center; margin: 0; }
+.gm-identity .gm-who-link { display: flex; align-items: center; gap: .6rem; text-decoration: none; }
+.gm-identity .gm-who { text-align: right; line-height: 1.1; }
+.gm-identity .gm-who small { display: block; color: var(--text-secondary); font-size: .72rem; }
+.gm-identity .gm-who strong { color: var(--gold); font-size: .8rem; }
+.gm-identity .gm-crest { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: #0b1320 center/70% no-repeat; flex-shrink: 0; }
+.gm-identity .gm-logout { color: var(--text-secondary); font-size: .95rem; text-decoration: none; }
+.gm-identity .gm-logout:hover { color: var(--accent-red); }

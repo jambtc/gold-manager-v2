@@ -64,6 +64,9 @@ func initDB() {
 	}
 	sseHub = stream.NewHub(authorize)
 	matchEngine = &engine.MatchEngine{DB: db, Hub: sseHub}
+	// SIP-0306 section 4, "Riconnessione e coerenza": send a fresh subscriber the current spatial
+	// snapshot immediately, instead of leaving the pitch stale until the next logical tick.
+	sseHub.SetOnSubscribe(matchEngine.InitialSnapshot)
 	orchestratorRunner = orchestrator.NewRunnerFromEnv(db)
 
 	// SIP-0291: separate hub/auth endpoint, no state shared with sseHub.

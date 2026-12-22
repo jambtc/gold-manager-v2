@@ -190,7 +190,11 @@ func midfieldFront(ballDepth float64) float64 {
 // SynthesizeFrame builds a cosmetic frame from line-ups and ball depth. Home attacks
 // toward x=1, away toward x=0. Formation bands and opposing lines constrain both
 // teams on every tick; the frame never changes match outcomes.
-func SynthesizeFrame(minute int, attackSide string, ballDepth float64, lane string, home, away []SlotPos) MatchFrame {
+// trapPushSide (SIP-0306 Phase 4): "home"/"away"/"" -- the side whose back line visibly steps
+// up this tick because its offside trap actually sprang (resolveOffsideGate blocked or
+// backfired, phase.OffsideState "success"/"backfire"). Cosmetic only, same invariant as the rest
+// of this frame: never decides anything, only stages a decision already made elsewhere.
+func SynthesizeFrame(minute int, attackSide string, ballDepth float64, lane string, home, away []SlotPos, trapPushSide string) MatchFrame {
 	ballDepth = clampFloat(ballDepth, 0, 1)
 	players := make([]PlayerPos, 0, len(home)+len(away))
 
@@ -218,6 +222,22 @@ func SynthesizeFrame(minute int, attackSide string, ballDepth float64, lane stri
 		line := lineForZone(s.Zone)
 		reach := 0.4 + 0.6*bx
 		low, high := lineBounds(line, side)
+		if line == defenseLine && side == trapPushSide {
+			// Still a look/feel value after the 2026-12-20 taratura pass: unlike wallDistance or
+			// the penalty spot below, there is no rulebook distance for how far a defensive line
+			// steps up -- the point is a visible step forward, not a precise one, and only
+			// watching the render can say if 0.08 reads as too much or too little.
+			// Shifts x itself (not just the clamp window) -- a resting defender normally sits well
+			// inside [low,high], so widening the window alone would have no visible effect.
+			const trapPushAmount = 0.08
+			if side == "home" {
+				low, high = low+trapPushAmount, high+trapPushAmount
+				x += trapPushAmount
+			} else {
+				low, high = low-trapPushAmount, high-trapPushAmount
+				x -= trapPushAmount
+			}
+		}
 		if line == midfieldLine {
 			if side == "home" && high > front-lineGap {
 				high = front - lineGap
@@ -366,6 +386,30 @@ func intOr0(p *int) int {
 	return *p
 }
 
+// applyShooterRun (bugfix 2026-12-20, reported live): a defender or midfielder's own formation
+// zone sits deep -- showing them strike a shot from there reads as shooting from defense, which
+// cannot happen. The player who actually gets the shot away is moved to a believable in-the-box
+// spot for this frame only (a late run meeting the ball), regardless of their normal zone, and
+// the ball is anchored there too (via anchorBallToPlayer, which already knows the away-side Y
+// mirroring). inBoxDepth sits well inside the box; there's no rulebook answer for exactly where a
+// shot is struck from, so this is a look/feel pick like the rest of this file's staging spreads.
+// No-op if the player cannot be found.
+func applyShooterRun(frame *MatchFrame, side string, playerID int, lane string) {
+	const inBoxDepth = 0.90
+	depth := inBoxDepth
+	if side == "away" {
+		depth = 1 - inBoxDepth
+	}
+	y := clampFloat(0.5+laneBiasY(lane)*0.15, 0.22, 0.78)
+	for i := range frame.Players {
+		if frame.Players[i].ID == playerID && frame.Players[i].Side == side {
+			frame.Players[i].X, frame.Players[i].Y = depth, y
+			break
+		}
+	}
+	anchorBallToPlayer(frame, side, playerID)
+}
+
 // anchorBallToPlayer keeps cosmetic possession/duel ticks at the named player's feet.
 // If the player left the pitch, the frame keeps its synthesized ball position.
 func anchorBallToPlayer(frame *MatchFrame, side string, playerID int) bool {
@@ -387,8 +431,386 @@ func anchorBallToPlayer(frame *MatchFrame, side string, playerID int) bool {
 
 // positionFrame builds the SIP-0259 synthesized frame for the current tick. Purely additive: it
 // reads the frozen XI and the already-computed ball depth, and never affects the simulation.
-func (e *MatchEngine) positionFrame(fixtureID, minute int, attackSide, branch, lane string, homeFormID, awayFormID *int) MatchFrame {
+// homeManMarking/awayManMarking (SIP-0306 Phase 4, part 3): only when a side's own tactic is
+// actually "man" (same flag the duel math already keys off) does that side's assigned markers
+// visibly track their opponent; a stale man_marking row left over from a tactic later switched
+// back to zone must not show a following behaviour the engine isn't mechanically applying.
+func (e *MatchEngine) positionFrame(fixtureID, minute int, attackSide, branch, lane string, homeFormID, awayFormID *int, trapPushSide string, homeManMarking, awayManMarking bool) MatchFrame {
 	home, away := e.lineupFor(fixtureID, intOr0(homeFormID), intOr0(awayFormID))
 	ballDepth := clampFloat(ballPositionForTick(attackSide, branch)/100.0, 0, 1)
-	return SynthesizeFrame(minute, attackSide, ballDepth, lane, home, away)
+	frame := SynthesizeFrame(minute, attackSide, ballDepth, lane, home, away, trapPushSide)
+	if homeManMarking || awayManMarking {
+		homeMarkings, awayMarkings := e.markingsFor(fixtureID)
+		if homeManMarking {
+			applyManMarking(&frame, "home", home, homeMarkings)
+		}
+		if awayManMarking {
+			applyManMarking(&frame, "away", away, awayMarkings)
+		}
+	}
+	return frame
+}
+
+// setPieceBallDepth places a dead ball at a plausible depth for the kind, already flipped for
+// the kicking side exactly like ballPositionForTick (0 = home goal line, 1 = away goal line).
+// The engine does not track the real foul/corner location, so freekick/corner stay stand-in
+// distances -- but the penalty spot has an exact rulebook answer (Law 14: 11m / 12 yards from
+// the goal line), set to that precisely during the taratura pass (2026-12-20) instead of the
+// earlier approximate 0.88.
+func setPieceBallDepth(side, kind string) float64 {
+	depth := 0.78 // freekick: a plausible dangerous-area distance
+	switch kind {
+	case "penalty_awarded":
+		depth = 1 - 11.0/105.0 // Law 14: penalty spot, 11m from the goal line
+	case "corner":
+		depth = 0.97 // the corner flag, right at the byline
+	}
+	if side == "away" {
+		return clampFloat(1-depth, 0, 1)
+	}
+	return clampFloat(depth, 0, 1)
+}
+
+// anchorPlayerToBall moves the named player (not the ball) onto the frame's ball position. It is
+// the mirror of anchorBallToPlayer: there, the ball snaps to a player because the player's spot is
+// known and the ball's isn't; here the dead-ball spot is the known, fixed thing, and it's the
+// taker standing at it. No-op if the player cannot be found (e.g. already resolved to id 0).
+func anchorPlayerToBall(frame *MatchFrame, side string, playerID int) {
+	if playerID <= 0 {
+		return
+	}
+	for i := range frame.Players {
+		if frame.Players[i].ID == playerID && frame.Players[i].Side == side {
+			frame.Players[i].X, frame.Players[i].Y = frame.BallX, frame.BallY
+			return
+		}
+	}
+}
+
+// applyFreekickWall lines up to 3 of the defending side's own back-line players between the ball
+// and their own goal. wallDistance is the one Phase 4 staging constant with an actual rulebook
+// answer rather than a "how does it look" guess: Law 13 requires defenders to stay at least
+// 9.15m (10 yards) from the ball at a free kick, i.e. 9.15/105 of pitch length -- set to exactly
+// that during the taratura pass (2026-12-20). The headcount (3) and spread (offsets below) stay
+// a look/feel choice, same as the rest of this file. defendingSlots must be that side's own
+// lineup slots (the same ones passed to SynthesizeFrame), not the attacking side's.
+func applyFreekickWall(frame *MatchFrame, defendingSide string, defendingSlots []SlotPos) {
+	const wallSize = 3
+	const wallDistance = 9.15 / 105.0 // Law 13: 10 yards from the ball
+	wallX := frame.BallX + wallDistance
+	if defendingSide == "home" {
+		wallX = frame.BallX - wallDistance
+	}
+	wallX = clampFloat(wallX, 0.02, 0.98)
+	offsets := [wallSize]float64{-0.04, 0, 0.04}
+	placed := 0
+	for _, slot := range defendingSlots {
+		if placed >= wallSize {
+			break
+		}
+		if lineForZone(slot.Zone) != defenseLine {
+			continue
+		}
+		for i := range frame.Players {
+			if frame.Players[i].ID == slot.PlayerID && frame.Players[i].Side == defendingSide {
+				frame.Players[i].X = wallX
+				frame.Players[i].Y = clampFloat(frame.BallY+offsets[placed], 0.02, 0.98)
+				placed++
+				break
+			}
+		}
+	}
+}
+
+// applyCornerScrum congregates both boxes for a corner instead of leaving the normal attacking
+// disposition: a handful of attackers crowd the six-yard box, and the defending back line
+// tightens up right in front of their own goal to meet them. Cosmetic only, same bounded-
+// headcount pattern as applyFreekickWall. attackingSlots/defendingSlots must be each side's own
+// lineup slots (the same ones passed to SynthesizeFrame).
+func applyCornerScrum(frame *MatchFrame, attackingSide string, attackingSlots, defendingSlots []SlotPos) {
+	const scrumSize = 4
+	defendingSide := oppositeSide(attackingSide)
+	goalX := 0.16
+	if defendingSide == "away" {
+		goalX = 1 - 0.16
+	}
+	// Attackers crowd just ahead of the defenders (further from the defended goal), not on top
+	// of them, so the two groups read as separate rows instead of one overlapping blob.
+	attackX := goalX + 0.05
+	if defendingSide == "away" {
+		attackX = goalX - 0.05
+	}
+	offsets := [scrumSize]float64{-0.10, -0.03, 0.03, 0.10}
+
+	place := func(side string, slots []SlotPos, wantLine func(pitchLine) bool, x float64) {
+		placed := 0
+		for _, slot := range slots {
+			if placed >= scrumSize {
+				break
+			}
+			if !wantLine(lineForZone(slot.Zone)) {
+				continue
+			}
+			for i := range frame.Players {
+				if frame.Players[i].ID == slot.PlayerID && frame.Players[i].Side == side && !frame.Players[i].GK {
+					frame.Players[i].X = x
+					frame.Players[i].Y = clampFloat(0.5+offsets[placed], 0.02, 0.98)
+					placed++
+					break
+				}
+			}
+		}
+	}
+	place(attackingSide, attackingSlots, func(l pitchLine) bool { return l != defenseLine }, attackX)
+	place(defendingSide, defendingSlots, func(l pitchLine) bool { return l == defenseLine }, goalX)
+}
+
+// setPieceFrame (SIP-0306 Phase 4, parts 2 and 2-bis): a dedicated staged frame for the two-tick
+// corner/freekick/penalty sequence (SIP-0297's setpiece_setup and its own resolution tick),
+// which today broadcast no "positions" at all -- the pitch freezes on whatever frame the award
+// tick left behind for both ticks. Reuses SynthesizeFrame as a baseline (keeps the rest of the
+// formation plausible) then overrides only what a dead ball visibly changes: the taker stands
+// over the restart spot; a free kick forms a wall; a corner congregates both boxes. The taker is
+// anchored last so it always wins even if the corner scrum would otherwise have picked them up.
+// Cosmetic only -- the outcome (goal/save/miss) is resolved elsewhere in match.go, never here.
+func (e *MatchEngine) setPieceFrame(fixtureID, minute int, side, kind string, takerID int, homeFormID, awayFormID *int) MatchFrame {
+	home, away := e.lineupFor(fixtureID, intOr0(homeFormID), intOr0(awayFormID))
+	ballDepth := setPieceBallDepth(side, kind)
+	frame := SynthesizeFrame(minute, side, ballDepth, "c", home, away, "")
+	switch kind {
+	case "freekick":
+		defendingSide := oppositeSide(side)
+		defendingSlots := home
+		if defendingSide == "away" {
+			defendingSlots = away
+		}
+		applyFreekickWall(&frame, defendingSide, defendingSlots)
+	case "corner":
+		attackingSlots, defendingSlots := home, away
+		if side == "away" {
+			attackingSlots, defendingSlots = away, home
+		}
+		applyCornerScrum(&frame, side, attackingSlots, defendingSlots)
+	case "penalty_awarded":
+		applyPenaltyClearArea(&frame, oppositeSide(side), takerID)
+	}
+	anchorPlayerToBall(&frame, side, takerID)
+	return frame
+}
+
+// applyPenaltyClearArea (bugfix 2026-12-20, reported live): penalty_awarded had no case at all
+// here, so the defending side's back line stayed in its normal formation spot -- which, since a
+// defensive line's normal depth band already reaches well inside its own box (SynthesizeFrame's
+// lineBounds), left defenders standing in the area during a penalty, and the goalkeeper stayed at
+// its normal mid-box roaming depth instead of the goal line. Law 14 requires everyone but the
+// taker and the defending goalkeeper outside the box (and 9.15m from the spot, approximated here
+// as "outside the box" since the engine has no point-distance exclusion zone), and the goalkeeper
+// on the line until the kick. boxEdge is the actual penalty area depth (16.5m), not a look/feel
+// guess.
+func applyPenaltyClearArea(frame *MatchFrame, defendingSide string, takerID int) {
+	const boxEdge = 16.5 / 105.0 // Law 14/Law 1: penalty area, 16.5m from the goal line
+	gkIdx := -1
+	for i := range frame.Players {
+		if frame.Players[i].Side == defendingSide && frame.Players[i].GK {
+			gkIdx = i
+			break
+		}
+	}
+	for i := range frame.Players {
+		if i == gkIdx || frame.Players[i].ID == takerID {
+			continue
+		}
+		if defendingSide == "home" {
+			if frame.Players[i].X < boxEdge {
+				frame.Players[i].X = boxEdge
+			}
+		} else if frame.Players[i].X > 1-boxEdge {
+			frame.Players[i].X = 1 - boxEdge
+		}
+	}
+	if gkIdx >= 0 {
+		if defendingSide == "home" {
+			frame.Players[gkIdx].X = 0.02
+		} else {
+			frame.Players[gkIdx].X = 0.98
+		}
+		frame.Players[gkIdx].Y = 0.5
+	}
+}
+
+// ── Man marking (SIP-0306 Phase 4, part 3) ─────────────────────────────────────
+
+type markingSnapshot struct {
+	home map[int]int // marker_id (own player) -> marked_id (opponent) for the home side
+	away map[int]int
+}
+
+var (
+	markingCache   = map[int]markingSnapshot{}
+	markingCacheMu sync.RWMutex
+)
+
+func clearMarkingCache(fixtureID int) {
+	markingCacheMu.Lock()
+	delete(markingCache, fixtureID)
+	markingCacheMu.Unlock()
+}
+
+type markingRow struct {
+	MarkerID int `db:"marker_id"`
+	MarkedID int `db:"marked_id"`
+}
+
+// markingsFor loads this fixture's man-marking assignments (MarkingController only allows
+// creating/changing them before kickoff, frozen for the match exactly like the lineup cached
+// above), keyed by the marker's own player id -> the opponent they were assigned. Purely for
+// staging: the duel math this match already applies ManMarking as a flat team-level modifier,
+// independent of these specific pairs, and this never feeds back into it.
+func (e *MatchEngine) markingsFor(fixtureID int) (home, away map[int]int) {
+	markingCacheMu.RLock()
+	snap, ok := markingCache[fixtureID]
+	markingCacheMu.RUnlock()
+	if ok {
+		return snap.home, snap.away
+	}
+
+	load := func(side string) map[int]int {
+		teamID, err := e.teamID(fixtureID, side)
+		if err != nil || teamID <= 0 {
+			return nil
+		}
+		var rows []markingRow
+		if err := e.DB.Select(&rows, "SELECT marker_id, marked_id FROM man_marking WHERE fixture_id = ? AND team_id = ?", fixtureID, teamID); err != nil {
+			return nil
+		}
+		out := make(map[int]int, len(rows))
+		for _, r := range rows {
+			out[r.MarkerID] = r.MarkedID
+		}
+		return out
+	}
+
+	snap = markingSnapshot{home: load("home"), away: load("away")}
+	markingCacheMu.Lock()
+	markingCache[fixtureID] = snap
+	markingCacheMu.Unlock()
+	return snap.home, snap.away
+}
+
+// applyManMarking pulls each assigned marker toward the specific opponent they were given
+// before kickoff. A bounded pull, not a teleport: the marker is clamped back inside their own
+// formation line's normal band, so they never abandon their line entirely just because the
+// tracked opponent ran deep or wide -- cosmetic only, like the rest of this layer.
+func applyManMarking(frame *MatchFrame, side string, slots []SlotPos, markings map[int]int) {
+	if len(markings) == 0 {
+		return
+	}
+	const pullX, pullY = 0.5, 0.8
+	zoneFor := func(playerID int) int {
+		for _, s := range slots {
+			if s.PlayerID == playerID {
+				return s.Zone
+			}
+		}
+		return 0
+	}
+	for i := range frame.Players {
+		if frame.Players[i].Side != side || frame.Players[i].GK {
+			continue
+		}
+		markedID, ok := markings[frame.Players[i].ID]
+		if !ok {
+			continue
+		}
+		markedIdx := -1
+		for j := range frame.Players {
+			if frame.Players[j].ID == markedID && frame.Players[j].Side != side {
+				markedIdx = j
+				break
+			}
+		}
+		if markedIdx < 0 {
+			continue // marked opponent not on the pitch this frame (subbed off, sent off, ...)
+		}
+		low, high := lineBounds(lineForZone(zoneFor(frame.Players[i].ID)), side)
+		frame.Players[i].X = clampFloat(frame.Players[i].X+pullX*(frame.Players[markedIdx].X-frame.Players[i].X), low, high)
+		frame.Players[i].Y = clampFloat(frame.Players[i].Y+pullY*(frame.Players[markedIdx].Y-frame.Players[i].Y), 0.02, 0.98)
+	}
+}
+
+// ── Midfield duel challenge (SIP-0306 Phase 4, part 4) ──────────────────────────
+
+// applyMidfieldDuelChallenge stages a midfield_duel tick as a real contested battle instead of
+// the attacking player standing alone: it pulls the defending side's nearest outfield player
+// toward the exact spot anchorBallToPlayer already placed the ball at (the attacking player's own
+// feet), stopping just short so the two bodies read as distinct rather than perfectly
+// overlapping. Bounded like applyManMarking above -- the challenger is clamped inside their own
+// formation line's band, never a teleport. The engine has already decided who wins the ball
+// elsewhere (phase.MidWinner); this only shows the challenge, never the outcome.
+func applyMidfieldDuelChallenge(frame *MatchFrame, attackingSide string, home, away []SlotPos) {
+	defendingSide := oppositeSide(attackingSide)
+	defendingSlots := home
+	if defendingSide == "away" {
+		defendingSlots = away
+	}
+
+	nearest := -1
+	var nearestDist float64
+	for i := range frame.Players {
+		p := frame.Players[i]
+		if p.Side != defendingSide || p.GK {
+			continue
+		}
+		dx, dy := p.X-frame.BallX, p.Y-frame.BallY
+		dist := dx*dx + dy*dy
+		if nearest < 0 || dist < nearestDist {
+			nearest, nearestDist = i, dist
+		}
+	}
+	if nearest < 0 {
+		return
+	}
+
+	zone := 0
+	for _, s := range defendingSlots {
+		if s.PlayerID == frame.Players[nearest].ID {
+			zone = s.Zone
+			break
+		}
+	}
+	const pull = 0.7
+	const standoff = 0.015 // stay just short of the ball, not perfectly on top of it
+	targetX := frame.BallX - standoff
+	if defendingSide == "away" {
+		targetX = frame.BallX + standoff
+	}
+	low, high := lineBounds(lineForZone(zone), defendingSide)
+	frame.Players[nearest].X = clampFloat(frame.Players[nearest].X+pull*(targetX-frame.Players[nearest].X), low, high)
+	frame.Players[nearest].Y = clampFloat(frame.Players[nearest].Y+pull*(frame.BallY-frame.Players[nearest].Y), 0.02, 0.98)
+}
+
+// ── Talent breakthrough (SIP-0306 Phase 4, part 5) ────────────────────────────
+
+// applyTalentBreakthrough nudges the talent holder forward along their own attacking direction
+// when a decisive dribble ("dribbling") or pace burst ("velocita") just beat an opponent --
+// deliberately NOT clamped to the player's own formation line band (the whole point is a visible
+// gap ahead of where the rest of the normal shape sits, reading as "broke away"), unlike the
+// bounded pulls above. Same cosmetic-nudge idea as trapPushSide (Phase 4 part 1), just for the
+// attacking side. Untuned distance, like every other staging constant in this file -- the engine
+// has already decided the outcome elsewhere; this only shows the moment.
+func applyTalentBreakthrough(frame *MatchFrame, side string, playerID int) {
+	if playerID <= 0 {
+		return
+	}
+	const breakthroughAmount = 0.06
+	for i := range frame.Players {
+		if frame.Players[i].ID == playerID && frame.Players[i].Side == side {
+			if side == "home" {
+				frame.Players[i].X = clampFloat(frame.Players[i].X+breakthroughAmount, 0.02, 0.98)
+			} else {
+				frame.Players[i].X = clampFloat(frame.Players[i].X-breakthroughAmount, 0.02, 0.98)
+			}
+			return
+		}
+	}
 }

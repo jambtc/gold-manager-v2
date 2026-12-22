@@ -241,4 +241,10 @@ final class OrchestratorTaskBridge
     {
         return \app\components\AccessLogService::pruneAccessLogs();
     }
+
+    /** @return array<string,mixed> */
+    public static function pruneExpiredTransfers(): array
+    {
+        return \app\components\TransferRetentionService::pruneExpired();
+    }
 }

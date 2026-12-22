@@ -40,8 +40,8 @@ func TestPositionInterpolationStaysInsideBandsAndBetweenLines(t *testing.T) {
 		{PlayerID: 14, Zone: 1039},
 		{PlayerID: 15, Zone: 1004},
 	}
-	from := SynthesizeFrame(1, "home", 1, "", home, away)
-	to := SynthesizeFrame(2, "away", 0, "", home, away)
+	from := SynthesizeFrame(1, "home", 1, "", home, away, "")
+	to := SynthesizeFrame(2, "away", 0, "", home, away, "")
 	for _, fraction := range []float64{0, 0.25, 0.5, 0.75, 1} {
 		xs := make([]float64, len(from.Players))
 		for i, p := range from.Players {
@@ -93,7 +93,7 @@ func TestLineupForReloadsAfterSubstitution(t *testing.T) {
 func TestAnchorBallToNamedMidfielder(t *testing.T) {
 	frame := SynthesizeFrame(14, "away", 0.42, "c",
 		[]SlotPos{{PlayerID: 1, Zone: 1064}},
-		[]SlotPos{{PlayerID: 970, Zone: 1034}})
+		[]SlotPos{{PlayerID: 970, Zone: 1034}}, "")
 	originalX, originalY := frame.BallX, frame.BallY
 	if anchorBallToPlayer(&frame, "home", 970) {
 		t.Fatal("actor on wrong side should not move ball")

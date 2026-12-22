@@ -10,6 +10,11 @@ use app\assets\SweetAlert2Asset;
 use yii\helpers\Html;
 use yii\helpers\Json;
 
+// SIP-0305/SIP-0307: il manager autenticato (non admin) ha la barra a icone,
+// che occupa spazio nel flusso (sticky) invece di sovrapporsi come la navbar
+// Bootstrap fixed-top di admin/ospite: niente padding-top di compensazione.
+$mainIdentity = Yii::$app->user->identity;
+$usesIconNav = $mainIdentity && !$mainIdentity->isAdmin();
 ?>
 <?php $this->beginPage() ?>
 <!DOCTYPE html>
@@ -41,7 +46,7 @@ use yii\helpers\Json;
     <?= Yii::t('app', 'No connection. Some features may not be available.') ?>
 </div>
 
-<main id="main" class="flex-grow-1 pt-5" role="main">
+<main id="main" class="flex-grow-1<?= $usesIconNav ? '' : ' pt-5' ?>" role="main">
     <div class="container pt-4 mb-5">
 
         <div class="animate__animated animate__fadeIn">
