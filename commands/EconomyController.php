@@ -6095,7 +6095,7 @@ class EconomyController extends Controller
         }
 
         $decisions = CpuAiDecisionParser::parse($rawContent);
-        if (empty($decisions)) {
+        if (empty($decisions) && !CpuAiDecisionParser::isEmptyByDesign($rawContent)) {
             Yii::warning(
                 "CpuAiDecisionParser found no valid decisions for team {$teamId}: "
                 . mb_substr($rawContent, 0, 1000),
