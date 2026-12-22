@@ -15,13 +15,15 @@ use app\components\UiIconHelper;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
+\app\assets\StatsRankingAsset::register($this);
+
 $this->title = Yii::t('app', 'Assist Rankings');
 $this->params['breadcrumbs'][] = $this->title;
 
 $baseUrl = Url::to(['/stats/assists']);
 ?>
 
-<div class="stats-assists">
+<div class="stats-assists stats-ranking">
     <?php $selStyle = 'background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.4rem .75rem;font-size:.82rem';
     $qp = ['season' => $season, 'tier' => $tier, 'country' => $country]; ?>
     <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
@@ -49,7 +51,7 @@ $baseUrl = Url::to(['/stats/assists']);
             </select>
         </div>
     </div>
-    <ul class="nav nav-tabs mb-4">
+    <ul class="nav nav-tabs stats-tabs mb-4">
         <li class="nav-item"><?= Html::a(Yii::t('app', 'Scorers'), ['/stats/scorers'] + $qp, ['class' => 'nav-link']) ?></li>
         <li class="nav-item"><?= Html::a(Yii::t('app', 'Assists'), ['/stats/assists'] + $qp, ['class' => 'nav-link active']) ?></li>
         <li class="nav-item"><?= Html::a(Yii::t('app', 'Goalkeepers'), ['/stats/keepers'] + $qp, ['class' => 'nav-link']) ?></li>
@@ -59,7 +61,7 @@ $baseUrl = Url::to(['/stats/assists']);
 
     <div class="gm-card p-0 overflow-hidden">
         <div class="table-responsive">
-            <table class="table-gm w-100 mb-0">
+            <table class="table-gm stats-ranking-table w-100 mb-0">
                 <thead>
                     <tr>
                         <th class="text-center" style="width:56px">#</th>
@@ -82,7 +84,7 @@ $baseUrl = Url::to(['/stats/assists']);
                             <tr>
                                 <td class="text-center fw-bold <?= $i < 3 ? 'text-gold' : 'text-white' ?>"><?= $i + 1 ?></td>
                                 <td>
-                                    <?= UiIconHelper::renderPositionBadge((string) $r['position'], true, 10, 'font-size:.62rem;padding:.14rem .34rem;margin-right:.35rem') ?>
+                                    <?= UiIconHelper::renderPositionBadge((string) $r['position'], true, 10, 'font-size:.7rem;padding:.14rem .34rem;margin-right:.35rem') ?>
                                     <?= Html::a(Html::encode((string) $r['player_name']), ['/player/view', 'id' => (int) $r['player_id'], 'back' => Url::current()], ['class' => 'text-white fw-semibold']) ?>
                                 </td>
                                 <td class="text-muted-gm"><?= Html::encode((string) $r['team_name']) ?></td>

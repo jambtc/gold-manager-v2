@@ -1,0 +1,9 @@
+/* SIP-0307 lot 4: individual rankings (Scorers, Assists, Goalkeepers). The three
+   pages share one template; only visual consistency with the rest of the lot. */
+.stats-ranking .stats-ranking-table th,
+.stats-ranking .stats-ranking-table td {
+    padding: .6rem .6rem;
+}
+.stats-ranking .stats-ranking-table th {
+    white-space: nowrap;
+}

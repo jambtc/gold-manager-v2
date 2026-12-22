@@ -12,63 +12,11 @@ use app\models\Fixture;
 use app\components\FixtureViewHelper;
 use yii\helpers\Html;
 
+\app\assets\FixtureViewAsset::register($this);
+
 $this->title = $fixture->homeTeam->name . ' vs ' . $fixture->awayTeam->name;
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Calendar'), 'url' => ['index']];
 $this->params['breadcrumbs'][] = Yii::t('app', 'Report');
-$this->registerCss(<<<CSS
-.fixture-view.fixture-live .scoreboard {
-    margin-bottom: 0;
-}
-.fixture-view.fixture-live .event-item {
-    gap: .45rem;
-    padding: .62rem .58rem;
-}
-.fixture-view.fixture-live .event-time {
-    min-width: 2.05rem;
-}
-.fixture-view.fixture-live .report-event-icon {
-    width: 18px;
-    height: 18px;
-    margin-right: 0;
-    font-size: 1rem;
-    flex: 0 0 18px;
-}
-.fixture-view.fixture-live .gm-card {
-    border-color: rgba(148,163,184,.2);
-}
-.scoreboard-side-crest {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: .35rem;
-    opacity: .95;
-}
-.scoreboard-strength-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 2rem;
-    padding: .12rem .42rem;
-    border-radius: .35rem;
-    background: rgba(245,158,11,.15);
-    color: var(--gold);
-    font-size: .7rem;
-    font-weight: 800;
-    line-height: 1;
-    border: 1px solid rgba(245,158,11,.3);
-}
-.scoreboard-mobile-crests {
-    display: none;
-}
-@media (max-width: 991.98px) {
-    .scoreboard-mobile-crests {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: .6rem;
-    }
-}
-CSS);
 
 // Compute event-based stats
 $goals = ['home' => 0, 'away' => 0];
@@ -275,15 +223,48 @@ $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awa
                 'rivalry' => $rivalry ?? null,
             ]) ?>
         </div>
-
-
-
-        <?php if ($isPlaying): ?>
-            <div class="mt-3">
-                <?= Html::a('<i class="bi bi-broadcast"></i> ' . Yii::t('app', 'Follow live'), ['live', 'id' => $fixture->id], ['class' => 'btn btn-danger btn-sm', 'encode' => false]) ?>
-            </div>
-        <?php endif; ?>
     </div>
+
+    <?php if ($isScheduled && $opponentAnalysisUrl): ?>
+        <div class="fixture-today-zone mb-4">
+            <div class="fixture-today-zone-text">
+                <i class="bi bi-clipboard-data"></i>
+                <div>
+                    <strong><?= Yii::t('app', 'Pre-match analysis available') ?></strong>
+                    <small><?= Yii::t('app', 'Opponent weaknesses, likely formation, lineup suggestions') ?></small>
+                </div>
+            </div>
+            <?= Html::a('<i class="bi bi-clipboard-data"></i> ' . Yii::t('app', 'Open analysis'), $opponentAnalysisUrl, ['class' => 'btn btn-gold', 'encode' => false]) ?>
+        </div>
+    <?php elseif ($isPlaying): ?>
+        <div class="fixture-today-zone fixture-today-zone-live mb-4">
+            <div class="fixture-today-zone-text">
+                <i class="bi bi-broadcast"></i>
+                <div>
+                    <strong><?= Yii::t('app', 'Match in progress') ?><?php if ($state): ?> &mdash; <?= $state->current_minute ?>'<?php endif; ?></strong>
+                    <small><?= Yii::t('app', 'Follow live events and change tactics in real time') ?></small>
+                </div>
+            </div>
+            <?= Html::a('<i class="bi bi-broadcast"></i> ' . Yii::t('app', 'Go to Live'), ['live', 'id' => $fixture->id], ['class' => 'btn btn-danger', 'encode' => false]) ?>
+        </div>
+    <?php elseif ($isFinished): ?>
+        <div class="fixture-today-zone fixture-today-zone-finished mb-4">
+            <div class="fixture-today-zone-text">
+                <i class="bi bi-play-circle"></i>
+                <div>
+                    <strong><?= Yii::t('app', 'Match concluded') ?></strong>
+                    <small><?= Yii::t('app', 'Review the action or open the post-match analysis') ?></small>
+                </div>
+            </div>
+            <div class="fixture-actions-row">
+                <?php if ($fixture->competition->type !== \app\models\Competition::TYPE_YOUTH): ?>
+                    <?= Html::a('<i class="bi bi-play-circle"></i> ' . Yii::t('app', 'Watch Replay'), ['replay', 'id' => $fixture->id], ['class' => 'btn btn-gold', 'encode' => false]) ?>
+                <?php endif; ?>
+                <?= Html::a('<i class="bi bi-clipboard-data"></i> ' . Yii::t('app', 'Post-match analysis'), ['post-match-analysis', 'id' => $fixture->id], ['class' => 'btn btn-outline-gold', 'encode' => false]) ?>
+                <?= $this->render('_share-button', ['fixture' => $fixture]) ?>
+            </div>
+        </div>
+    <?php endif; ?>
 
     <?php if ($isFinished):
         $playerStats = Yii::$app->db->createCommand(
@@ -487,22 +468,6 @@ $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awa
                     </ul>
                 </div>
             <?php endif; ?>
-
-            <div class="mt-auto d-flex flex-column gap-2">
-                <?php if ($isFinished): ?>
-                    <?php if ($fixture->competition->type !== \app\models\Competition::TYPE_YOUTH): ?>
-                        <?= Html::a('<i class="bi bi-play-circle"></i> ' . Yii::t('app', 'Watch Replay'), ['replay', 'id' => $fixture->id], ['class' => 'btn btn-gold w-100', 'encode' => false]) ?>
-                    <?php endif; ?>
-                    <?= Html::a('<i class="bi bi-clipboard-data"></i> ' . Yii::t('app', 'Post-match analysis'), ['post-match-analysis', 'id' => $fixture->id], ['class' => 'btn btn-outline-gold w-100', 'encode' => false]) ?>
-                    <?= $this->render('_share-button', ['fixture' => $fixture]) ?>
-                <?php endif; ?>
-                <?php if ($isPlaying): ?>
-                    <?= Html::a('<i class="bi bi-broadcast"></i> ' . Yii::t('app', 'Go to Live'), ['live', 'id' => $fixture->id], ['class' => 'btn btn-danger w-100', 'encode' => false]) ?>
-                <?php endif; ?>
-                <?php if ($isScheduled && $opponentAnalysisUrl): ?>
-                    <?= Html::a('<i class="bi bi-binoculars"></i> ' . Yii::t('app', 'Opponent analysis'), $opponentAnalysisUrl, ['class' => 'btn btn-outline-gold w-100', 'encode' => false]) ?>
-                <?php endif; ?>
-            </div>
         </div>
     </div>
 </div>

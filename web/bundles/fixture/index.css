@@ -27,3 +27,28 @@
     .fixture-index .score-changed,
     .fixture-index tr.goal-changed > td { animation: none; }
 }
+
+/* SIP-0307 lot 4: Calendar, visual consistency only. Status badges are also
+   rebuilt by index.js on live refresh, so they are styled here rather than
+   inline: softer tinted badges (same as the match report and standings) and
+   functional text no smaller than 11px. */
+.fixture-index tr.matchday-my-match {
+    background: rgba(245, 158, 11, .07);
+}
+.fixture-index .matchday-status .badge,
+.fixture-index .matchday-status .text-muted-gm {
+    font-size: .72rem;
+    font-weight: 700;
+}
+.fixture-index .matchday-status .badge {
+    border-radius: .3rem;
+    padding: .2rem .5rem;
+}
+.fixture-index .matchday-status .badge.bg-danger {
+    background: rgba(239, 68, 68, .16) !important;
+    color: #fca5a5;
+}
+.fixture-index .matchday-status .badge.bg-secondary {
+    background: rgba(255, 255, 255, .06) !important;
+    color: var(--text-secondary);
+}

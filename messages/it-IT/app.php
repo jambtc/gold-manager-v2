@@ -3108,4 +3108,17 @@ return [
     '{team} won with a bid of €{amount}.' => 'Ha vinto {team} con un\'offerta di €{amount}.',
     'When the auction closed, your budget no longer covered the bid.' => 'Alla chiusura dell\'asta il tuo budget non copriva più l\'offerta.',
     'The signing could not be completed because of a system error.' => 'L\'acquisto non è stato completato per un errore di sistema.',
+    // SIP-0307 lot 4: Calendar, match report, standings and statistics.
+    'Clean sheets & points' => 'Porte inviolate e punti',
+    'Clean sheets abbreviation' => 'CS',
+    'Conceded' => 'Subiti',
+    'Follow live events and change tactics in real time' => 'Segui gli eventi in tempo reale, cambia tattica dal vivo',
+    'Match concluded' => 'Partita conclusa',
+    'Match in progress' => 'Partita in corso',
+    'Open analysis' => 'Apri analisi',
+    'Opponent weaknesses, likely formation, lineup suggestions' => 'Punti deboli dell\'avversario, modulo probabile, consigli di formazione',
+    'Points & form' => 'Punti e forma',
+    'Pre-match analysis available' => 'Analisi pre-partita disponibile',
+    'Review the action or open the post-match analysis' => 'Rivedi l\'azione o apri l\'analisi post-partita',
+    'Scored' => 'Fatti',
 ];
