@@ -545,7 +545,7 @@ return [
     'Contract termination' => 'Rescissione contratto',
     'Contract with {name} terminated. Penalty €{amount}' => 'Contratto con {name} terminato. Penale €{amount}',
     'Contracts' => 'Contratti',
-    'Corner and free kick schemes' => 'Schemi su corner e punizioni',
+    'Corner and free kick schemes — requires 50%' => 'Schemi su corner e punizioni — richiede il 50%',
     'Corner taker' => 'Calci d’angolo',
     'Corners' => 'Angoli',
     'Could not queue the scout request.' => 'Impossibile mettere in coda la richiesta scout.',
