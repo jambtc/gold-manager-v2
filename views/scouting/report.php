@@ -6,6 +6,7 @@ declare(strict_types=1);
 /** @var app\models\ScoutingReport $report */
 /** @var array $data */
 
+use app\assets\ScoutingReportAsset;
 use app\components\UiIconHelper;
 use app\components\ScoutingService;
 use yii\helpers\Html;
@@ -14,6 +15,7 @@ use yii\helpers\Url;
 $this->title = Yii::t('app', 'Report') . ': ' . ($data['name'] ?? Yii::t('app', 'Player'));
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Scouting'), 'url' => ['/scouting/index']];
 $this->params['breadcrumbs'][] = $this->title;
+ScoutingReportAsset::register($this);
 
 $position = strtoupper((string) ($data['position'] ?? 'MF'));
 $scoutTier = ScoutingService::scoutDetailTier((int) $report->scout_eff);
@@ -24,9 +26,8 @@ $tierLabel = match ($scoutTier) {
     3 => Yii::t('app', 'Senior Scout'),
     default => Yii::t('app', 'Elite Scout'),
 };
-$tierColor = match ($scoutTier) {
-    0 => '#6b7280', 1 => '#94a3b8', 2 => '#3b82f6', 3 => '#a855f7', default => '#f59e0b',
-};
+// SIP-0307 lotto 3: tier colours live in bundles/scouting/report.css (purple replaced by the palette blue).
+$tierClass = 'scouting-tier-' . max(0, min(4, $scoutTier));
 
 $val = fn(string $key): string => Html::encode($data[$key] ?? '?');
 $isApprox = fn(string $key): bool => str_starts_with((string)($data[$key] ?? ''), '~');
@@ -53,7 +54,7 @@ $footLbl = ['R' => Yii::t('app', 'Right foot'), 'L' => Yii::t('app', 'Left foot'
             <div class="gm-card">
                 <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
                     <?= UiIconHelper::renderPositionBadge($position, true, 14, 'font-size:.75rem;padding:.25rem .5rem') ?>
-                    <span class="badge" style="background:<?= $tierColor ?>22;color:<?= $tierColor ?>;border:1px solid <?= $tierColor ?>44;font-size:.65rem"><?= Html::encode($tierLabel) ?></span>
+                    <span class="scouting-pill scouting-tier <?= $tierClass ?>"><?= Html::encode($tierLabel) ?></span>
                     <?php if ($isArchived): ?>
                         <span class="badge rounded-pill" style="background:rgba(148,163,184,.15);border:1px solid rgba(148,163,184,.35);color:#cbd5e1"><?= Yii::t('app', 'Archived') ?></span>
                     <?php endif; ?>
@@ -66,7 +67,7 @@ $footLbl = ['R' => Yii::t('app', 'Right foot'), 'L' => Yii::t('app', 'Left foot'
                     </div>
                     <div class="ms-auto text-end">
                         <div class="fw-black text-gold" style="font-size:1.8rem"><?= Html::encode($data['natural_overall'] ?? $data['general_skill'] ?? '?') ?></div>
-                        <div class="text-muted-gm" style="font-size:.68rem"><?= Yii::t('app', 'EST. OVR') ?></div>
+                        <div class="text-muted-gm scouting-report-ovr-label"><?= Yii::t('app', 'EST. OVR') ?></div>
                     </div>
                 </div>
 
@@ -78,16 +79,14 @@ $footLbl = ['R' => Yii::t('app', 'Right foot'), 'L' => Yii::t('app', 'Left foot'
                 </div>
 
                 <?php if ($scoutTier >= 2): ?>
-                <div class="row g-3 mb-4">
+                <div class="scouting-report-skills mb-4">
                     <?php foreach ([
                         ['PO', 'skill_po'], ['DF', 'skill_df'], ['CN', 'skill_cn'], ['PA', 'skill_pa'],
                         ['RG', 'skill_rg'], ['CR', 'skill_cr'], ['TC', 'skill_tc'], ['TR', 'skill_tr'],
                     ] as [$label, $key]): ?>
-                        <div class="col-3">
-                            <div class="text-center p-2 rounded-2" style="background:rgba(255,255,255,.04);border:1px solid var(--border)">
-                                <div style="font-size:.58rem;color:var(--text-secondary);text-transform:uppercase"><?= $label ?></div>
-                                <div style="font-weight:800;font-size:.9rem;color:<?= $statColor($key) ?>"><?= $val($key) ?></div>
-                            </div>
+                        <div class="scouting-report-skill">
+                            <div class="l"><?= $label ?></div>
+                            <div class="v" style="color:<?= $statColor($key) ?>"><?= $val($key) ?></div>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -172,7 +171,7 @@ $footLbl = ['R' => Yii::t('app', 'Right foot'), 'L' => Yii::t('app', 'Left foot'
 
         <div class="col-lg-4">
             <div class="gm-card">
-                <h5 class="text-white fw-bold mb-3"><?= Yii::t('app', 'Actions') ?></h5>
+                <h3 class="h5 text-white fw-bold mb-3"><?= Yii::t('app', 'Actions') ?></h3>
                 <?= Html::a('<i class="bi bi-shop me-1"></i> ' . Yii::t('app', 'Go to market'), ['/transfer/market'], ['class' => 'btn btn-gold w-100 mb-2', 'encode' => false]) ?>
                 <?= Html::a('<i class="bi bi-person me-1"></i> ' . Yii::t('app', 'Player card'), ['/player/view', 'id' => $report->player_id, 'back' => Url::to(['/scouting/index'])], ['class' => 'btn btn-outline-secondary w-100 mb-2', 'encode' => false]) ?>
                 <?= Html::beginForm(['/scouting/refresh-ai-report', 'id' => $report->id], 'post') ?>
@@ -182,11 +181,11 @@ $footLbl = ['R' => Yii::t('app', 'Right foot'), 'L' => Yii::t('app', 'Left foot'
                 <?= Html::endForm() ?>
                 <?php if ($isArchived): ?>
                     <?= Html::beginForm(['/scouting/restore', 'id' => $report->id], 'post') ?>
-                        <button type="submit" class="btn btn-outline-gold w-100 btn-sm"><?= Yii::t('app', 'Restore report') ?></button>
+                        <button type="submit" class="btn btn-outline-gold w-100"><i class="bi bi-arrow-counterclockwise me-1"></i><?= Yii::t('app', 'Restore report') ?></button>
                     <?= Html::endForm() ?>
                 <?php else: ?>
                     <?= Html::beginForm(['/scouting/dismiss', 'id' => $report->id], 'post') ?>
-                        <button type="submit" class="btn btn-outline-danger w-100 btn-sm"><?= Yii::t('app', 'Archive report') ?></button>
+                        <button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-archive me-1"></i><?= Yii::t('app', 'Archive report') ?></button>
                     <?= Html::endForm() ?>
                 <?php endif; ?>
             </div>
