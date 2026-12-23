@@ -1,0 +1,29 @@
+/* SIP-0307 lotto 3: player card. Dominant "Actions" zone between identity strip and consultation grid (prototype docs/prototypes/scouting/player-card.html). */
+.gm-card.player-actions {
+    border: 1px solid rgba(245, 158, 11, .35);
+    border-radius: 1.1rem;
+    background: radial-gradient(ellipse 120% 100% at 0% 0%, rgba(245, 158, 11, .1), transparent 55%), var(--card-bg);
+    padding: 1.3rem;
+}
+.player-actions-title {
+    margin: 0 0 1rem;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--gold);
+    font-weight: 800;
+}
+.player-action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: .9rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.player-action-row:first-of-type { padding-top: 0; }
+.player-action-row:last-child { border-bottom: none; padding-bottom: 0; }
+.player-action-row .txt { font-size: .85rem; color: var(--text-primary); }
+.player-action-row .txt small { display: block; color: var(--text-secondary); font-size: .74rem; margin-top: .15rem; }
+.player-action-row.is-alert .txt { color: #ffb6b6; }

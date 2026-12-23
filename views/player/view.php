@@ -20,6 +20,7 @@ declare(strict_types=1);
 /** @var array<string, array{official_credits:int, friendly_credits:int, bonus:float}> $quadrantHeatmap */
 /** @var array<int, array{official_credits:int, friendly_credits:int, bonus:float}> $cellHeatmap */
 
+use app\assets\PlayerTrainingAsset;
 use app\assets\PlayerViewAsset;
 use yii\helpers\Html;
 use yii\helpers\Json;
@@ -34,6 +35,7 @@ $this->title = $player->name;
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Team'), 'url' => ['/team/view']];
 $this->params['breadcrumbs'][] = $this->title;
 PlayerViewAsset::register($this);
+PlayerTrainingAsset::register($this);
 
 $skillColor = fn(int $v): string => $v >= 75 ? 'var(--accent-green)' : ($v >= 50 ? 'var(--gold)' : 'var(--accent-red)');
 
@@ -186,6 +188,70 @@ $trainingLogs = Yii::$app->db->createCommand(
     </div>
 
     <?php
+    // SIP-0307 lotto 3: what needs a decision now becomes a dominant zone between the identity strip and the consultation grid.
+    $hasInjury = ((int) ($player->injury_weeks ?? 0)) > 0;
+    $needsContract = $isMyPlayer && !$contract;
+    $marketForSale = !$isMyPlayer && ($playerPool || $activeTransfer);
+    $marketNotForSale = !$isMyPlayer && !$playerPool && !$activeTransfer;
+    $hasPlayerActions = $hasInjury || $needsContract || $marketForSale || $marketNotForSale;
+    ?>
+    <?php if ($hasPlayerActions): ?>
+        <section class="gm-card player-actions mb-4">
+            <h2 class="player-actions-title"><i class="bi bi-exclamation-circle me-2"></i><?= Yii::t('app', 'Actions') ?></h2>
+
+            <?php if ($hasInjury): ?>
+                <div class="player-action-row is-alert">
+                    <div class="txt">
+                        <i class="bi bi-bandaid"></i> <?= Yii::t('app', 'Injury') ?>:
+                        <?= match ($player->injury_type) {
+                            'lieve' => '🏥 ' . Yii::t('app', 'Minor'),
+                            'medio' => '🩹 ' . Yii::t('app', 'Medium'),
+                            'grave' => '🚑 ' . Yii::t('app', 'Serious'),
+                            default => '🏥',
+                        } ?>
+                        <small><?= Yii::t('app', 'Injured for {weeks} week(s).', ['weeks' => (int) $player->injury_weeks]) ?></small>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($needsContract): ?>
+                <div class="player-action-row">
+                    <div class="txt"><i class="bi bi-file-earmark-text"></i> <?= Yii::t('app', 'No active contract.') ?></div>
+                    <?php if ($isYouthPlayer && $isAcademyPlayer): ?>
+                        <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#promoteModal">
+                            <i class="bi bi-person-up me-1"></i><?= Yii::t('app', 'Promote to first team') ?>
+                        </button>
+                    <?php else: ?>
+                        <?php $offerMktSalary = (int) ($player->general_skill * 500 + $player->experience * 100); ?>
+                        <button type="button" class="btn btn-gold btn-sm js-player-offer"
+                            data-player-id="<?= (int) $player->id ?>"
+                            data-player-name="<?= Html::encode($player->name) ?>"
+                            data-market-value="<?= (int) $offerMktSalary ?>">
+                            <i class="bi bi-file-earmark-plus me-1"></i><?= Yii::t('app', 'Offer contract') ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($marketForSale): ?>
+                <?php
+                $saleType = $playerPool ? Yii::t('app', 'Free agent auction') : ($activeTransfer->transfer_type === 'loan' ? Yii::t('app', 'Loan') : Yii::t('app', 'Sale'));
+                $salePrice = $playerPool ? (int) $playerPool->asking_fee : (int) ($activeTransfer->asking_fee ?: $activeTransfer->fee);
+                ?>
+                <div class="player-action-row">
+                    <div class="txt"><i class="bi bi-shop"></i> <?= Html::encode($saleType) ?> <small>€<?= number_format($salePrice, 0, ',', '.') ?></small></div>
+                    <a class="btn btn-gold btn-sm" href="#player-purchase-card"><?= Yii::t('app', 'Bid') ?></a>
+                </div>
+            <?php elseif ($marketNotForSale): ?>
+                <div class="player-action-row">
+                    <div class="txt"><i class="bi bi-shop"></i> <?= Yii::t('app', 'Not for sale.') ?></div>
+                    <?= Html::a(Yii::t('app', 'Market'), ['/transfer/market'], ['class' => 'btn btn-outline-secondary btn-sm']) ?>
+                </div>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php
     // ── SIP-0068 helpers (shared across columns) ──────────────────────────
     $qBonusMap = [];
     foreach ($quadrantHeatmap as $q => $qd) {
@@ -219,13 +285,13 @@ $trainingLogs = Yii::$app->db->createCommand(
         'total' => $gkCvExport['total'],
         'bonus' => round($gkCvExport['bonusQ'] + $gkCvExport['bonusC'], 1),
     ];
-    $this->registerJs('window.GM_PLAYER_HEATMAP = ' . Json::htmlEncode($heatmapCells) . ';', \yii\web\View::POS_HEAD);
-    $this->registerJs('window.GM_PLAYER_HEATMAP_LABELS = ' . Json::htmlEncode([
+    ?>
+    <script type="application/json" id="gm-player-heatmap" data-gm-global="GM_PLAYER_HEATMAP"><?= Json::htmlEncode($heatmapCells) ?></script>
+    <script type="application/json" id="gm-player-heatmap-labels" data-gm-global="GM_PLAYER_HEATMAP_LABELS"><?= Json::htmlEncode([
         'zone' => Yii::t('app', 'Zone'), 'base' => Yii::t('app', 'Base'),
         'bonusQ' => Yii::t('app', 'Quadrant bonus'), 'bonusC' => Yii::t('app', 'Cell bonus'),
         'total' => Yii::t('app', 'Total'),
-    ]) . ';', \yii\web\View::POS_HEAD);
-    ?>
+    ]) ?></script>
 
     <div class="row g-4 align-items-start">
 
@@ -349,20 +415,6 @@ $trainingLogs = Yii::$app->db->createCommand(
                             <?php endif; ?>
                         </span>
                     </li>
-                    <?php if (($player->injury_weeks ?? 0) > 0): ?>
-                        <li>
-                            <span class="text-muted-gm"><?= Yii::t('app', 'Injury') ?></span>
-                            <span class="fw-bold" style="color:#fca5a5">
-                                <?= match ($player->injury_type) {
-                                    'lieve' => '🏥 ' . Yii::t('app', 'Minor'),
-                                    'medio' => '🩹 ' . Yii::t('app', 'Medium'),
-                                    'grave' => '🚑 ' . Yii::t('app', 'Serious'),
-                                    default => '🏥'
-                                } ?>
-                                — <?= $player->injury_weeks ?> <?= Yii::t('app', 'wk.') ?>
-                            </span>
-                        </li>
-                    <?php endif; ?>
                 </ul>
             </div>
 
@@ -371,8 +423,8 @@ $trainingLogs = Yii::$app->db->createCommand(
                     <h3 class="h5 mb-0 text-white"><i class="bi bi-graph-up text-gold me-2"></i><?= Yii::t('app', 'Season') ?> <?= (int) $season ?></h3>
                     <?php if (count($playerSeasons) > 1): ?>
                         <?php $seasonBase = \yii\helpers\Url::to(['/player/view', 'id' => $player->id, 'back' => $backUrl]); ?>
-                        <select class="form-select form-select-sm" style="width:auto"
-                                onchange="location.href='<?= $seasonBase ?>&season='+this.value">
+                        <select class="form-select form-select-sm js-player-season-select" style="width:auto"
+                                data-season-url="<?= Html::encode($seasonBase) ?>">
                             <?php foreach ($playerSeasons as $s): ?>
                                 <option value="<?= (int) $s ?>" <?= (int) $s === (int) $season ? 'selected' : '' ?>>
                                     <?= Yii::t('app', 'Season') ?> <?= (int) $s ?><?= (int) $s === (int) $currentSeason ? ' ★' : '' ?>
@@ -474,73 +526,10 @@ $trainingLogs = Yii::$app->db->createCommand(
                     // x labels: use entries from first stat (all share same timeline order)
                     $firstStat  = array_key_first($statSeries);
                     $xLabels    = array_column($statSeries[$firstStat] ?? [], 'x');
-                    $chartJson  = \yii\helpers\Json::htmlEncode(['labels' => $xLabels, 'datasets' => $datasets]);
+                    $chartJson  = Json::encode(['labels' => $xLabels, 'datasets' => $datasets]);
                     $chartId    = 'trainChart_' . $player->id;
                     ?>
-                    <canvas id="<?= $chartId ?>" height="160"></canvas>
-                    <script>
-                        (function() {
-                            var load = function() {
-                                if (typeof Chart === 'undefined') {
-                                    setTimeout(load, 80);
-                                    return;
-                                }
-                                var d = <?= $chartJson ?>;
-                                new Chart(document.getElementById('<?= $chartId ?>'), {
-                                    type: 'line',
-                                    data: d,
-                                    options: {
-                                        responsive: true,
-                                        animation: false,
-                                        plugins: {
-                                            legend: {
-                                                display: true,
-                                                position: 'top',
-                                                labels: {
-                                                    color: 'rgba(255,255,255,.55)',
-                                                    font: {
-                                                        size: 9
-                                                    },
-                                                    boxWidth: 10,
-                                                    padding: 6
-                                                }
-                                            },
-                                            tooltip: {
-                                                mode: 'index',
-                                                intersect: false
-                                            }
-                                        },
-                                        scales: {
-                                            x: {
-                                                ticks: {
-                                                    color: 'rgba(255,255,255,.35)',
-                                                    font: {
-                                                        size: 8
-                                                    },
-                                                    maxRotation: 0
-                                                },
-                                                grid: {
-                                                    color: 'rgba(255,255,255,.05)'
-                                                }
-                                            },
-                                            y: {
-                                                ticks: {
-                                                    color: 'rgba(255,255,255,.35)',
-                                                    font: {
-                                                        size: 8
-                                                    }
-                                                },
-                                                grid: {
-                                                    color: 'rgba(255,255,255,.05)'
-                                                }
-                                            }
-                                        }
-                                    }
-                                });
-                            };
-                            load();
-                        }());
-                    </script>
+                    <canvas id="<?= $chartId ?>" class="js-player-train-chart" height="160" data-chart="<?= Html::encode($chartJson) ?>"></canvas>
                 <?php endif; ?>
                 <?php if ($isMyPlayer): ?>
                 <div class="mt-3">
@@ -549,7 +538,19 @@ $trainingLogs = Yii::$app->db->createCommand(
                         <span class="small fw-semibold text-gold"><i class="bi bi-graph-up-arrow me-1"></i><?= Yii::t('app', 'Seasonal forecast') ?></span>
                         <i class="bi bi-chevron-down small text-muted-gm" id="forecastChevron_<?= $player->id ?>"></i>
                     </div>
-                    <div class="collapse" id="forecastCollapse_<?= $player->id ?>">
+                    <div class="collapse js-player-forecast" id="forecastCollapse_<?= $player->id ?>"
+                         data-player-id="<?= (int) $player->id ?>"
+                         data-forecast-url="<?= Html::encode(\yii\helpers\Url::to(['/training/forecast'])) ?>"
+                         data-forecast-i18n="<?= Html::encode(Json::encode([
+                             'labels' => [
+                                 'skill_po' => 'PO', 'skill_df' => 'DF', 'skill_cn' => 'CN', 'skill_pa' => 'PA',
+                                 'skill_rg' => 'RG', 'skill_cr' => 'CR', 'skill_tc' => 'TC', 'skill_tr' => 'TR',
+                                 'skill_cp' => 'CP', 'form' => Yii::t('app', 'Form'), 'condition' => Yii::t('app', 'Condition'),
+                             ],
+                             'veteranDeclineRisk' => Yii::t('app', 'Veteran - seasonal physical decline risk'),
+                             'loadError' => Yii::t('app', 'Loading error.'),
+                             'loading' => Yii::t('app', 'Loading...'),
+                         ])) ?>">
                         <div class="d-flex gap-1 mb-2">
                             <button class="btn btn-sm forecast-pill btn-outline-secondary"
                                     style="font-size:.7rem;padding:.15rem .5rem"
@@ -565,96 +566,6 @@ $trainingLogs = Yii::$app->db->createCommand(
                         </div>
                     </div>
                 </div>
-                <script>
-                (function () {
-                    var playerId = <?= (int)$player->id ?>;
-                    var forecastUrl = <?= \yii\helpers\Json::htmlEncode(\yii\helpers\Url::to(['/training/forecast'])) ?>;
-                    var forecastI18n = <?= \yii\helpers\Json::htmlEncode([
-                        'labels' => [
-                            'skill_po' => 'PO', 'skill_df' => 'DF', 'skill_cn' => 'CN', 'skill_pa' => 'PA',
-                            'skill_rg' => 'RG', 'skill_cr' => 'CR', 'skill_tc' => 'TC', 'skill_tr' => 'TR',
-                            'skill_cp' => 'CP', 'form' => Yii::t('app', 'Form'), 'condition' => Yii::t('app', 'Condition'),
-                        ],
-                        'veteranDeclineRisk' => Yii::t('app', 'Veteran - seasonal physical decline risk'),
-                        'loadError' => Yii::t('app', 'Loading error.'),
-                    ]) ?>;
-                    var activePeriod = 'full';
-
-                    function deltaColor(d) {
-                        if (d > 0) return '#4ade80';
-                        if (d < 0) return '#f87171';
-                        return 'rgba(255,255,255,.35)';
-                    }
-
-                    function renderForecast(data) {
-                        var body = document.getElementById('forecastBody_' + playerId);
-                        if (!body) return;
-                        if (data.error) { body.innerHTML = '<p class="text-muted-gm small mb-0">' + data.error + '</p>'; return; }
-                        var proj = data.projections || {};
-                        var labels = forecastI18n.labels;
-                        var html = '';
-                        if (data.decline_risk) {
-                            html += '<p style="font-size:.65rem;color:#f87171;margin-bottom:.35rem">'
-                                  + '<i class="bi bi-exclamation-triangle-fill me-1"></i>' + forecastI18n.veteranDeclineRisk + '</p>';
-                        }
-                        html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:.25rem .75rem">';
-                        Object.keys(labels).forEach(function (k) {
-                            var p = proj[k];
-                            if (!p) return;
-                            var d = p.delta;
-                            var sign = d > 0 ? '+' : '';
-                            var col = deltaColor(d);
-                            html += '<div style="font-size:.7rem;line-height:1.6">'
-                                  + '<span style="color:rgba(255,255,255,.5);display:inline-block;width:2.2rem">' + labels[k] + '</span>'
-                                  + '<span style="color:rgba(255,255,255,.8)">' + p.current + '</span>'
-                                  + '<span style="color:rgba(255,255,255,.35)"> → </span>'
-                                  + '<span style="color:' + col + ';font-weight:600">' + p.projected + '</span>'
-                                  + (d !== 0 ? ' <span style="color:' + col + ';font-size:.65rem">(' + sign + d + ')</span>' : '')
-                                  + '</div>';
-                        });
-                        html += '</div>';
-                        body.innerHTML = html;
-                    }
-
-                    function loadForecast(period) {
-                        var body = document.getElementById('forecastBody_' + playerId);
-                        if (body) body.innerHTML = '<p class="text-muted-gm small mb-0"><?= Yii::t('app', 'Loading...') ?></p>';
-                        fetch(forecastUrl + '?playerId=' + playerId + '&period=' + period, {credentials:'same-origin'})
-                            .then(function (r) { return r.json(); })
-                            .then(renderForecast)
-                            .catch(function () {
-                                var b = document.getElementById('forecastBody_' + playerId);
-                                if (b) b.innerHTML = '<p class="text-muted-gm small mb-0">' + forecastI18n.loadError + '</p>';
-                            });
-                    }
-
-                    // Pills
-                    document.querySelectorAll('.forecast-pill[data-player="' + playerId + '"]').forEach(function (btn) {
-                        btn.addEventListener('click', function () {
-                            activePeriod = this.dataset.period;
-                            document.querySelectorAll('.forecast-pill[data-player="' + playerId + '"]').forEach(function (b) {
-                                b.className = b.className.replace('btn-gold', 'btn-outline-secondary');
-                            });
-                            this.className = this.className.replace('btn-outline-secondary', 'btn-gold');
-                            loadForecast(activePeriod);
-                        });
-                    });
-
-                    // Load on first collapse open
-                    var collapseEl = document.getElementById('forecastCollapse_' + playerId);
-                    var chevron = document.getElementById('forecastChevron_' + playerId);
-                    var loaded = false;
-                    if (collapseEl) {
-                        collapseEl.addEventListener('show.bs.collapse', function () {
-                            if (chevron) chevron.className = chevron.className.replace('bi-chevron-down', 'bi-chevron-up');
-                            if (!loaded) { loaded = true; loadForecast(activePeriod); }
-                        });
-                        collapseEl.addEventListener('hide.bs.collapse', function () {
-                            if (chevron) chevron.className = chevron.className.replace('bi-chevron-up', 'bi-chevron-down');
-                        });
-                    }
-                }());
-                </script>
                 <?php endif; ?>
             </div>
 
@@ -679,36 +590,12 @@ $trainingLogs = Yii::$app->db->createCommand(
                         </div>
                     <?php endif; ?>
                 <?php else: ?>
-                    <p class="text-muted-gm small"><?= Yii::t('app', 'No active contract.') ?></p>
-                    <?php if ($isMyPlayer): ?>
-                        <?php if ($isYouthPlayer && $isAcademyPlayer): ?>
-                            <?php
-                            $promoteSalary = max(10000, (int) round($player->general_skill * 500, -3));
-                            $promoteFee = \app\models\Contract::calcTerminationFee($promoteSalary, 1, 0.35);
-                            ?>
-                            <button type="button" class="btn btn-warning w-100 btn-sm"
-                                data-bs-toggle="modal" data-bs-target="#promoteModal">
-                                <i class="bi bi-person-up me-1"></i><?= Yii::t('app', 'Promote to first team') ?>
-                            </button>
-                        <?php else: ?>
-                            <?php
-                            $offerMktSalary = (int) ($player->general_skill * 500 + $player->experience * 100);
-                            $offerMinSalary = (int) floor($offerMktSalary * 0.85);
-                            $offerSuggested  = (int) round(($offerMktSalary * \app\models\Contract::durationSalaryMultiplier(2)) / 100) * 100;
-                            ?>
-                            <button type="button" class="btn btn-gold w-100 btn-sm js-player-offer"
-                                data-player-id="<?= (int) $player->id ?>"
-                                data-player-name="<?= Html::encode($player->name) ?>"
-                                data-market-value="<?= (int) $offerMktSalary ?>">
-                                <i class="bi bi-file-earmark-plus me-1"></i><?= Yii::t('app', 'Offer contract') ?>
-                            </button>
-                        <?php endif; ?>
-                    <?php endif; ?>
+                    <p class="text-muted-gm small mb-0"><?= Yii::t('app', 'No active contract.') ?></p>
                 <?php endif; ?>
             </div>
 
             <?php if (!$isMyPlayer): ?>
-                <div class="gm-card">
+                <div class="gm-card" id="player-purchase-card">
                     <h3 class="h5 mb-3 text-white"><i class="bi bi-shop text-gold me-2"></i><?= Yii::t('app', 'Purchase') ?></h3>
                     <ul class="attribute-list mb-3">
                         <li>
@@ -894,5 +781,3 @@ $trainingLogs = Yii::$app->db->createCommand(
         </div>
     </div>
 <?php endif; ?>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>

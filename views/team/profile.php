@@ -13,11 +13,13 @@ declare(strict_types=1);
 /** @var app\models\ClubFixturesSearch|null $matchFilters */
 /** @var yii\data\ActiveDataProvider|null $matchProvider */
 
+use app\assets\TeamProfileAsset;
 use app\models\ManagerReputation;
 use app\models\ManagerTrophy;
 use yii\helpers\Html;
 
 $this->title = Html::encode($team->name) . ' — ' . Yii::t('app', 'Club');
+TeamProfileAsset::register($this);
 
 $crest = function (\app\models\Team $club, int $width = 48, int $height = 54): string {
     static $id = 0;
@@ -42,61 +44,60 @@ $crest = function (\app\models\Team $club, int $width = 48, int $height = 54): s
 };
 ?>
 
-<style>
-.team-profile .team-table {
-    --bs-table-bg: transparent;
-    --bs-table-color: #fff;
-    --bs-table-border-color: rgba(255,255,255,.08);
-    --bs-table-striped-bg: rgba(255,255,255,.02);
-    --bs-table-striped-color: #fff;
-    --bs-table-hover-bg: rgba(255,255,255,.04);
-    --bs-table-hover-color: #fff;
-    background: transparent;
-}
-
-.team-profile .team-table > :not(caption) > * > * {
-    background-color: transparent !important;
-    box-shadow: none !important;
-}
-</style>
-
 <div class="team-profile">
-    <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
-        <span style="line-height:1"><?= $crest($team) ?></span>
-        <div>
-            <h1 class="mb-0"><?= Html::encode($team->name) ?></h1>
+    <div class="tp-idbar">
+        <span class="tp-idbar-crest"><?= $crest($team) ?></span>
+        <div class="tp-idbar-main">
+            <div class="tp-idbar-name"><?= Html::encode($team->name) ?></div>
             <?php if ($team->user): ?>
-                <p class="text-muted-gm mb-0">
-                    <?= Yii::t('app', 'Managed by') ?>
-                    <span class="text-gold"><?= Html::encode($team->user->username) ?></span>
-                </p>
+                <div class="tp-idbar-meta"><?= Yii::t('app', 'Managed by') ?> <span class="text-gold"><?= Html::encode($team->user->username) ?></span></div>
             <?php else: ?>
-                <p class="text-muted-gm mb-0"><?= Yii::t('app', 'CPU-managed club') ?></p>
+                <div class="tp-idbar-meta"><?= Yii::t('app', 'CPU-managed club') ?></div>
             <?php endif; ?>
         </div>
-        <?php if ($matchProvider): ?>
-            <?= Html::a('<i class="bi bi-calendar3 me-1" aria-hidden="true"></i>' . Html::encode(Yii::t('app', 'Club matches')), '#club-matches', ['class' => 'btn btn-sm btn-outline-gold']) ?>
+        <?php if ($reputation): ?>
+            <?php
+            $tierColors = [
+                ManagerReputation::TIER_UNKNOWN   => '#6c757d',
+                ManagerReputation::TIER_RISING    => '#0d6efd',
+                ManagerReputation::TIER_RELIABLE  => '#198754',
+                ManagerReputation::TIER_RESPECTED => '#fd7e14',
+                ManagerReputation::TIER_ELITE     => '#ffc107',
+            ];
+            $tc = $tierColors[(string) $reputation->tier] ?? '#6c757d';
+            ?>
+            <div class="tp-idbar-rep">
+                <span class="tp-idbar-badge-tier" style="background:<?= $tc ?>20;color:<?= $tc ?>;border:1px solid <?= $tc ?>40">
+                    <i class="bi bi-award-fill"></i> <?= Html::encode((string) $reputation->tier) ?> · <?= (int) $reputation->score ?>/100
+                </span>
+                <div class="tp-idbar-wdl">
+                    <b><?= (int) $reputation->wins ?></b><?= Yii::t('app', 'W') ?> &nbsp;
+                    <b><?= (int) $reputation->draws ?></b><?= Yii::t('app', 'D') ?> &nbsp;
+                    <b><?= (int) $reputation->losses ?></b><?= Yii::t('app', 'L') ?>
+                </div>
+            </div>
         <?php endif; ?>
-        <?php if ($manager && (int) $manager->id !== (int) Yii::$app->user->id): ?>
-            <?= Html::a('<i class="bi bi-envelope"></i> ' . Yii::t('app', 'Send message'), ['/message/thread', 'userId' => (int) $manager->id], ['class' => 'btn btn-sm btn-gold', 'encode' => false]) ?>
-        <?php endif; ?>
-        <?php if (Yii::$app->user->identity?->isAdmin()): ?>
-            <?= Html::a('<i class="bi bi-people"></i> ' . Yii::t('app', 'View roster'), ['/admin/team-roster', 'id' => (int) $team->id], ['class' => 'btn btn-sm btn-outline-light ms-auto', 'encode' => false]) ?>
-        <?php endif; ?>
+        <div class="tp-idbar-actions">
+            <?php if ($matchProvider): ?>
+                <?= Html::a('<i class="bi bi-calendar3 me-1" aria-hidden="true"></i>' . Html::encode(Yii::t('app', 'Club matches')), '#club-matches', ['class' => 'btn btn-sm btn-outline-gold']) ?>
+            <?php endif; ?>
+            <?php if ($manager && (int) $manager->id !== (int) Yii::$app->user->id): ?>
+                <?= Html::a('<i class="bi bi-envelope"></i> ' . Yii::t('app', 'Send message'), ['/message/thread', 'userId' => (int) $manager->id], ['class' => 'btn btn-sm btn-gold', 'encode' => false]) ?>
+            <?php endif; ?>
+            <?php if (Yii::$app->user->identity?->isAdmin()): ?>
+                <?= Html::a('<i class="bi bi-people"></i> ' . Yii::t('app', 'View roster'), ['/admin/team-roster', 'id' => (int) $team->id], ['class' => 'btn btn-sm btn-outline-light', 'encode' => false]) ?>
+            <?php endif; ?>
+        </div>
     </div>
 
-    <div class="row g-4">
-
-        <div class="col-lg-8">
-
-            <!-- ── Current standings ── -->
+    <!-- ── Current standings ── -->
             <div class="gm-card mb-4">
                 <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Current Season') ?></h3>
                 <?php if (empty($standingRows)): ?>
                     <p class="text-muted-gm mb-0"><?= Yii::t('app', 'No standings available yet.') ?></p>
                 <?php else: ?>
                     <div class="table-responsive">
-                        <table class="table table-sm mb-0 team-table" style="font-size:.85rem">
+                        <table class="table-gm table-gm-sm mb-0 team-table" style="font-size:.85rem">
                             <thead>
                                 <tr class="text-muted-gm">
                                     <th><?= Yii::t('app', 'Competition') ?></th>
@@ -131,128 +132,74 @@ $crest = function (\app\models\Team $club, int $width = 48, int $height = 54): s
                 <?php endif; ?>
             </div>
 
-            <!-- ── Trophy grid ── -->
-            <div class="gm-card">
-                <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Trophies') ?> <span class="badge bg-secondary"><?= count($trophies) ?></span></h3>
-                <?php if (empty($trophies)): ?>
-                    <p class="text-muted-gm mb-0"><?= Yii::t('app', 'No trophies yet.') ?></p>
-                <?php else: ?>
-                    <div class="row g-3">
-                        <?php foreach ($trophies as $trophy): ?>
-                            <?php $meta = ManagerTrophy::meta($trophy->type); ?>
-                            <div class="col-sm-6 col-md-4">
-                                <div class="p-3 rounded" style="background:rgba(255,255,255,.05);border:1px solid var(--border)">
-                                    <div class="fs-2 mb-1"><?= $meta['icon'] ?></div>
-                                    <div class="text-white fw-bold small"><?= Html::encode($meta['label']) ?></div>
-                                    <div class="text-muted-gm small mb-1"><?= Html::encode($trophy->description) ?></div>
-                                    <div class="text-muted-gm" style="font-size:.7rem">S<?= (int) $trophy->season ?> · <?= date('d/m/Y', (int) $trophy->earned_at) ?></div>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
-            </div>
-
-        </div>
-
-        <!-- ── Sidebar ── -->
-        <div class="col-lg-4">
-
-            <?php if ($reputation): ?>
-            <div class="gm-card mb-4">
-                <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Reputation') ?></h3>
-                <?php
-                $tierColors = [
-                    ManagerReputation::TIER_UNKNOWN   => '#6c757d',
-                    ManagerReputation::TIER_RISING    => '#0d6efd',
-                    ManagerReputation::TIER_RELIABLE  => '#198754',
-                    ManagerReputation::TIER_RESPECTED => '#fd7e14',
-                    ManagerReputation::TIER_ELITE     => '#ffc107',
-                ];
-                $tc = $tierColors[(string) $reputation->tier] ?? '#6c757d';
-                ?>
-                <div class="d-flex align-items-center gap-2 mb-2">
-                    <span class="badge" style="background:<?= $tc ?>"><?= Html::encode((string) $reputation->tier) ?></span>
-                    <span class="text-muted-gm small"><?= (int) $reputation->score ?>/100</span>
-                </div>
-                <div class="row g-2 text-center">
-                    <div class="col-4">
-                        <div class="text-white fw-bold"><?= (int) $reputation->wins ?></div>
-                        <div class="text-muted-gm" style="font-size:.7rem"><?= Yii::t('app', 'W') ?></div>
-                    </div>
-                    <div class="col-4">
-                        <div class="text-white fw-bold"><?= (int) $reputation->draws ?></div>
-                        <div class="text-muted-gm" style="font-size:.7rem"><?= Yii::t('app', 'D') ?></div>
-                    </div>
-                    <div class="col-4">
-                        <div class="text-white fw-bold"><?= (int) $reputation->losses ?></div>
-                        <div class="text-muted-gm" style="font-size:.7rem"><?= Yii::t('app', 'L') ?></div>
-                    </div>
-                </div>
-            </div>
+            <?php if ($matchProvider && $matchFilters): ?>
+                <?= $this->render('_matches', ['team' => $team, 'filters' => $matchFilters, 'provider' => $matchProvider]) ?>
             <?php endif; ?>
 
-            <div class="gm-card">
-                <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Season History') ?></h3>
-                <?php if (empty($seasonHistory)): ?>
-                    <p class="text-muted-gm small mb-0"><?= Yii::t('app', 'No archived seasons yet.') ?></p>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table table-sm mb-0 team-table" style="font-size:.8rem">
-                            <thead>
-                                <tr class="text-muted-gm">
-                                    <th><?= Yii::t('app', 'S') ?></th>
-                                    <th><?= Yii::t('app', 'League') ?></th>
-                                    <th class="text-center"><?= Yii::t('app', 'Pos') ?></th>
-                                    <th class="text-center"><?= Yii::t('app', 'Pts') ?></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($seasonHistory as $row): ?>
-                                <tr>
-                                    <td class="text-muted-gm"><?= (int) $row['season'] ?></td>
-                                    <td><?= Html::encode($row['comp']) ?></td>
-                                    <td class="text-center <?= (int)$row['position'] === 1 ? 'text-warning fw-bold' : '' ?>"><?= (int) $row['position'] ?></td>
-                                    <td class="text-center"><?= (int) $row['points'] ?></td>
-                                </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
+    <!-- ── Riferimento: trofei, storico stagioni, rivalità ── -->
+    <div class="tp-ref-grid">
+        <div class="tp-ref-card">
+            <h4><i class="bi bi-trophy" style="color:var(--text-secondary)"></i> <?= Yii::t('app', 'Trophies') ?> <span class="tp-ref-badge"><?= count($trophies) ?></span></h4>
+            <?php if (empty($trophies)): ?>
+                <p class="text-muted-gm mb-0" style="font-size:.78rem"><?= Yii::t('app', 'No trophies yet.') ?></p>
+            <?php else: ?>
+                <?php foreach ($trophies as $trophy): ?>
+                    <?php $meta = ManagerTrophy::meta($trophy->type); ?>
+                    <div class="tp-trophy-chip">
+                        <span class="tp-trophy-ic"><?= $meta['icon'] ?></span> <strong><?= Html::encode($meta['label']) ?></strong>
+                        <div style="font-size:.68rem;color:var(--text-secondary)"><?= Html::encode($trophy->description) ?> · S<?= (int) $trophy->season ?> · <?= date('d/m/Y', (int) $trophy->earned_at) ?></div>
                     </div>
-                <?php endif; ?>
-            </div>
-
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
-    </div>
 
-    <?php if ($matchProvider && $matchFilters): ?>
-        <?= $this->render('_matches', ['team' => $team, 'filters' => $matchFilters, 'provider' => $matchProvider]) ?>
-    <?php endif; ?>
+        <div class="tp-ref-card">
+            <h4><i class="bi bi-clock-history" style="color:var(--text-secondary)"></i> <?= Yii::t('app', 'Season History') ?></h4>
+            <?php if (empty($seasonHistory)): ?>
+                <p class="text-muted-gm mb-0" style="font-size:.78rem"><?= Yii::t('app', 'No archived seasons yet.') ?></p>
+            <?php else: ?>
+                <table class="tp-table">
+                    <thead>
+                        <tr>
+                            <th><?= Yii::t('app', 'S') ?></th>
+                            <th><?= Yii::t('app', 'League') ?></th>
+                            <th class="c"><?= Yii::t('app', 'Pos') ?></th>
+                            <th class="c"><?= Yii::t('app', 'Pts') ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($seasonHistory as $row): ?>
+                        <tr>
+                            <td class="text-muted-gm"><?= (int) $row['season'] ?></td>
+                            <td><?= Html::encode($row['comp']) ?></td>
+                            <td class="c <?= (int)$row['position'] === 1 ? 'text-warning fw-bold' : '' ?>"><?= (int) $row['position'] ?></td>
+                            <td class="c"><?= (int) $row['points'] ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php endif; ?>
+        </div>
 
-    <!-- ── Rivalries ── -->
-    <div class="row g-4 mt-0">
-        <div class="col-12">
-            <div class="gm-card">
-                <h3 class="h5 text-white mb-3"><i class="bi bi-lightning-charge text-gold me-2"></i><?= Yii::t('app', 'Rivalries') ?></h3>
-
-                <?php if (!empty($clubRivalries)): ?>
-                    <?php foreach ($clubRivalries as $r): ?>
-                        <div class="d-flex align-items-center justify-content-between mb-2 px-2 py-2 rounded-2" style="background:rgba(255,255,255,.04);border:1px solid var(--border)">
-                            <div>
-                                <?= Html::a(Html::encode($r['opponent_name']), ['/team/profile', 'id' => $r['opponent_id']], ['style' => 'font-weight:700;font-size:.82rem;color:#fff;text-decoration:none']) ?>
-                                <span style="font-size:.65rem;color:var(--text-secondary);margin-left:.5rem"><?= $r['matches'] ?> <?= Yii::t('app', 'matches') ?> · <?= $r['goals'] ?> <?= Yii::t('app', 'goals') ?></span>
-                            </div>
-                            <div style="font-size:.72rem;font-weight:700;white-space:nowrap">
-                                <span style="color:#4ade80"><?= $r['my_wins'] ?></span>
-                                <span style="color:var(--text-secondary)"> - <?= $r['draws'] ?> - </span>
-                                <span style="color:#f87171"><?= $r['opp_wins'] ?></span>
-                            </div>
+        <div class="tp-ref-card">
+            <h4><i class="bi bi-lightning-charge" style="color:var(--text-secondary)"></i> <?= Yii::t('app', 'Rivalries') ?></h4>
+            <?php if (!empty($clubRivalries)): ?>
+                <?php foreach ($clubRivalries as $r): ?>
+                    <div class="tp-rival-row">
+                        <div>
+                            <?= Html::a(Html::encode($r['opponent_name']), ['/team/profile', 'id' => $r['opponent_id']], ['style' => 'font-weight:700;font-size:.82rem;color:#fff;text-decoration:none']) ?>
+                            <div style="color:var(--text-secondary);font-size:.68rem"><?= $r['matches'] ?> <?= Yii::t('app', 'matches') ?> · <?= $r['goals'] ?> <?= Yii::t('app', 'goals') ?></div>
                         </div>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <p class="text-muted-gm mb-0" style="font-size:.8rem"><?= Yii::t('app', 'No rivalries yet. Play at least 2 matches against the same opponent.') ?></p>
-                <?php endif; ?>
-            </div>
+                        <div style="font-weight:700">
+                            <span style="color:#4ade80"><?= $r['my_wins'] ?></span>
+                            <span style="color:var(--text-secondary)"> - <?= $r['draws'] ?> - </span>
+                            <span style="color:#f87171"><?= $r['opp_wins'] ?></span>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <p class="text-muted-gm mb-0" style="font-size:.78rem"><?= Yii::t('app', 'No rivalries yet. Play at least 2 matches against the same opponent.') ?></p>
+            <?php endif; ?>
         </div>
     </div>
 </div>

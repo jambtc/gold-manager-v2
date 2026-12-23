@@ -16,7 +16,6 @@ declare(strict_types=1);
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\helpers\Json;
-use yii\web\View;
 use app\assets\FixtureLiveAsset;
 use app\components\CommentaryTemplateService;
 use app\components\FixtureViewHelper;
@@ -490,7 +489,8 @@ $jsTrainedLabels = Json::htmlEncode($trainedTacticMap ?? [
 $jsSuspenseEnabled = CommentaryTemplateService::suspenseEnabled() ? 'true' : 'false';
 $jsSuspenseDelayMs = CommentaryTemplateService::suspenseDelayMs();
 $jsCommentaryStreamEnabled = CommentaryTemplateService::commentaryStreamEnabled() ? 'true' : 'false';
-$this->registerJs('window.GM_LIVE_CONFIG = ' . Json::htmlEncode([
+?>
+<script type="application/json" id="gm-live-config" data-gm-global="GM_LIVE_CONFIG"><?= Json::htmlEncode([
     'pollUrl' => $pollUrl,
     'updatesUrl' => $updatesUrl,
     'fixtureId' => (int)$fixture->id,
@@ -679,8 +679,7 @@ $this->registerJs('window.GM_LIVE_CONFIG = ' . Json::htmlEncode([
     'effortUrl' => $effortUrl,
     'csrfParam' => $csrfParam,
     'csrfToken' => $csrfToken,
-]) . ';', View::POS_HEAD, 'gm-live-config');
-?>
+]) ?></script>
 
 <!-- ── Substitution Modal ───────────────────────────────────────── -->
 <div class="modal fade" id="subModal" tabindex="-1" aria-hidden="true">

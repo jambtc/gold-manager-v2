@@ -472,7 +472,20 @@
         });
     }
 
+    // SIP-0307 lot 12: the view ships the lineup as JSON instead of an inline script.
+    function readData() {
+        var source = el('oa-pitch-data');
+        if (!source || Array.isArray(w.GM_OPPONENT_SLOTS)) { return; }
+        try {
+            var data = JSON.parse(source.textContent || '{}');
+            w.GM_OPPONENT_SLOTS = Array.isArray(data.slots) ? data.slots : [];
+            w.GM_OPPONENT_GK_ZONE = data.gkZone;
+            w.GM_OPPONENT_SIDE = data.side;
+        } catch (e) { w.GM_OPPONENT_SLOTS = []; }
+    }
+
     function wire() {
+        readData();
         if (!el('oa-pitch-3d-canvas') || !Array.isArray(w.GM_OPPONENT_SLOTS) || !w.GM_OPPONENT_SLOTS.length) { return; }
         if (w.addEventListener) {
             w.addEventListener('pagehide', function () { active = false; disposeScene(); setAvailable(false); });

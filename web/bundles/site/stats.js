@@ -1,7 +1,9 @@
 (function () {
-    if (!window.gmStatsUrl) return;
+    var box = document.getElementById('landing-stats');
+    var statsUrl = box ? box.dataset.statsUrl : '';
+    if (!statsUrl) return;
     function fmt(n) { return Number(n).toLocaleString('it-IT'); }
-    fetch(window.gmStatsUrl)
+    fetch(statsUrl)
         .then(function (r) { return r.json(); })
         .then(function (d) {
             var ids = {

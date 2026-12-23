@@ -6,7 +6,10 @@ declare(strict_types=1);
 /** @var array<string,array{label:string}> $talents */
 /** @var array<string,array{label:string,match:string,training:string}> $characters */
 
+use app\assets\SiteInfoPageAsset;
 use yii\helpers\Html;
+
+SiteInfoPageAsset::register($this);
 
 $this->title = Yii::t('app', 'Game manual');
 
@@ -133,22 +136,20 @@ $sections = [
 ];
 ?>
 
-<div class="container py-4" style="max-width:900px">
-    <h1 class="h3 fw-black mb-1"><?= Html::encode($this->title) ?></h1>
-    <p class="text-muted-gm mb-4"><?= Yii::t('app', 'What every value means: skills, player states, talents and characters.') ?></p>
+<div class="mn-wrap py-2">
+    <h1><i class="bi bi-book-half"></i><?= Html::encode($this->title) ?></h1>
+    <p class="mn-lead"><?= Yii::t('app', 'What every value means: skills, player states, talents and characters.') ?></p>
 
     <!-- Skills -->
-    <div class="gm-card mb-4">
-        <h2 class="h5 fw-bold text-white mb-3"><i class="bi bi-bar-chart-steps text-gold me-2"></i><?= Yii::t('app', 'Technical skills') ?></h2>
-        <div class="row g-2">
+    <div class="gm-card">
+        <h2><i class="bi bi-bar-chart-steps"></i><?= Yii::t('app', 'Technical skills') ?></h2>
+        <div class="mn-grid">
             <?php foreach ($skills as [$code, $label, $desc]): ?>
-            <div class="col-md-6">
-                <div class="d-flex align-items-start gap-2">
-                    <span class="badge bg-dark text-gold" style="font-weight:800;min-width:2.4rem"><?= Html::encode($code) ?></span>
-                    <div>
-                        <div class="fw-bold text-white small"><?= Html::encode($label) ?></div>
-                        <div class="text-muted-gm" style="font-size:.8rem"><?= Html::encode($desc) ?></div>
-                    </div>
+            <div class="mn-item">
+                <span class="mn-code"><?= Html::encode($code) ?></span>
+                <div>
+                    <div class="mn-t"><?= Html::encode($label) ?></div>
+                    <div class="mn-d"><?= Html::encode($desc) ?></div>
                 </div>
             </div>
             <?php endforeach; ?>
@@ -156,29 +157,27 @@ $sections = [
     </div>
 
     <!-- Player states -->
-    <div class="gm-card mb-4">
-        <h2 class="h5 fw-bold text-white mb-3"><i class="bi bi-heart-pulse text-gold me-2"></i><?= Yii::t('app', 'Player condition') ?></h2>
+    <div class="gm-card">
+        <h2><i class="bi bi-heart-pulse"></i><?= Yii::t('app', 'Player condition') ?></h2>
         <?php foreach ($states as [$label, $desc]): ?>
-        <div class="mb-2">
-            <span class="fw-bold text-white small"><?= Html::encode($label) ?>:</span>
-            <span class="text-muted-gm" style="font-size:.8rem"><?= Html::encode($desc) ?></span>
+        <div class="mn-topic">
+            <span class="mn-t"><?= Html::encode($label) ?>:</span>
+            <span class="mn-d"><?= Html::encode($desc) ?></span>
         </div>
         <?php endforeach; ?>
     </div>
 
     <!-- Talents -->
-    <div class="gm-card mb-4">
-        <h2 class="h5 fw-bold text-white mb-3"><i class="bi bi-stars text-gold me-2"></i><?= Yii::t('app', 'Talents') ?></h2>
-        <p class="text-muted-gm mb-3" style="font-size:.8rem"><?= Yii::t('app', 'Special abilities (max 2 per player, level 1–3). They influence match actions and appear in the commentary when decisive.') ?></p>
-        <div class="row g-2">
+    <div class="gm-card">
+        <h2><i class="bi bi-stars"></i><?= Yii::t('app', 'Talents') ?></h2>
+        <p class="mn-intro"><?= Yii::t('app', 'Special abilities (max 2 per player, level 1–3). They influence match actions and appear in the commentary when decisive.') ?></p>
+        <div class="mn-grid">
             <?php foreach ($talents as $code => $info): ?>
-            <div class="col-md-6">
-                <div class="d-flex align-items-start gap-2">
-                    <i class="bi bi-star-fill text-gold" style="font-size:.7rem;margin-top:.25rem"></i>
-                    <div>
-                        <div class="fw-bold text-white small"><?= Html::encode(Yii::t('app', $info['label'])) ?></div>
-                        <div class="text-muted-gm" style="font-size:.8rem"><?= Html::encode($talentEffects[$code] ?? '') ?></div>
-                    </div>
+            <div class="mn-item">
+                <i class="bi bi-star-fill mn-star" aria-hidden="true"></i>
+                <div>
+                    <div class="mn-t"><?= Html::encode(Yii::t('app', $info['label'])) ?></div>
+                    <div class="mn-d"><?= Html::encode($talentEffects[$code] ?? '') ?></div>
                 </div>
             </div>
             <?php endforeach; ?>
@@ -186,18 +185,16 @@ $sections = [
     </div>
 
     <!-- Characters -->
-    <div class="gm-card mb-4">
-        <h2 class="h5 fw-bold text-white mb-3"><i class="bi bi-person-badge text-gold me-2"></i><?= Yii::t('app', 'Characters') ?></h2>
-        <p class="text-muted-gm mb-3" style="font-size:.8rem"><?= Yii::t('app', 'Each player has one personality trait affecting matches and training.') ?></p>
-        <div class="row g-2">
+    <div class="gm-card">
+        <h2><i class="bi bi-person-badge"></i><?= Yii::t('app', 'Characters') ?></h2>
+        <p class="mn-intro"><?= Yii::t('app', 'Each player has one personality trait affecting matches and training.') ?></p>
+        <div class="mn-grid">
             <?php foreach ($characters as $def): ?>
-            <div class="col-md-6">
-                <div style="border:1px solid rgba(255,255,255,.08);border-radius:.5rem;padding:.6rem .75rem;height:100%">
-                    <div class="fw-bold text-white small mb-1"><?= Html::encode(Yii::t('app', $def['label'])) ?></div>
-                    <div class="text-muted-gm" style="font-size:.78rem;line-height:1.4">
-                        <span class="text-gold"><?= Yii::t('app', 'Match') ?>:</span> <?= Html::encode(Yii::t('app', $def['match'] ?? '')) ?><br>
-                        <span style="color:var(--accent-green)"><?= Yii::t('app', 'Training') ?>:</span> <?= Html::encode(Yii::t('app', $def['training'] ?? '')) ?>
-                    </div>
+            <div class="mn-character">
+                <div class="mn-t"><?= Html::encode(Yii::t('app', $def['label'])) ?></div>
+                <div class="mn-d">
+                    <span class="mn-match"><?= Yii::t('app', 'Match') ?>:</span> <?= Html::encode(Yii::t('app', $def['match'] ?? '')) ?><br>
+                    <span class="mn-training"><?= Yii::t('app', 'Training') ?>:</span> <?= Html::encode(Yii::t('app', $def['training'] ?? '')) ?>
                 </div>
             </div>
             <?php endforeach; ?>
@@ -205,20 +202,20 @@ $sections = [
     </div>
 
     <!-- How the game works -->
-    <h2 class="h4 fw-black text-white mt-5 mb-3"><i class="bi bi-book-half text-gold me-2"></i><?= Yii::t('app', 'How the game works') ?></h2>
+    <h2 class="mn-sec-title"><i class="bi bi-controller"></i><?= Yii::t('app', 'How the game works') ?></h2>
     <?php foreach ($sections as [$icon, $title, $topics]): ?>
-    <div class="gm-card mb-4">
-        <h3 class="h5 fw-bold text-white mb-3"><i class="bi <?= Html::encode($icon) ?> text-gold me-2"></i><?= Html::encode($title) ?></h3>
+    <div class="gm-card">
+        <h3><i class="bi <?= Html::encode($icon) ?>"></i><?= Html::encode($title) ?></h3>
         <?php foreach ($topics as [$topic, $desc]): ?>
-        <div class="mb-2">
-            <span class="fw-bold text-white small"><?= Html::encode($topic) ?>:</span>
-            <span class="text-muted-gm" style="font-size:.8rem"><?= Html::encode($desc) ?></span>
+        <div class="mn-topic">
+            <span class="mn-t"><?= Html::encode($topic) ?>:</span>
+            <span class="mn-d"><?= Html::encode($desc) ?></span>
         </div>
         <?php endforeach; ?>
     </div>
     <?php endforeach; ?>
 
-    <div class="text-center">
+    <div class="mn-back">
         <?= Html::a('← ' . Yii::t('app', 'Back to home'), ['/site/index'], ['class' => 'btn btn-outline-gold btn-sm']) ?>
     </div>
 </div>

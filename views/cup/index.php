@@ -174,13 +174,13 @@ $renderTie = static function (?CupTie $tie) use ($myTeamId, $renderTeam): string
             <div class="cup-summary-item"><div class="cup-summary-label"><?= Yii::t('app', 'Winner prize') ?></div><div class="cup-summary-value"><?= Yii::$app->formatter->asCurrency($winnerPrize, 'EUR') ?></div></div>
         </section>
 
-        <div class="d-flex align-items-center justify-content-between gap-3 mb-2 flex-wrap">
-            <div class="small <?= $qualified ? 'text-success' : 'text-muted-gm' ?>">
+        <div class="cup-status-bar">
+            <div class="<?= $qualified ? 'text-success' : 'text-muted-gm' ?>">
                 <i class="bi <?= $qualified ? 'bi-check-circle' : 'bi-info-circle' ?> me-1"></i>
                 <?= $qualified ? Yii::t('app', 'Your team is qualified.') : Yii::t('app', 'Your team is not in this edition.') ?>
             </div>
             <?php if ($cup->winnerTeam): ?>
-                <div class="small text-gold fw-bold"><i class="bi bi-trophy me-1"></i><?= Html::encode(Yii::t('app', 'Winner: {team}', ['team' => $cup->winnerTeam->name])) ?></div>
+                <div class="text-gold fw-bold"><i class="bi bi-trophy me-1"></i><?= Html::encode(Yii::t('app', 'Winner: {team}', ['team' => $cup->winnerTeam->name])) ?></div>
             <?php endif; ?>
         </div>
 
@@ -204,7 +204,16 @@ $renderTie = static function (?CupTie $tie) use ($myTeamId, $renderTeam): string
                     ?>
                         <section class="cup-round">
                             <div class="cup-round-title"><?= Html::encode($roundLabel($round, (int) $cup->total_rounds)) ?></div>
-                            <?php for ($i = 0; $i < $sideCount; $i++): ?><?= $renderTie($ties[$i] ?? null) ?><?php endfor; ?>
+                            <?php if ($sideCount > 1): ?>
+                                <?php for ($i = 0; $i < $sideCount; $i += 2): ?>
+                                    <div class="cup-pair">
+                                        <?= $renderTie($ties[$i] ?? null) ?>
+                                        <?= $renderTie($ties[$i + 1] ?? null) ?>
+                                    </div>
+                                <?php endfor; ?>
+                            <?php else: ?>
+                                <?= $renderTie($ties[0] ?? null) ?>
+                            <?php endif; ?>
                         </section>
                     <?php endfor; ?>
                 </div>
@@ -224,7 +233,16 @@ $renderTie = static function (?CupTie $tie) use ($myTeamId, $renderTeam): string
                     ?>
                         <section class="cup-round">
                             <div class="cup-round-title"><?= Html::encode($roundLabel($round, (int) $cup->total_rounds)) ?></div>
-                            <?php for ($i = 0; $i < $sideCount; $i++): ?><?= $renderTie($ties[$start + $i] ?? null) ?><?php endfor; ?>
+                            <?php if ($sideCount > 1): ?>
+                                <?php for ($i = 0; $i < $sideCount; $i += 2): ?>
+                                    <div class="cup-pair">
+                                        <?= $renderTie($ties[$start + $i] ?? null) ?>
+                                        <?= $renderTie($ties[$start + $i + 1] ?? null) ?>
+                                    </div>
+                                <?php endfor; ?>
+                            <?php else: ?>
+                                <?= $renderTie($ties[$start] ?? null) ?>
+                            <?php endif; ?>
                         </section>
                     <?php endfor; ?>
                 </div>

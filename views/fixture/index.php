@@ -47,7 +47,7 @@ $legRound = $round <= $midRound ? $round : ($round - $midRound);
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <h1 class="mb-0 fw-black"><?= Html::encode($this->title) ?></h1>
         <?php if ($type === 'league' && count($availableSeasons) > 1): ?>
-            <select onchange="window.location.href='<?= Url::to(['/fixture/index']) ?>?season='+this.value"
+            <select data-season-url="<?= Html::encode(Url::to(['/fixture/index'])) ?>"
                     aria-label="<?= Html::encode(Yii::t('app', 'Season')) ?>"
                     style="background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.4rem .75rem;font-size:.82rem">
                 <?php foreach ($availableSeasons as $season): ?>
@@ -118,7 +118,7 @@ $legRound = $round <= $midRound ? $round : ($round - $midRound);
                         $isMyHome = $myTeamId && $f->home_team_id === $myTeamId;
                         $isMyAway = $myTeamId && $f->away_team_id === $myTeamId;
                         $isMyMatch = $isMyHome || $isMyAway;
-                        $rowStyle = $isMyMatch ? 'background:rgba(245,158,11,.05)' : '';
+                        $rowClass = $isMyMatch ? 'matchday-my-match' : '';
                         $hcl = Team::sanitizeHexColor($f->homeTeam->color_left  ?? null, Team::DEFAULT_COLOR_LEFT);
                         $hcr = Team::sanitizeHexColor($f->homeTeam->color_right ?? null, Team::DEFAULT_COLOR_RIGHT);
                         $acl = Team::sanitizeHexColor($f->awayTeam->color_left  ?? null, Team::DEFAULT_COLOR_LEFT);
@@ -130,7 +130,7 @@ $legRound = $round <= $midRound ? $round : ($round - $midRound);
                         $rowRoute = FixtureViewHelper::primaryMatchRoute($f);
                         $rowLink = Url::to($rowRoute);
                         ?>
-                    <tr data-fixture-id="<?= (int) $f->id ?>" data-home-name="<?= Html::encode($f->homeTeam->name) ?>" data-away-name="<?= Html::encode($f->awayTeam->name) ?>" style="<?= $rowStyle ?><?= $rowLink ? 'cursor:pointer' : '' ?>" <?= $rowLink ? 'onclick="window.location.href=\'' . $rowLink . '\'"' : '' ?>>
+                    <tr data-fixture-id="<?= (int) $f->id ?>" data-home-name="<?= Html::encode($f->homeTeam->name) ?>" data-away-name="<?= Html::encode($f->awayTeam->name) ?>" class="<?= $rowClass ?>" style="<?= $rowLink ? 'cursor:pointer' : '' ?>" <?= $rowLink ? 'data-row-href="' . Html::encode($rowLink) . '"' : '' ?>>
                         <td class="text-muted-gm" style="font-size:.8rem">
                             <?= date('d/m H:i', $f->match_date) ?>
                         </td>
@@ -164,11 +164,11 @@ $legRound = $round <= $midRound ? $round : ($round - $midRound);
                         </td>
                         <td class="text-center matchday-status">
                             <?php if ($f->status === Fixture::STATUS_PLAYING): ?>
-                                <span class="badge bg-danger pulse" style="font-size:.65rem"><?= Yii::t('app', 'LIVE') ?></span>
+                                <span class="badge bg-danger pulse"><?= Yii::t('app', 'LIVE') ?></span>
                             <?php elseif ($f->status === Fixture::STATUS_FINISHED): ?>
-                                <span class="badge bg-secondary" style="font-size:.65rem"><?= Yii::t('app', 'FINISHED') ?></span>
+                                <span class="badge bg-secondary"><?= Yii::t('app', 'FINISHED') ?></span>
                             <?php else: ?>
-                                <span style="font-size:.65rem;color:var(--text-secondary)"><?= Yii::t('app', 'progress abbreviation') ?></span>
+                                <span class="text-muted-gm"><?= Yii::t('app', 'progress abbreviation') ?></span>
                             <?php endif; ?>
                         </td>
                         <td class="text-end matchday-actions">

@@ -10,11 +10,14 @@ declare(strict_types=1);
 /** @var int $totalRounds */
 /** @var app\models\Fixture[] $currentFixtures */
 
+use app\assets\AcademyMatchesAsset;
 use app\components\FixtureViewHelper;
 use app\models\Fixture;
 use app\models\Team;
 use yii\helpers\Html;
 use yii\helpers\Url;
+
+AcademyMatchesAsset::register($this);
 
 $this->title = Yii::t('app', 'Primavera League');
 $this->params['breadcrumbs'][] = $this->title;
@@ -27,11 +30,11 @@ $legLabel = $currentRound <= $midRound ? Yii::t('app', 'Home leg') : Yii::t('app
 $legRound = $currentRound <= $midRound ? $currentRound : ($currentRound - $midRound);
 ?>
 
-<div class="fixture-index">
+<div class="fixture-index academy-matches">
 
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <div>
-            <h1 class="mb-0 fw-black"><?= Yii::t('app', 'Primavera League') ?></h1>
+            <h1 class="h3 mb-0 fw-black"><?= Yii::t('app', 'Primavera League') ?></h1>
             <p class="text-secondary small mb-0"><?= Yii::t('app', 'Youth matches calendar') ?></p>
         </div>
         <div class="d-flex gap-2">
@@ -41,12 +44,12 @@ $legRound = $currentRound <= $midRound ? $currentRound : ($currentRound - $midRo
 
     <?php if (!$competition): ?>
         <div class="gm-card text-center py-5">
-            <div class="mb-2" style="font-size:2rem">🏫</div>
+            <div class="mb-2 text-gold" style="font-size:2rem"><i class="bi bi-mortarboard"></i></div>
             <div class="text-secondary"><?= Yii::t('app', 'Primavera competition not ready yet.') ?></div>
         </div>
     <?php else: ?>
         <?php if ($totalRounds > 0): ?>
-            <div class="d-flex align-items-center justify-content-between mb-3 gm-card py-2 px-3">
+            <div class="d-flex align-items-center justify-content-between mb-3 gm-card py-2 px-3 am-round-nav">
                 <?php if ($urlPrev): ?>
                     <a href="<?= $urlPrev ?>" class="btn btn-outline-secondary btn-sm">
                         <i class="bi bi-chevron-left"></i>
@@ -56,8 +59,8 @@ $legRound = $currentRound <= $midRound ? $currentRound : ($currentRound - $midRo
                 <?php endif; ?>
 
                 <div class="text-center">
-                    <div class="fw-bold text-white"><?= $legLabel ?> — <?= Yii::t('app', 'Matchday') ?> <?= $legRound ?></div>
-                    <div class="text-muted-gm" style="font-size:.72rem"><?= Yii::t('app', 'Matchday') ?> <?= $currentRound ?> / <?= $totalRounds ?></div>
+                    <div class="am-round-main"><?= $legLabel ?> — <?= Yii::t('app', 'Matchday') ?> <?= $legRound ?></div>
+                    <div class="am-round-sub"><?= Yii::t('app', 'Matchday') ?> <?= $currentRound ?> / <?= $totalRounds ?></div>
                 </div>
 
                 <?php if ($urlNext): ?>
@@ -76,9 +79,9 @@ $legRound = $currentRound <= $midRound ? $currentRound : ($currentRound - $midRo
                 <?= Yii::t('app', 'No matches on this matchday.') ?>
             </div>
         <?php else: ?>
-            <div class="gm-card p-0 overflow-hidden">
+            <div class="gm-card am-table-card overflow-hidden">
                 <div class="table-responsive">
-                    <table class="table-gm table-gm-sm w-100 mb-0">
+                    <table class="table-gm table-gm-sm am-table w-100 mb-0">
                         <thead>
                             <tr>
                                 <th style="width:110px"><?= Yii::t('app', 'Time') ?></th>
@@ -94,7 +97,6 @@ $legRound = $currentRound <= $midRound ? $currentRound : ($currentRound - $midRo
                                 $isMyHome = (int) $fixture->home_team_id === (int) $team->id;
                                 $isMyAway = (int) $fixture->away_team_id === (int) $team->id;
                                 $isMyMatch = $isMyHome || $isMyAway;
-                                $rowStyle = $isMyMatch ? 'background:rgba(245,158,11,.05)' : '';
                                 $hcl = Team::sanitizeHexColor($fixture->homeTeam->color_left ?? null, Team::DEFAULT_COLOR_LEFT);
                                 $hcr = Team::sanitizeHexColor($fixture->homeTeam->color_right ?? null, Team::DEFAULT_COLOR_RIGHT);
                                 $acl = Team::sanitizeHexColor($fixture->awayTeam->color_left ?? null, Team::DEFAULT_COLOR_LEFT);
@@ -102,13 +104,13 @@ $legRound = $currentRound <= $midRound ? $currentRound : ($currentRound - $midRo
                                 $hLetter = mb_substr((string) $fixture->homeTeam->name, 0, 1);
                                 $aLetter = mb_substr((string) $fixture->awayTeam->name, 0, 1);
                             ?>
-                                <tr style="<?= $rowStyle ?>">
-                                    <td class="text-muted-gm" style="font-size:.8rem">
+                                <tr class="<?= $isMyMatch ? 'my-match' : '' ?>">
+                                    <td class="am-time">
                                         <?= date('d/m H:i', (int) $fixture->match_date) ?>
                                     </td>
                                     <td class="text-end">
                                         <div class="d-flex align-items-center justify-content-end gap-2">
-                                            <span class="<?= $isMyHome ? 'text-gold fw-bold' : 'text-white' ?>" style="font-size:.88rem">
+                                            <span class="am-team <?= $isMyHome ? 'text-gold fw-bold' : 'text-white' ?>">
                                                 <?= Html::encode((string) $fixture->homeTeam->name) ?>
                                             </span>
                                             <?= FixtureViewHelper::renderShieldSvg($hcl, $hcr, $hLetter, 22, 24, 'idx') ?>
@@ -116,28 +118,28 @@ $legRound = $currentRound <= $midRound ? $currentRound : ($currentRound - $midRo
                                     </td>
                                     <td class="text-center">
                                         <?php if ($fixture->status === Fixture::STATUS_FINISHED): ?>
-                                            <span class="fw-black" style="font-size:1.15rem;color:var(--gold);letter-spacing:.02em"><?= (int) $fixture->home_score ?>–<?= (int) $fixture->away_score ?></span>
+                                            <span class="am-score"><?= (int) $fixture->home_score ?>–<?= (int) $fixture->away_score ?></span>
                                         <?php elseif ($fixture->status === Fixture::STATUS_PLAYING): ?>
-                                            <span class="fw-black" style="font-size:1.15rem;color:var(--accent-red)"><?= Yii::t('app', 'LIVE') ?></span>
+                                            <span class="am-score am-score-live"><?= Yii::t('app', 'LIVE') ?></span>
                                         <?php else: ?>
-                                            <span class="text-muted-gm" style="font-size:.9rem">vs</span>
+                                            <span class="am-vs">vs</span>
                                         <?php endif; ?>
                                     </td>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
                                             <?= FixtureViewHelper::renderShieldSvg($acl, $acr, $aLetter, 22, 24, 'idx') ?>
-                                            <span class="<?= $isMyAway ? 'text-gold fw-bold' : 'text-white' ?>" style="font-size:.88rem">
+                                            <span class="am-team <?= $isMyAway ? 'text-gold fw-bold' : 'text-white' ?>">
                                                 <?= Html::encode((string) $fixture->awayTeam->name) ?>
                                             </span>
                                         </div>
                                     </td>
                                     <td class="text-center">
                                         <?php if ($fixture->status === Fixture::STATUS_PLAYING): ?>
-                                            <span class="badge bg-danger pulse" style="font-size:.65rem"><?= Yii::t('app', 'LIVE') ?></span>
+                                            <span class="am-status live pulse"><?= Yii::t('app', 'LIVE') ?></span>
                                         <?php elseif ($fixture->status === Fixture::STATUS_FINISHED): ?>
-                                            <span class="badge bg-secondary" style="font-size:.65rem"><?= Yii::t('app', 'FINISHED') ?></span>
+                                            <span class="am-status finished"><?= Yii::t('app', 'FINISHED') ?></span>
                                         <?php else: ?>
-                                            <span style="font-size:.65rem;color:var(--text-secondary)"><?= Yii::t('app', 'progress abbreviation') ?></span>
+                                            <span class="am-status scheduled"><?= Yii::t('app', 'progress abbreviation') ?></span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end">
@@ -149,7 +151,7 @@ $legRound = $currentRound <= $midRound ? $currentRound : ($currentRound - $midRo
                                                 <?= Html::a(Yii::t('app', 'Report'), ['/fixture/view', 'id' => $fixture->id], ['class' => 'btn btn-outline-secondary btn-sm']) ?>
                                             </div>
                                         <?php else: ?>
-                                            <?= Html::a(date('H:i', (int) $fixture->match_date), $matchRoute, ['style' => 'font-size:.75rem;color:var(--text-secondary);text-decoration:none', 'title' => Yii::t('app', 'Match details')]) ?>
+                                            <?= Html::a(date('H:i', (int) $fixture->match_date), $matchRoute, ['class' => 'am-time-link', 'title' => Yii::t('app', 'Match details')]) ?>
                                         <?php endif; ?>
                                     </td>
                                 </tr>

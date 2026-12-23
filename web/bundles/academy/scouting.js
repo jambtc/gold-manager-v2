@@ -17,6 +17,9 @@
             var remaining = parseInt(node.dataset.expiresAt || '0', 10) - now;
             node.textContent = formatRemaining(remaining) || node.dataset.expiredLabel || 'Expired';
             node.classList.toggle('text-danger', remaining <= 0);
+            // SIP-0307 lotto 3: urgency tint for the expiry column (< 3 days red, < 5 days orange).
+            node.classList.toggle('is-urgent', remaining > 0 && remaining < 3 * 86400);
+            node.classList.toggle('is-soon', remaining >= 3 * 86400 && remaining < 5 * 86400);
         });
     }
 
@@ -32,7 +35,7 @@
             }
             return;
         }
-        var message = form.dataset.confirmPrefix + ' €' + amount.toLocaleString(document.documentElement.lang || 'it-IT') + ' ' + form.dataset.confirmSuffix;
+        var message = form.dataset.fundConfirmPrefix + ' €' + amount.toLocaleString(document.documentElement.lang || 'it-IT') + ' ' + form.dataset.fundConfirmSuffix;
         if (typeof window.gmConfirm === 'function') {
             window.gmConfirm(message).then(function (confirmed) { if (confirmed) form.submit(); });
         }

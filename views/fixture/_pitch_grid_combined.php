@@ -32,7 +32,7 @@ foreach ($slotSets as $side => $slots) {
 }
 ?>
 <div class="combi-viewer" id="match-pitch" data-camera-context="<?= $cameraContext ?>" data-lineups="<?= Html::encode(Json::htmlEncode($teams)) ?>">
-    <noscript><style>#pitch-lineups[hidden], #pitch-3d-unavailable[hidden] { display: block !important; }</style></noscript>
+    <noscript><link rel="stylesheet" href="<?= Html::encode(Yii::getAlias('@web/css/noscript-fallback.css')) ?>"></noscript>
     <div id="pitch-3d-unavailable" class="text-muted-gm py-2" role="status" hidden>
         <?= Html::encode(Yii::t('app', '3D view unavailable. Data remains available below.')) ?>
     </div>

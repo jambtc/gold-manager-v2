@@ -21,7 +21,7 @@ fs.mkdirSync('/tmp/gm-team-statistics', { recursive: true, mode: 0o700 });
                 for (const season of [2, 1]) {
                     const response = await page.goto(new URL(`/stats/teams?season=${season}&tier=2&country=IT`, base).href);
                     assert.equal(response.status(), 200);
-                    assert.equal(await page.locator('.stats-team thead th').count(), 12);
+                    assert.equal(await page.locator('.stats-team thead tr.stats-field-row th').count(), 12);
                     const headings = await page.locator('.stats-team thead').innerText();
                     assert.ok(!/Miglior [CT]|Best home|Best away/.test(headings));
                     const values = await page.locator('.stats-team tbody tr').evaluateAll(rows => rows.map(row =>

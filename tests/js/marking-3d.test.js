@@ -20,13 +20,15 @@ function harness(options = {}) {
         markerIds: [1, 2], targetIds: [3, 4], markings: [], assignUrl: '/marking/assign', removeUrl: '/marking/remove',
         csrfParam: '_csrf', csrfToken: 'test-token', messages: { selectMarker: 'select', limit: 'limit', error: 'error', network: 'network' }, ...options.config };
     const ids = {};
-    ['marking-config', 'marking-page', 'marking-status',
-        'marking-pitches', 'marking-unavailable', 'marking-own-canvas', 'marking-opponent-canvas'].forEach(id => { ids[id] = element(); });
+    ['marking-config', 'marking-page', 'marking-status', 'marking-next-slot',
+        'marking-unavailable', 'marking-own-canvas', 'marking-opponent-canvas'].forEach(id => { ids[id] = element(); });
+    const pitches = [element(), element()];
+    pitches.forEach(p => { p.hidden = true; });
     ids['marking-config'].textContent = JSON.stringify(config);
     const own = element({ side: 'own', playerId: '1' }), opponent = element({ side: 'opponent', playerId: '3' });
     const remove = element({ markingId: '9' });
     ids['marking-page'].querySelectorAll = selector => selector === '.marking-player' ? [own, opponent]
-        : selector === '.marking-remove' ? [remove] : [own, opponent];
+        : selector === '.marking-remove' ? [remove] : selector === '.marking-pitch' ? pitches : [own, opponent];
     const calls = [], scenes = [], events = {};
     let resolveFetch;
     const window = { location: { href: 'http://localhost/marking/index', reload() { calls.push('reload'); } },
@@ -47,7 +49,7 @@ function harness(options = {}) {
     const document = { ...element(), readyState: 'complete', getElementById: id => ids[id],
         removeEventListener(type) { delete this.listeners[type]; } };
     vm.runInNewContext(source, { window, document, URL, URLSearchParams });
-    return { ids, own, opponent, remove, calls, scenes, events, config, document,
+    return { ids, own, opponent, remove, pitches, calls, scenes, events, config, document,
         async respond(success) { resolveFetch({ ok: true, json: async () => ({ success }) }); await new Promise(resolve => setImmediate(resolve)); } };
 }
 
@@ -70,6 +72,15 @@ test('selection, assignment, CSRF and pending-request guard', async () => {
     assert.equal(body.get('_csrf'), 'test-token'); assert.equal(body.get('marker_id'), '1'); assert.equal(body.get('marked_id'), '3');
     await h.respond(false);
     assert.equal(h.ids['marking-status'].textContent, 'error'); assert.equal(h.own.disabled, false);
+});
+
+test('3D pitches show when available and the next slot names the selected marker', () => {
+    const h = harness({ config: { ownSlots: [{ player_id: 1, name: 'Rossi' }],
+        messages: { selectMarker: 's', limit: 'l', error: 'e', network: 'n', freeSlot: 'Free', chooseTarget: '{name}: pick' } } });
+    assert.ok(h.pitches.every(p => !p.hidden));
+    assert.equal(h.ids['marking-next-slot'].textContent, 'Free');
+    h.own.fire('click'); assert.equal(h.ids['marking-next-slot'].textContent, 'Rossi: pick');
+    h.own.fire('click'); assert.equal(h.ids['marking-next-slot'].textContent, 'Free');
 });
 
 test('maximum 3 blocks a new pair but allows replacement', () => {
@@ -97,7 +108,7 @@ test('opposite orientation and cross-scene drag use player identity', () => {
 test('player lists and remove still work without WebGL or CDN', () => {
     for (const options of [{ available: false }, { loadFail: true }, { renderFail: true }]) {
         const h = harness({ ...options, config: { markings: [{ id: 9, markerId: 2, targetId: 4 }] } });
-        assert.equal(h.ids['marking-pitches'].hidden, true); assert.equal(h.ids['marking-unavailable'].hidden, false);
+        assert.ok(h.pitches.every(p => p.hidden)); assert.equal(h.ids['marking-unavailable'].hidden, false);
         h.own.fire('click'); h.opponent.fire('click'); assert.equal(h.calls.length, 1);
         const remove = harness({ ...options, config: { markings: [{ id: 9, markerId: 2, targetId: 4 }] } });
         remove.remove.fire('submit'); assert.match(remove.calls[0].url, /remove\?id=9/);
@@ -108,6 +119,6 @@ test('context loss disposes both scenes, bfcache restores them', () => {
     const h = harness();
     h.scenes[0].settings.onUnavailable();
     assert.ok(h.scenes.slice(0, 2).every(scene => scene.disposed));
-    assert.equal(h.ids['marking-pitches'].hidden, true);
+    assert.ok(h.pitches.every(p => p.hidden));
     h.events.pageshow({ persisted: true }); assert.equal(h.scenes.length, 4);
 });

@@ -13,7 +13,7 @@ use yii\helpers\Url;
 $this->title = Yii::t('app', 'News');
 $this->params['breadcrumbs'][] = $this->title;
 
-$priorityColors = [0 => 'var(--text-secondary)', 1 => 'var(--gold)', 2 => 'var(--accent-red)'];
+$priorityColors = [0 => 'var(--text-secondary)', 1 => 'var(--gold)', 2 => '#f87171'];
 
 $catIcons = [
     'transfer'   => 'bi-arrow-left-right',

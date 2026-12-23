@@ -1,0 +1,108 @@
+/* SIP-0307 lotto 11: site/objectives. Valori dal prototipo
+   docs/prototypes/accesso/objectives.html. I colori dinamici (tier missione,
+   livello reputazione) arrivano dalla view come custom property --ob-c. */
+
+.ob-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.3rem; }
+.ob-head h1 { margin: 0; font-size: 1.3rem; font-weight: 800; }
+.ob-head h1 .bi { color: var(--gold); margin-right: .4rem; }
+
+.ob-rep-badge {
+    display: inline-flex; align-items: center; gap: .35rem;
+    background: rgba(0, 0, 0, .3); color: var(--ob-c, var(--text-secondary));
+    border: 1px solid color-mix(in srgb, var(--ob-c, #94a3b8) 30%, transparent);
+    font-size: .78rem; font-weight: 700; padding: .4rem .8rem; border-radius: .4rem;
+}
+
+.ob-card h2 { margin: 0 0 1rem; font-size: .95rem; font-weight: 700; color: var(--text-primary); }
+.ob-card h2 .bi { color: var(--gold); margin-right: .35rem; }
+.ob-card h2 .ob-count { font-size: .8rem; font-weight: 400; color: var(--text-secondary); margin-left: .35rem; }
+.ob-card h2 .ob-streak { font-size: .8rem; font-weight: 400; color: #4ade80; margin-left: .35rem; }
+
+/* Mandato del consiglio (SIP-0150) */
+.ob-mandate { margin-bottom: 1.1rem; padding: 1rem; border-color: rgba(245, 158, 11, .4); background: rgba(245, 158, 11, .07); }
+.ob-mandate.is-achieved { border-color: rgba(34, 197, 94, .5); background: rgba(34, 197, 94, .08); }
+.ob-mandate-kicker { font-size: .72rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: .25rem; }
+.ob-mandate-pos { font-size: .82rem; margin-top: .25rem; color: #fbbf24; }
+.ob-mandate.is-achieved .ob-mandate-pos { color: #4ade80; }
+.ob-mandate .bi-clipboard-check { color: var(--gold); }
+.ob-mandate .ob-mandate-ok { color: #4ade80; }
+
+.ob-cols { display: grid; grid-template-columns: 1fr 2fr; gap: 1.1rem; margin-bottom: 1.1rem; }
+@media (max-width: 860px) { .ob-cols { grid-template-columns: 1fr; } }
+
+/* Obiettivi giornalieri */
+.ob-daily-row { display: flex; align-items: center; gap: .6rem; padding: .6rem 0; border-bottom: 1px solid var(--border); font-size: .84rem; }
+.ob-daily-row:last-of-type { border-bottom: none; }
+.ob-daily-row > .bi { flex-shrink: 0; color: var(--text-secondary); }
+.ob-daily-row.done > .bi { color: #4ade80; }
+.ob-daily-row.done .ob-label { text-decoration: line-through; color: var(--text-secondary); }
+.ob-daily-row .ob-reward { margin-left: auto; }
+.ob-all-done { text-align: center; padding: 1rem 0; color: #4ade80; }
+.ob-all-done .bi { font-size: 2rem; display: block; margin-bottom: .5rem; }
+.ob-all-done div { font-weight: 700; font-size: .84rem; }
+.ob-note { text-align: center; font-size: .8rem; color: var(--text-secondary); margin-top: .6rem; }
+.ob-note.is-gold { color: var(--gold); margin-top: .9rem; }
+.ob-progress-head { display: flex; justify-content: space-between; font-size: .8rem; color: var(--text-secondary); margin: .9rem 0 .3rem; }
+.ob-bar { height: 6px; background: rgba(255, 255, 255, .1); border-radius: 4px; overflow: hidden; }
+.ob-bar > div { height: 100%; background: var(--gold); }
+
+.ob-reward { color: var(--gold); font-size: .8rem; white-space: nowrap; }
+
+/* Missioni settimanali */
+.ob-weekly-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.ob-weekly-head h2 { margin: 0; }
+.ob-week-range { font-size: .76rem; color: var(--text-secondary); }
+.ob-weekly-summary {
+    display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap;
+    font-size: .8rem; margin-bottom: 1rem; padding: .5rem .7rem; border-radius: .5rem;
+    background: rgba(245, 158, 11, .08); border: 1px solid rgba(245, 158, 11, .18);
+}
+.ob-weekly-summary .ob-paid { color: var(--text-secondary); }
+.ob-weekly-summary .ob-bonus { color: var(--gold); }
+
+.ob-mission { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.ob-mission:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+.ob-mission-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .4rem; }
+.ob-mission-title { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.ob-mission-icon { font-size: 1.1rem; flex-shrink: 0; }
+.ob-mission-name { font-weight: 700; font-size: .84rem; }
+.ob-mission.done .ob-mission-name { text-decoration: line-through; color: var(--text-secondary); }
+.ob-mission-desc { font-size: .74rem; color: var(--text-secondary); }
+.ob-mission-meta { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
+.ob-mission-meta .ob-progress { font-size: .8rem; color: var(--text-secondary); }
+.ob-mission-meta .bi-check-circle-fill { color: #4ade80; }
+.ob-tier {
+    font-size: .74rem; font-weight: 800; border-radius: .35rem; padding: .15rem .5rem;
+    color: var(--ob-c, var(--gold)); background: color-mix(in srgb, var(--ob-c, #f59e0b) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ob-c, #f59e0b) 27%, transparent);
+}
+.ob-mission-bar { height: 4px; background: rgba(255, 255, 255, .08); border-radius: 3px; overflow: hidden; margin-top: .4rem; }
+.ob-mission-bar > div { height: 100%; background: var(--ob-c, var(--gold)); transition: width .4s; }
+
+/* Achievement */
+.ob-ach-card { margin-bottom: 1.1rem; }
+.ob-ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .8rem; }
+.ob-ach { border-radius: .6rem; padding: .8rem; display: flex; gap: .6rem; align-items: flex-start; background: rgba(255, 255, 255, .02); border: 1px solid var(--border); }
+.ob-ach.done { background: rgba(245, 158, 11, .04); border-color: rgba(245, 158, 11, .3); }
+.ob-ach .ob-ic { font-size: 1.4rem; opacity: .3; line-height: 1.1; }
+.ob-ach.done .ob-ic { opacity: 1; }
+.ob-ach .ob-t { font-weight: 700; font-size: .82rem; color: var(--text-secondary); }
+.ob-ach.done .ob-t { color: var(--text-primary); }
+.ob-ach .ob-d { font-size: .72rem; color: var(--text-secondary); }
+.ob-ach .ob-date { font-size: .72rem; color: var(--gold); margin-top: .2rem; }
+
+/* Reputazione manager */
+.ob-card h2.ob-rep-title .bi { color: var(--ob-c, var(--gold)); }
+.pr-score { display: flex; align-items: center; gap: 1rem; }
+.pr-score .v { font-size: 1.8rem; font-weight: 900; line-height: 1; color: var(--ob-c, var(--gold)); }
+.pr-score .lbl { font-size: .72rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .06em; }
+.pr-score .tier { font-size: .85rem; font-weight: 700; color: var(--ob-c, var(--gold)); }
+.pr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: .5rem; text-align: center; margin-top: 1rem; }
+.pr-stats > div { background: rgba(255, 255, 255, .04); border: 1px solid var(--border); border-radius: .4rem; padding: .5rem .2rem; }
+.pr-stats .v { font-size: .95rem; font-weight: 800; }
+.pr-stats .l { font-size: .74rem; color: var(--text-secondary); text-transform: uppercase; }
+.pr-stats .is-wins { color: #4ade80; }
+.pr-stats .is-draws { color: var(--text-primary); }
+.pr-stats .is-losses { color: #f87171; }
+.pr-stats .is-clean_sheets { color: #60a5fa; }
+.pr-stats .is-promotions { color: #a78bfa; }

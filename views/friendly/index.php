@@ -41,6 +41,36 @@ $diffColor = static function (int $mySkill, int $theirSkill): string {
     if ($d >= 10)  return 'var(--accent-red)';
     return 'var(--gold)';
 };
+
+$renderIncoming = static function (FriendlyChallenge $row): string {
+    $challengerTeam = $row->challenger;
+    $challengerStrength = $challengerTeam ? \app\components\FormationStrengthHelper::forTeam((int) $challengerTeam->id) : ['overall' => 0];
+    $cl = \app\models\Team::sanitizeHexColor($challengerTeam->color_left ?? null, \app\models\Team::DEFAULT_COLOR_LEFT);
+    $cr = \app\models\Team::sanitizeHexColor($challengerTeam->color_right ?? null, \app\models\Team::DEFAULT_COLOR_RIGHT);
+    $letter = $challengerTeam ? mb_substr((string) $challengerTeam->name, 0, 1) : '?';
+
+    return '<div class="d-flex align-items-center justify-content-between p-2 rounded" style="border:1px solid var(--border);background:rgba(255,255,255,.03)">'
+        . '<div class="d-flex align-items-center gap-2">'
+        . '<span style="line-height:0">' . FixtureViewHelper::renderShieldSvg($cl, $cr, $letter, 28, 32, 'friendlyInvite') . '</span>'
+        . '<div>'
+        . '<div class="text-white fw-bold">' . Html::encode($row->challenger?->name ?? 'N/D') . '</div>'
+        . '<div class="text-muted-gm" style="font-size:.68rem">' . Html::encode(Yii::t('app', 'Team Strength')) . ': <span class="text-gold fw-bold">' . (int) ($challengerStrength['overall'] ?? 0) . '</span></div>'
+        . '<div class="text-muted-gm" style="font-size:.72rem">' . Html::encode(Yii::t('app', 'Proposal')) . ': ' . date('d/m H:i', (int) $row->proposed_at) . '</div>'
+        . '<span class="badge ' . ($row->play_to_penalties ? 'bg-warning text-dark' : 'bg-secondary') . '" style="font-size:.62rem">'
+        . ($row->play_to_penalties ? Html::encode(Yii::t('app', 'Decisive match')) : Html::encode(Yii::t('app', '90 minutes')))
+        . '</span>'
+        . '</div>'
+        . '</div>'
+        . '<div class="d-flex gap-2">'
+        . Html::beginForm(['/friendly/respond', 'id' => $row->id, 'decision' => 'accept'], 'post')
+        . Html::button('<i class="bi bi-check-lg"></i> ' . Html::encode(Yii::t('app', 'Accept')), ['class' => 'btn btn-sm btn-success', 'type' => 'submit'])
+        . Html::endForm()
+        . Html::beginForm(['/friendly/respond', 'id' => $row->id, 'decision' => 'decline'], 'post')
+        . Html::button('<i class="bi bi-x-lg"></i> ' . Html::encode(Yii::t('app', 'Reject')), ['class' => 'btn btn-sm btn-outline-danger', 'type' => 'submit'])
+        . Html::endForm()
+        . '</div>'
+        . '</div>';
+};
 ?>
 
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
@@ -52,6 +82,17 @@ $diffColor = static function (int $mySkill, int $theirSkill): string {
     ) ?>
 </div>
 
+<?php if (!empty($incomingChallenges)): ?>
+<section class="friendly-pending">
+    <h2><i class="bi bi-envelope-exclamation me-1"></i> <?= Yii::t('app', 'Pending invites - awaiting your response') ?></h2>
+    <div class="d-flex flex-column gap-2">
+        <?php foreach ($incomingChallenges as $row): ?>
+            <?= $renderIncoming($row) ?>
+        <?php endforeach; ?>
+    </div>
+</section>
+<?php endif; ?>
+
 <div
     id="friendly-page"
     class="row g-4"
@@ -59,7 +100,7 @@ $diffColor = static function (int $mySkill, int $theirSkill): string {
     data-mode-regular="<?= Html::encode(Yii::t('app', 'Regular: ends after 90 minutes')) ?>"
     data-mode-decisive="<?= Html::encode(Yii::t('app', 'Decisive: extra time and penalties if tied')) ?>"
     data-mode-required="<?= Html::encode(Yii::t('app', 'Choose a match format.')) ?>"
-    data-confirm="<?= Html::encode(Yii::t('app', 'Send challenge')) ?>"
+    data-send-label="<?= Html::encode(Yii::t('app', 'Send challenge')) ?>"
     data-cancel="<?= Html::encode(Yii::t('app', 'Cancel')) ?>"
 >
     <div class="col-lg-4">
@@ -102,7 +143,7 @@ $diffColor = static function (int $mySkill, int $theirSkill): string {
     </div>
 
     <div class="col-lg-8">
-        <ul class="nav nav-tabs mb-4">
+        <ul class="nav nav-tabs friendly-tabs mb-4">
             <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-challenge" type="button"><?= Yii::t('app', 'Challenge') ?></button></li>
             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-incoming" type="button"><?= Yii::t('app', 'Received invites') ?><?= count($incomingChallenges) ? ' (' . count($incomingChallenges) . ')' : '' ?></button></li>
             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-outgoing" type="button"><?= Yii::t('app', 'My challenges') ?><?= count($outgoingChallenges) ? ' (' . count($outgoingChallenges) . ')' : '' ?></button></li>
@@ -112,8 +153,11 @@ $diffColor = static function (int $mySkill, int $theirSkill): string {
         <div class="tab-content">
             <div class="tab-pane fade show active" id="tab-challenge">
                 <?php $selStyle = 'background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.35rem .65rem;font-size:.8rem'; $baseUrl = Url::to(['/friendly/index']); ?>
-                <div class="d-flex gap-2 align-items-center flex-wrap mb-3">
-                    <select onchange="window.location.href='<?= $baseUrl ?>?country='+this.value+'&tier=<?= $filterTier ?>'" style="<?= $selStyle ?>">
+                <div class="d-flex gap-2 align-items-center flex-wrap mb-3" id="friendly-filters"
+                     data-base-url="<?= Html::encode($baseUrl) ?>"
+                     data-country="<?= Html::encode($filterCountry) ?>"
+                     data-tier="<?= (int) $filterTier ?>">
+                    <select class="js-friendly-filter" data-filter="country" style="<?= $selStyle ?>">
                         <?php foreach ($countries as $cc):
                             $meta = CountryContext::catalog()[$cc] ?? null;
                             $label = $meta ? $meta['label'] : strtoupper($cc);
@@ -121,7 +165,7 @@ $diffColor = static function (int $mySkill, int $theirSkill): string {
                             <option value="<?= Html::encode($cc) ?>" <?= $filterCountry === $cc ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <select onchange="window.location.href='<?= $baseUrl ?>?country=<?= Html::encode($filterCountry) ?>&tier='+this.value" style="<?= $selStyle ?>">
+                    <select class="js-friendly-filter" data-filter="tier" style="<?= $selStyle ?>">
                         <?php foreach ($tierOptions as $k => $label): ?>
                             <option value="<?= $k ?>" <?= $filterTier === (int) $k ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
                         <?php endforeach; ?>
@@ -191,36 +235,7 @@ $diffColor = static function (int $mySkill, int $theirSkill): string {
                     <?php else: ?>
                         <div class="d-flex flex-column gap-2">
                             <?php foreach ($incomingChallenges as $row): ?>
-                                <?php
-                                $challengerTeam = $row->challenger;
-                                $challengerStrength = $challengerTeam ? \app\components\FormationStrengthHelper::forTeam((int) $challengerTeam->id) : ['overall' => 0];
-                                $cl = \app\models\Team::sanitizeHexColor($challengerTeam->color_left ?? null, \app\models\Team::DEFAULT_COLOR_LEFT);
-                                $cr = \app\models\Team::sanitizeHexColor($challengerTeam->color_right ?? null, \app\models\Team::DEFAULT_COLOR_RIGHT);
-                                $letter = $challengerTeam ? mb_substr((string) $challengerTeam->name, 0, 1) : '?';
-                                ?>
-                                <div class="d-flex align-items-center justify-content-between p-2 rounded" style="border:1px solid var(--border);background:rgba(255,255,255,.03)">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span style="line-height:0"><?= FixtureViewHelper::renderShieldSvg($cl, $cr, $letter, 28, 32, 'friendlyInvite') ?></span>
-                                        <div>
-                                            <div class="text-white fw-bold"><?= Html::encode($row->challenger?->name ?? 'N/D') ?></div>
-                                            <div class="text-muted-gm" style="font-size:.68rem"><?= Yii::t('app', 'Team Strength') ?>: <span class="text-gold fw-bold"><?= (int) ($challengerStrength['overall'] ?? 0) ?></span></div>
-                                            <div class="text-muted-gm" style="font-size:.72rem"><?= Yii::t('app', 'Proposal') ?>: <?= date('d/m H:i', (int) $row->proposed_at) ?></div>
-                                            <span class="badge <?= $row->play_to_penalties ? 'bg-warning text-dark' : 'bg-secondary' ?>" style="font-size:.62rem">
-                                                <?= $row->play_to_penalties ? Yii::t('app', 'Decisive match') : Yii::t('app', '90 minutes') ?>
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div class="d-flex gap-2">
-                                        <form method="post" action="<?= Url::to(['/friendly/respond', 'id' => $row->id, 'decision' => 'accept']) ?>">
-                                            <input type="hidden" name="<?= Yii::$app->request->csrfParam ?>" value="<?= Yii::$app->request->getCsrfToken() ?>">
-                                            <button class="btn btn-sm btn-success"><?= Yii::t('app', 'Accept') ?></button>
-                                        </form>
-                                        <form method="post" action="<?= Url::to(['/friendly/respond', 'id' => $row->id, 'decision' => 'decline']) ?>">
-                                            <input type="hidden" name="<?= Yii::$app->request->csrfParam ?>" value="<?= Yii::$app->request->getCsrfToken() ?>">
-                                            <button class="btn btn-sm btn-outline-danger"><?= Yii::t('app', 'Reject') ?></button>
-                                        </form>
-                                    </div>
-                                </div>
+                                <?= $renderIncoming($row) ?>
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>

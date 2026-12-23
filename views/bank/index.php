@@ -14,8 +14,11 @@ declare(strict_types=1);
 /** @var int $totalDebt */
 /** @var int $activeCount */
 
+use app\assets\BankIndexAsset;
 use app\models\BankLoan;
 use yii\helpers\Html;
+
+BankIndexAsset::register($this);
 
 $this->title = Yii::t('app', 'Club Bank');
 $this->params['breadcrumbs'][] = $this->title;
@@ -25,6 +28,16 @@ $freeAssets = array_filter($assets, static fn (array $a) => !$a['mortgaged']);
 
 $ratingColor = $creditRating >= 70 ? 'success' : ($creditRating >= 40 ? 'warning' : 'danger');
 $dscrColor   = $dscr >= 1.2 ? 'success' : ($dscr >= 0.8 ? 'warning' : 'danger');
+
+// SIP-0307 lotto 7: the pending offer closest to expiry is surfaced as the
+// dominant zone above the tabs (it has a real deadline). Same data and same
+// accept/reject forms as the Pending Offers tab, which stays unchanged.
+$featuredOffer = null;
+if (!empty($pendingOffers)) {
+    $byExpiry = $pendingOffers;
+    usort($byExpiry, static fn ($a, $b) => (int) $a->expires_at <=> (int) $b->expires_at);
+    $featuredOffer = $byExpiry[0];
+}
 ?>
 
 <div class="bank-index">
@@ -38,6 +51,50 @@ $dscrColor   = $dscr >= 1.2 ? 'success' : ($dscr >= 0.8 ? 'warning' : 'danger');
             <span class="h4">€<?= number_format((int) $team->budget, 0, ',', '.') ?></span>
         </div>
     </div>
+
+    <?php if ($featuredOffer !== null): ?>
+        <?php
+        $featuredDaysLeft = max(1, (int) ceil(((int) $featuredOffer->expires_at - time()) / 86400));
+        $otherOffers = count($pendingOffers) - 1;
+        ?>
+        <section class="bank-today mb-4">
+            <h2 class="bank-today-title">
+                <i class="bi bi-hourglass-split me-1"></i><?= Yii::t('app', 'Pending offer, expires on {date}', ['date' => date('d/m/Y', (int) $featuredOffer->expires_at)]) ?>
+            </h2>
+            <div class="bank-offer">
+                <div>
+                    <div class="bank-offer-name"><?= Html::encode($featuredOffer->bank->name ?? '?') ?></div>
+                    <div class="bank-offer-type"><?= Html::encode($featuredOffer->bank !== null ? $featuredOffer->bank->typeLabel() : '') ?></div>
+                    <div class="bank-offer-expires">
+                        <i class="bi bi-clock-history me-1"></i><?= Yii::t('app', 'Expires in {n, plural, one{# day} other{# days}}', ['n' => $featuredDaysLeft]) ?>
+                    </div>
+                    <?php if ($otherOffers > 0): ?>
+                        <div class="bank-offer-more"><?= Yii::t('app', '{n, plural, one{# more offer} other{# more offers}} in the Pending Offers tab.', ['n' => $otherOffers]) ?></div>
+                    <?php endif ?>
+                </div>
+                <dl class="bank-offer-details">
+                    <dt><?= Yii::t('app', 'Amount') ?></dt><dd class="text-gold">€<?= number_format((int) $featuredOffer->approved_amount, 0, ',', '.') ?></dd>
+                    <dt><?= Yii::t('app', 'Rate') ?></dt><dd><?= number_format($featuredOffer->nominal_annual_rate * 100, 2) ?>%</dd>
+                    <dt><?= Yii::t('app', 'Weekly payment') ?></dt><dd class="text-warning">€<?= number_format((int) $featuredOffer->weekly_payment, 0, ',', '.') ?></dd>
+                    <dt><?= Yii::t('app', 'Term') ?></dt><dd><?= $featuredOffer->term_weeks ?> <?= Yii::t('app', 'weeks') ?></dd>
+                    <dt><?= Yii::t('app', 'Fee') ?></dt><dd>€<?= number_format((int) $featuredOffer->origination_fee, 0, ',', '.') ?></dd>
+                    <dt><?= Yii::t('app', 'Net received') ?></dt><dd class="text-success">€<?= number_format((int) $featuredOffer->approved_amount - (int) $featuredOffer->origination_fee, 0, ',', '.') ?></dd>
+                    <dt><?= Yii::t('app', 'LTV') ?></dt><dd><?= number_format($featuredOffer->ltv * 100, 1) ?>%</dd>
+                    <dt><?= Yii::t('app', 'Collateral') ?></dt><dd><?= Html::encode($featuredOffer->collateral_label ?? '-') ?></dd>
+                </dl>
+                <div class="bank-offer-actions">
+                    <?= Html::beginForm(['/bank/accept'], 'post') ?>
+                        <?= Html::hiddenInput('offer_id', $featuredOffer->id) ?>
+                        <?= Html::submitButton('<i class="bi bi-check2 me-1"></i>' . Yii::t('app', 'Accept'), ['class' => 'btn btn-gold w-100']) ?>
+                    <?= Html::endForm() ?>
+                    <?= Html::beginForm(['/bank/reject'], 'post') ?>
+                        <?= Html::hiddenInput('offer_id', $featuredOffer->id) ?>
+                        <?= Html::submitButton(Yii::t('app', 'Reject'), ['class' => 'btn btn-outline-secondary w-100']) ?>
+                    <?= Html::endForm() ?>
+                </div>
+            </div>
+        </section>
+    <?php endif ?>
 
     <!-- Credit summary strip -->
     <div class="row g-3 mb-4">
@@ -320,68 +377,20 @@ $dscrColor   = $dscr >= 1.2 ? 'success' : ($dscr >= 0.8 ? 'warning' : 'danger');
 </div>
 
 <?php
-$assetData = json_encode(array_values($assets), JSON_UNESCAPED_UNICODE);
-$planUrl   = \yii\helpers\Url::to(['/bank/plan']);
-$bankI18n = \yii\helpers\Json::htmlEncode([
-    'locale' => Yii::$app->language,
-    'selectAsset' => Yii::t('app', 'Select an asset to see details.'),
-    'market' => Yii::t('app', 'Market'),
-    'bankValue' => Yii::t('app', 'Bank value'),
-    'weeklyPayment' => Yii::t('app', 'Weekly payment'),
-    'payment' => Yii::t('app', 'Payment'),
-    'interest' => Yii::t('app', 'Interest'),
-    'principal' => Yii::t('app', 'Principal'),
-    'remaining' => Yii::t('app', 'Remaining'),
-]);
-$js = <<<JS
-const bankI18n = {$bankI18n};
-const bankLocale = bankI18n.locale || document.documentElement.lang || 'en';
-// Asset selector
-document.getElementById('asset-sel')?.addEventListener('change', function () {
-    const val = this.value;
-    const parts = val.split(':');
-    const assets = $assetData;
-    document.getElementById('hidden-asset-type').value = '';
-    document.getElementById('hidden-asset-id').value   = '';
-    document.getElementById('collateral-info').textContent = bankI18n.selectAsset;
-    if (parts.length === 2) {
-        const [type, id] = parts;
-        const a = assets.find(x => x.type === type && String(x.id) === id);
-        if (a) {
-            document.getElementById('hidden-asset-type').value = a.type;
-            document.getElementById('hidden-asset-id').value   = a.id;
-            document.getElementById('collateral-info').innerHTML =
-                '<b>' + a.label + '</b> — ' + bankI18n.market + ': €' + a.market_value.toLocaleString(bankLocale) +
-                ' | ' + bankI18n.bankValue + ': €' + a.bank_value.toLocaleString(bankLocale);
-        }
-    }
-});
-
-// Amortization calculator
-document.getElementById('calc-btn')?.addEventListener('click', function () {
-    const amount = parseInt(document.getElementById('calc-amount').value);
-    const rate   = parseFloat(document.getElementById('calc-rate').value) / 100;
-    const weeks  = parseInt(document.getElementById('calc-weeks').value);
-    if (!amount || !rate || !weeks) return;
-    fetch('$planUrl?amount=' + amount + '&rate=' + rate + '&weeks=' + weeks)
-        .then(r => r.json())
-        .then(data => {
-            if (data.error) { document.getElementById('calc-result').innerHTML = '<p class="text-danger">' + data.error + '</p>'; return; }
-            let html = '<p class="text-gold">' + bankI18n.weeklyPayment + ': <b>€' + data.weekly_payment.toLocaleString(bankLocale) + '</b></p>';
-            html += '<div class="table-responsive" style="max-height:320px;overflow-y:auto"><table class="table table-dark table-sm small"><thead><tr><th>#</th><th>' + bankI18n.payment + '</th><th>' + bankI18n.interest + '</th><th>' + bankI18n.principal + '</th><th>' + bankI18n.remaining + '</th></tr></thead><tbody>';
-            for (const r of data.rows) {
-                html += '<tr><td>' + r.n + '</td><td>€' + r.payment.toLocaleString(bankLocale) + '</td><td>€' + r.interest.toLocaleString(bankLocale) + '</td><td>€' + r.principal.toLocaleString(bankLocale) + '</td><td>€' + r.remaining.toLocaleString(bankLocale) + '</td></tr>';
-            }
-            html += '</tbody></table></div>';
-            document.getElementById('calc-result').innerHTML = html;
-        });
-});
-
-// Auto-open offers tab if redirected with #offers anchor
-if (window.location.hash === '#offers') {
-    const tab = document.getElementById('offersTab');
-    if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
-}
-JS;
-$this->registerJs($js);
+$bankConfig = [
+    'assets' => array_values($assets),
+    'planUrl' => \yii\helpers\Url::to(['/bank/plan']),
+    'i18n' => [
+        'locale' => Yii::$app->language,
+        'selectAsset' => Yii::t('app', 'Select an asset to see details.'),
+        'market' => Yii::t('app', 'Market'),
+        'bankValue' => Yii::t('app', 'Bank value'),
+        'weeklyPayment' => Yii::t('app', 'Weekly payment'),
+        'payment' => Yii::t('app', 'Payment'),
+        'interest' => Yii::t('app', 'Interest'),
+        'principal' => Yii::t('app', 'Principal'),
+        'remaining' => Yii::t('app', 'Remaining'),
+    ],
+];
 ?>
+<script type="application/json" id="bank-config"><?= \yii\helpers\Json::htmlEncode($bankConfig) ?></script>

@@ -139,17 +139,20 @@
     text-transform: capitalize;
 }
 
+/* SIP-0307 lot 13: readable severity label (was a coloured dot without text). */
 .activity-severity {
-    display: inline-block;
-    width: .42rem;
-    height: .42rem;
+    display: inline-flex;
     margin-left: .35rem;
-    border-radius: 50%;
-    background: #60a5fa;
+    font-size: .74rem;
+    font-weight: 700;
+    border-radius: .35rem;
+    padding: .1rem .4rem;
+    background: rgba(148,163,184,.14);
+    color: #cbd5e1;
 }
-.severity-success { background: #22c55e; }
-.severity-warning { background: #f59e0b; }
-.severity-error { background: #ef4444; }
+.severity-success { background: rgba(16,185,129,.14); color: #6ee7b7; }
+.severity-warning { background: rgba(245,158,11,.15); color: #fcd34d; }
+.severity-error { background: rgba(239,68,68,.15); color: #fca5a5; }
 
 .activity-copy strong,
 .activity-copy small { display: block; }

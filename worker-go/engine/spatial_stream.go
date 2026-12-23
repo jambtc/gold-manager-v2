@@ -22,9 +22,13 @@ import (
 // updateSpatialTarget records fixtureID's latest SIP-0259 frame as the Phase 1 spatial layer's
 // new chase target, creating that fixture's SpatialState on first use. Called once per logical
 // tick (match.go), never from the animation driver itself.
+// A frame carrying a tactic ball route (positions_tactic_staging.go) has the ball played through
+// it first; a brand-new state starts AT the frame, so it has no route to play.
 func (e *MatchEngine) updateSpatialTarget(fixtureID int, frame MatchFrame) {
 	if existing, ok := e.spatial.Load(fixtureID); ok {
-		existing.(*SpatialState).SetTarget(frame)
+		state := existing.(*SpatialState)
+		state.SetTarget(frame)
+		state.SetBallPath(frame.ballPath)
 		return
 	}
 	e.spatial.Store(fixtureID, NewSpatialState(frame))
@@ -38,7 +42,13 @@ func (e *MatchEngine) updateSpatialTarget(fixtureID int, frame MatchFrame) {
 // as updateSpatialTarget.
 func (e *MatchEngine) updateSpatialTargetSequence(fixtureID int, frames []MatchFrame, holdSeconds float64) {
 	if existing, ok := e.spatial.Load(fixtureID); ok {
-		existing.(*SpatialState).SetTargetSequence(frames, holdSeconds)
+		state := existing.(*SpatialState)
+		state.SetTargetSequence(frames, holdSeconds)
+		if len(frames) > 0 {
+			// The route leads into the FIRST staged frame (e.g. the assister); the later frames are
+			// the hand-off itself and replay no route of their own.
+			state.SetBallPath(frames[0].ballPath)
+		}
 		return
 	}
 	if len(frames) == 0 {

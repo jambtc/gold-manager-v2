@@ -31,6 +31,14 @@ type MatchFrame struct {
 	BallX         float64     `json:"ball_x"`
 	BallY         float64     `json:"ball_y"`
 	Players       []PlayerPos `json:"players"`
+	// EndsSwapped (SIP-0306 staging extension, positions_sides.go): view this frame from the end
+	// opposite the default one. Coordinates stay canonical (x=0 home goal line) either way; the
+	// renderer turns its camera instead. Omitted when false, so older clients see no change.
+	EndsSwapped bool `json:"ends_swapped,omitempty"`
+	// ballPath (positions_tactic_staging.go): tactic-specific teammates the ball is played
+	// through before reaching BallX/BallY. Unexported on purpose: never serialized, consumed only
+	// by the spatial layer (updateSpatialTarget -> SpatialState.SetBallPath).
+	ballPath []ballWaypoint
 }
 
 // SlotPos is the input for one player: which side, and the formation zone (stored-display or legacy).
@@ -439,6 +447,17 @@ func (e *MatchEngine) positionFrame(fixtureID, minute int, attackSide, branch, l
 	home, away := e.lineupFor(fixtureID, intOr0(homeFormID), intOr0(awayFormID))
 	ballDepth := clampFloat(ballPositionForTick(attackSide, branch)/100.0, 0, 1)
 	frame := SynthesizeFrame(minute, attackSide, ballDepth, lane, home, away, trapPushSide)
+	frame.EndsSwapped = e.endsSwapped(fixtureID)
+	// Tactic staging runs before man marking so an assigned marker still ends up tracking their
+	// own opponent (man marking wins over the team shape, as it does on the pitch).
+	if tacticStagingEligible(attackSide, branch) {
+		homeTactic, awayTactic := e.stagingTactics(fixtureID)
+		attackTactic, defendTactic := homeTactic, awayTactic
+		if attackSide == "away" {
+			attackTactic, defendTactic = awayTactic, homeTactic
+		}
+		frame.ballPath = applyTacticStaging(&frame, attackSide, branch, lane, minute, attackTactic, defendTactic, home, away)
+	}
 	if homeManMarking || awayManMarking {
 		homeMarkings, awayMarkings := e.markingsFor(fixtureID)
 		if homeManMarking {
@@ -577,6 +596,7 @@ func (e *MatchEngine) setPieceFrame(fixtureID, minute int, side, kind string, ta
 	home, away := e.lineupFor(fixtureID, intOr0(homeFormID), intOr0(awayFormID))
 	ballDepth := setPieceBallDepth(side, kind)
 	frame := SynthesizeFrame(minute, side, ballDepth, "c", home, away, "")
+	frame.EndsSwapped = e.endsSwapped(fixtureID)
 	switch kind {
 	case "freekick":
 		defendingSide := oppositeSide(side)

@@ -218,3 +218,9 @@
         font-size: .88rem;
     }
 }
+
+/* Feature cards: hover lift (was inline onmouseover/onmouseout in views/site/index.php). */
+.gm-card.guest-feature-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(245, 158, 11, .35);
+}

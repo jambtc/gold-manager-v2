@@ -7,14 +7,15 @@ declare(strict_types=1);
 /** @var app\models\Contract[] $contracts */
 /** @var int $season */
 
+use app\assets\ContractIndexAsset;
 use app\components\SeasonHelper;
 use app\components\UiIconHelper;
 use yii\helpers\Html;
-use yii\helpers\Json;
 
 $this->title = Yii::t('app', 'Contracts');
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Squad'), 'url' => ['/team/view']];
 $this->params['breadcrumbs'][] = $this->title;
+ContractIndexAsset::register($this);
 
 $urgencyColor = static function (int $seasonEnd, int $current): string {
     $rem = $seasonEnd - $current;
@@ -37,37 +38,35 @@ $monthlyTotal = SeasonHelper::periodicWage($seasonSalaryTotal);
 $averageMonthly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeasonSalary) : 0;
 ?>
 
-<div class="py-2">
+<div class="py-2 contract-view">
 
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
         <h1 class="h3 fw-black mb-0"><i class="bi bi-file-earmark-text text-gold me-2"></i><?= Yii::t('app', 'Contracts') ?></h1>
         <?= Html::a('<i class="bi bi-arrow-left me-1"></i>' . Yii::t('app', 'Squad'), ['/team/view'], ['class' => 'btn btn-outline-secondary btn-sm', 'encode' => false]) ?>
     </div>
 
-    <div class="gm-card mb-4">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-            <div>
-                <div class="text-muted-gm small text-uppercase fw-semibold"><?= Yii::t('app', 'Payroll summary') ?></div>
-                <div class="fw-bold text-white"><?= Yii::t('app', 'Active player contracts') ?></div>
-                <div class="text-muted-gm small">
-                    <?= Yii::t('app', 'Salaries are stored per season and paid in 12 equal monthly installments (salary ÷ 12 per pay period).') ?>
-                </div>
+    <div class="gm-card mb-4 contract-payroll">
+        <div>
+            <div class="contract-payroll-lbl"><?= Yii::t('app', 'Payroll summary') ?></div>
+            <div class="contract-payroll-title"><?= Yii::t('app', 'Active player contracts') ?></div>
+            <div class="contract-payroll-note">
+                <?= Yii::t('app', 'Salaries are stored per season and paid in 12 equal monthly installments (salary ÷ 12 per pay period).') ?>
             </div>
-            <div class="d-flex flex-wrap gap-3">
-                <div class="text-end">
-                    <div class="text-muted-gm small"><?= Yii::t('app', 'Contracts') ?></div>
-                    <div class="h5 mb-0 text-white"><?= number_format($contractCount, 0, ',', '.') ?></div>
-                </div>
-                <div class="text-end">
-                    <div class="text-muted-gm small"><?= Yii::t('app', 'Total / season') ?></div>
-                    <div class="h5 mb-0 text-gold">€<?= number_format($seasonSalaryTotal, 0, ',', '.') ?></div>
-                    <div class="text-muted-gm small"><?= Yii::t('app', 'Avg. €{amount}/season', ['amount' => number_format($averageSeasonSalary, 0, ',', '.')]) ?></div>
-                </div>
-                <div class="text-end">
-                    <div class="text-muted-gm small"><?= Yii::t('app', 'Total / month') ?></div>
-                    <div class="h5 mb-0 text-white">€<?= number_format($monthlyTotal, 0, ',', '.') ?></div>
-                    <div class="text-muted-gm small"><?= Yii::t('app', 'Avg. €{amount}/mo', ['amount' => number_format($averageMonthly, 0, ',', '.')]) ?></div>
-                </div>
+        </div>
+        <div class="contract-payroll-stats">
+            <div class="contract-payroll-stat">
+                <div class="contract-payroll-lbl"><?= Yii::t('app', 'Contracts') ?></div>
+                <div class="contract-payroll-v"><?= number_format($contractCount, 0, ',', '.') ?></div>
+            </div>
+            <div class="contract-payroll-stat">
+                <div class="contract-payroll-lbl"><?= Yii::t('app', 'Total / season') ?></div>
+                <div class="contract-payroll-v text-gold">€<?= number_format($seasonSalaryTotal, 0, ',', '.') ?></div>
+                <div class="contract-payroll-vs"><?= Yii::t('app', 'Avg. €{amount}/season', ['amount' => number_format($averageSeasonSalary, 0, ',', '.')]) ?></div>
+            </div>
+            <div class="contract-payroll-stat">
+                <div class="contract-payroll-lbl"><?= Yii::t('app', 'Total / month') ?></div>
+                <div class="contract-payroll-v">€<?= number_format($monthlyTotal, 0, ',', '.') ?></div>
+                <div class="contract-payroll-vs"><?= Yii::t('app', 'Avg. €{amount}/mo', ['amount' => number_format($averageMonthly, 0, ',', '.')]) ?></div>
             </div>
         </div>
     </div>
@@ -78,11 +77,18 @@ $averageMonthly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeason
 
         <div class="gm-card p-0 overflow-hidden">
             <div class="table-responsive">
-                <table class="table-gm w-100 mb-0" style="font-size:.82rem;white-space:nowrap">
+                <table class="table-gm contract-table w-100 mb-0">
                     <thead>
-                        <tr>
-                            <th style="width:44px"><?= Yii::t('app', 'Pos') ?></th>
-                            <th><?= Yii::t('app', 'Player') ?></th>
+                        <tr class="contract-group-row">
+                            <th class="name-cell" colspan="2"></th>
+                            <th colspan="2"><?= Yii::t('app', 'Identity') ?></th>
+                            <th colspan="2"><?= Yii::t('app', 'Salary') ?></th>
+                            <th colspan="4"><?= Yii::t('app', 'Expiry') ?></th>
+                            <th colspan="2"><?= Yii::t('app', 'Renewal') ?></th>
+                        </tr>
+                        <tr class="contract-field-row">
+                            <th class="name-cell" style="width:44px"><?= Yii::t('app', 'Pos') ?></th>
+                            <th class="name-cell"><?= Yii::t('app', 'Player') ?></th>
                             <th class="text-center" style="width:36px" title="<?= Yii::t('app', 'Age') ?>"><?= Yii::t('app', 'Age') ?></th>
                             <th class="text-center" style="width:40px" title="<?= Yii::t('app', 'Overall') ?>"><?= Yii::t('app', 'Ovr') ?></th>
                             <th class="text-center" style="width:80px" title="<?= Yii::t('app', 'Monthly salary') ?>"><?= Yii::t('app', 'Sal.') ?>/<small><?= Yii::t('app', 'mo') ?></small></th>
@@ -106,68 +112,70 @@ $averageMonthly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeason
                             $formId       = 'frm-renew-' . $player->id;
                             $termId       = 'frm-term-' . $player->id;
                             $termFee      = $contract->season_end <= $season ? 0 : $contract->currentTerminationFee($season);
+                            // SIP-0307 lotto 2: same thresholds as $urgencyColor, extended to a row tint.
+                            $rowClass     = $rem <= 0 ? 'contract-urgent-row' : ($rem === 1 ? 'contract-soon-row' : '');
                         ?>
-                            <tr>
+                            <tr<?= $rowClass !== '' ? ' class="' . $rowClass . '"' : '' ?>>
                                 <!-- Pos badge -->
-                                <td>
+                                <td class="name-cell contract-grp-identity">
                                     <?= UiIconHelper::renderPositionBadge((string) $player->position, true, 10, 'font-size:.62rem;padding:.14rem .34rem') ?>
                                 </td>
 
                                 <!-- Name -->
-                                <td>
+                                <td class="name-cell contract-grp-identity">
                                     <?= Html::a(Html::encode($player->name), ['/contract/view', 'player_id' => $player->id], ['class' => 'text-white text-decoration-none fw-semibold']) ?>
                                 </td>
 
                                 <!-- Age -->
-                                <td class="text-center text-muted-gm"><?= $player->age ?></td>
+                                <td class="text-center text-muted-gm contract-grp-identity"><?= $player->age ?></td>
 
                                 <!-- OVR -->
-                                <td class="text-center" style="font-weight:800;color:var(--gold)"><?= $player->getNaturalOverall() ?></td>
+                                <td class="text-center contract-grp-identity contract-ovr"><?= $player->getNaturalOverall() ?></td>
 
                                 <!-- Salary -->
-                                <td class="text-center">
-                                    €<?= number_format(SeasonHelper::periodicWage((int) $contract->salary), 0, ',', '.') ?><span class="text-muted-gm" style="font-size:.7rem">/mo</span>
+                                <td class="text-center contract-grp-salary">
+                                    €<?= number_format(SeasonHelper::periodicWage((int) $contract->salary), 0, ',', '.') ?><span class="text-muted-gm contract-unit">/mo</span>
                                 </td>
-                                <td class="text-center">
-                                    €<?= number_format((int) $contract->salary, 0, ',', '.') ?><span class="text-muted-gm" style="font-size:.7rem">/yr</span>
+                                <td class="text-center contract-grp-salary">
+                                    €<?= number_format((int) $contract->salary, 0, ',', '.') ?><span class="text-muted-gm contract-unit">/yr</span>
                                 </td>
 
                                 <!-- Seasons remaining -->
-                                <td class="text-center" style="color:<?= $expColor ?>;font-weight:<?= $rem <= 1 ? '700' : '400' ?>">
+                                <td class="text-center contract-grp-expiry" style="color:<?= $expColor ?>;font-weight:<?= $rem <= 1 ? '700' : '400' ?>">
                                     <?= $rem > 0 ? $rem : '<span style="color:var(--accent-red)">—</span>' ?>
                                 </td>
 
                                 <!-- Expiry season -->
-                                <td class="text-center" style="color:<?= $expColor ?>;font-weight:700">
+                                <td class="text-center contract-grp-expiry" style="color:<?= $expColor ?>;font-weight:700">
                                     <?= Yii::t('app', 'S') ?><?= $contract->season_end ?>
                                 </td>
 
                                 <!-- Min renewal salary -->
-                                <td class="text-center" style="color:var(--gold)">
+                                <td class="text-center contract-grp-expiry text-gold">
                                     €<?= number_format($minSalary, 0, ',', '.') ?>
                                 </td>
 
                                 <!-- Termination fee -->
-                                <td class="text-center" style="color:<?= $termFee > 0 ? 'var(--accent-red)' : 'var(--text-secondary)' ?>">
+                                <td class="text-center contract-grp-expiry" style="color:<?= $termFee > 0 ? 'var(--accent-red)' : 'var(--text-secondary)' ?>">
                                     <?= $termFee > 0 ? '€' . number_format($termFee, 0, ',', '.') : '—' ?>
                                 </td>
 
                                 <!-- Renew form (inline compact) -->
-                                <td>
+                                <td class="contract-grp-renewal">
                                     <?= Html::beginForm(['contract/renew'], 'post', [
                                         'id'    => $formId,
-                                        'style' => 'display:flex;align-items:center;gap:.3rem',
+                                        'class' => 'contract-mini-form',
                                     ]) ?>
                                     <input type="hidden" name="player_id" value="<?= $player->id ?>">
-                                    <select name="seasons" class="form-select form-select-sm bg-dark text-white border-secondary" style="width:58px;padding:.2rem .3rem;font-size:.78rem">
+                                    <select name="seasons" class="form-select form-select-sm bg-dark text-white border-secondary contract-mini-select">
                                         <?php foreach ([1, 2, 3, 4, 5] as $s): ?>
                                             <option value="<?= $s ?>" <?= $s === 2 ? 'selected' : '' ?>><?= $s ?>yr</option>
                                         <?php endforeach; ?>
                                     </select>
                                     <input type="number" name="new_salary" value="<?= $suggested ?>" min="<?= $minSalary ?>" step="500"
-                                        class="form-control form-control-sm bg-dark text-white border-secondary" style="width:90px;padding:.2rem .4rem;font-size:.78rem">
-                                    <button type="button" class="btn btn-gold btn-sm px-2" style="font-size:.75rem;white-space:nowrap"
-                                        onclick="window.gmConfirm(<?= Html::encode(Json::htmlEncode(Yii::t('app', 'Renew contract for') . ' ' . $player->name . '?')) ?>).then(function(ok){if(ok)document.getElementById('<?= $formId ?>').submit();})">
+                                        class="form-control form-control-sm bg-dark text-white border-secondary contract-mini-input">
+                                    <button type="submit" formnovalidate class="btn btn-gold btn-sm px-2 contract-mini-btn"
+                                        data-gm-confirm="<?= Html::encode(Yii::t('app', 'Renew contract for') . ' ' . $player->name . '?') ?>">
                                         <?= Yii::t('app', 'Renew') ?>
                                     </button>
                                     <?= Html::endForm() ?>
@@ -176,14 +184,13 @@ $averageMonthly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeason
                                 <!-- Terminate button (icon only) -->
                                 <td class="text-center">
                                     <?= Html::beginForm(['/contract/terminate', 'player_id' => $player->id], 'post', ['id' => $termId]) ?>
-                                    <button type="button"
-                                        class="btn btn-sm btn-outline-danger px-1 py-0"
-                                        style="font-size:.75rem;line-height:1.4"
+                                    <button type="submit"
+                                        class="btn btn-sm btn-outline-danger px-1 py-0 contract-term-btn"
                                         title="<?= Html::encode(Yii::t('app', 'Terminate') . ($termFee > 0 ? ' · €' . number_format($termFee, 0, ',', '.') : '')) ?>"
-                                        onclick="window.gmConfirm(<?= Html::encode(Json::htmlEncode(Yii::t('app', 'Terminate contract for {name}? Termination fee: €{amount}.', [
-                                                                        'name'   => $player->name,
-                                                                        'amount' => number_format($termFee, 0, ',', '.'),
-                                                                    ]))) ?>).then(function(ok){if(ok)document.getElementById('<?= $termId ?>').submit();})">
+                                        data-gm-confirm="<?= Html::encode(Yii::t('app', 'Terminate contract for {name}? Termination fee: €{amount}.', [
+                                            'name'   => $player->name,
+                                            'amount' => number_format($termFee, 0, ',', '.'),
+                                        ])) ?>">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
                                     <?= Html::endForm() ?>
@@ -193,6 +200,11 @@ $averageMonthly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeason
                     </tbody>
                 </table>
             </div>
+        </div>
+
+        <div class="contract-legend">
+            <span><i class="dot contract-dot-urgent"></i> <?= Yii::t('app', 'Expires this season') ?></span>
+            <span><i class="dot contract-dot-soon"></i> <?= Yii::t('app', 'Expires next season') ?></span>
         </div>
 
         <p class="text-muted-gm small mt-3">

@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 use yii\helpers\Html;
 use yii\helpers\Json;
-use yii\web\View;
 use app\assets\FixtureReplayAsset;
 use app\components\FixtureViewHelper;
 use app\components\ScorerSheetService;
@@ -341,9 +340,7 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
     </div>
 </div>
 
-<?php
-$this->registerJs(
-    'window.GM_REPLAY_CONFIG = ' . Json::htmlEncode([
+<script type="application/json" id="gm-public-replay-config" data-gm-global="GM_REPLAY_CONFIG"><?= Json::htmlEncode([
         'fixtureId' => (int)$fixture->id,
         'events' => $jsEvents,
         'formationsUrl' => '',
@@ -400,7 +397,4 @@ $this->registerJs(
             Yii::t('app', 'LET\'S GO!'),
             Yii::t('app', 'IN THE NET!'),
         ],
-    ]) . ';',
-    View::POS_HEAD,
-    'gm-public-replay-config'
-);
+]) ?></script>

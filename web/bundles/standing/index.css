@@ -1,0 +1,62 @@
+/* SIP-0307 lot 4: Standings. The 11 columns are grouped into bands (identity,
+   results, goals, points & form), same treatment as the Squad table of lot 2
+   (web/bundles/team/view.css). */
+.standing-index .standing-table th,
+.standing-index .standing-table td {
+    padding: .6rem .6rem;
+}
+.standing-index .standing-group-row th {
+    padding: .4rem .55rem;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    font-weight: 800;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+}
+.standing-index .standing-field-row th {
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+.standing-index .std-grp-identity {
+    background: rgba(255, 255, 255, .012);
+}
+.standing-index .std-grp-results {
+    background: rgba(56, 189, 248, .03);
+}
+.standing-index .std-grp-goals {
+    background: rgba(16, 185, 129, .03);
+}
+.standing-index .std-grp-points {
+    background: rgba(245, 158, 11, .03);
+}
+/* Sticky identity columns need an opaque background (--card-bg is translucent):
+   #1a2436 is --card-bg composited over --bg-dark. */
+.standing-index .name-cell {
+    position: sticky;
+    left: 0;
+    background: #1a2436;
+    z-index: 1;
+}
+.standing-index tr.standing-user-row {
+    background: rgba(245, 158, 11, .1);
+}
+.standing-index tr.standing-user-row .name-cell {
+    background: linear-gradient(rgba(245, 158, 11, .1), rgba(245, 158, 11, .1)), #1a2436;
+}
+.standing-index .standing-you-badge {
+    font-size: .72rem;
+    font-weight: 800;
+    background: var(--gold);
+    color: #1c1302;
+    border-radius: .3rem;
+    padding: .05rem .3rem;
+}
+.standing-index .standing-gd-positive {
+    color: var(--accent-green);
+}
+/* Lighter red: Bootstrap's text-danger is below 4.5:1 on the dark card. */
+.standing-index .standing-gd-negative {
+    color: #fca5a5;
+}

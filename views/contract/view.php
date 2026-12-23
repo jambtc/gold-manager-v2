@@ -12,8 +12,8 @@ declare(strict_types=1);
 /** @var app\models\Transfer|null $activeTransfer */
 
 use app\assets\PlayerViewAsset;
+use app\components\UiIconHelper;
 use yii\helpers\Html;
-use yii\helpers\Json;
 use yii\helpers\Url;
 
 PlayerViewAsset::register($this);
@@ -34,7 +34,10 @@ $terminationFee = $contract && $contract->season_end > $season ? $contract->curr
 
 <div class="py-2">
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
-        <h1 class="h3 fw-black mb-0"><i class="bi bi-file-earmark-text text-gold me-2"></i><?= Html::encode($player->name) ?></h1>
+        <div class="d-flex align-items-center gap-2">
+            <?= UiIconHelper::renderPositionBadge((string) $player->position, true, 12, 'font-size:.72rem;padding:.25rem .5rem') ?>
+            <h1 class="h3 fw-black mb-0"><?= Html::encode($player->name) ?></h1>
+        </div>
         <div class="d-flex gap-2 flex-wrap">
             <a class="btn btn-outline-secondary btn-sm" href="<?= Html::encode(Url::to(['/contract/index'])) ?>">
                 <i class="bi bi-arrow-left me-1"></i><?= Yii::t('app', 'Contracts') ?>
@@ -77,17 +80,17 @@ $terminationFee = $contract && $contract->season_end > $season ? $contract->curr
                             <input type="number" name="new_salary" value="<?= $suggested ?>" min="<?= $minSalary ?>" step="100"
                                    class="form-control form-control-sm bg-dark text-white border-secondary">
                         </div>
-                        <button type="button" class="btn btn-gold w-100"
-                                onclick="window.gmConfirm(<?= Html::encode(Json::htmlEncode(Yii::t('app', 'Renew contract for') . ' ' . $player->name . '?')) ?>).then(function(ok){if(ok)document.getElementById('<?= $renewId ?>').submit();})">
+                        <button type="submit" formnovalidate class="btn btn-gold w-100"
+                                data-gm-confirm="<?= Html::encode(Yii::t('app', 'Renew contract for') . ' ' . $player->name . '?') ?>">
                             <i class="bi bi-check2-circle me-1"></i><?= Yii::t('app', 'Renew contract') ?>
                         </button>
                     <?= Html::endForm() ?>
                     <?= Html::beginForm(['/contract/terminate', 'player_id' => $player->id], 'post', ['id' => $terminateId, 'class' => 'mt-2']) ?>
-                        <button type="button" class="btn btn-outline-danger w-100"
-                                onclick="window.gmConfirm(<?= Html::encode(Json::htmlEncode(Yii::t('app', 'Terminate contract for {name}? Termination fee: €{amount}.', [
+                        <button type="submit" class="btn btn-danger w-100"
+                                data-gm-confirm="<?= Html::encode(Yii::t('app', 'Terminate contract for {name}? Termination fee: €{amount}.', [
                                     'name' => $player->name,
                                     'amount' => number_format($terminationFee, 0, ',', '.'),
-                                ]))) ?>).then(function(ok){if(ok)document.getElementById('<?= $terminateId ?>').submit();})">
+                                ])) ?>">
                             <i class="bi bi-x-circle me-1"></i><?= Yii::t('app', 'Terminate contract') ?> · €<?= number_format($terminationFee, 0, ',', '.') ?>
                         </button>
                     <?= Html::endForm() ?>
@@ -110,14 +113,14 @@ $terminationFee = $contract && $contract->season_end > $season ? $contract->curr
                                 <?php endif; ?>
                             </div>
                         <?php endif; ?>
-                        <button type="button" class="btn btn-outline-danger w-100 mt-2 js-player-sell<?= $anyListed ? ' disabled' : '' ?>"
+                        <button type="button" class="btn btn-danger w-100 mt-2 js-player-sell<?= $anyListed ? ' disabled' : '' ?>"
                             <?= $anyListed ? 'disabled' : '' ?>
                             data-player-id="<?= (int) $player->id ?>"
                             data-player-name="<?= Html::encode($player->name) ?>"
                             data-market-value="<?= $loanMarketValue ?>">
                             <i class="bi bi-tag me-1"></i><?= Yii::t('app', 'Sell') ?>
                         </button>
-                        <button type="button" class="btn btn-outline-warning w-100 mt-2 js-player-loan<?= $anyListed ? ' disabled' : '' ?>"
+                        <button type="button" class="btn btn-warning w-100 mt-2 js-player-loan<?= $anyListed ? ' disabled' : '' ?>"
                             <?= $anyListed ? 'disabled' : '' ?>
                             data-player-id="<?= (int) $player->id ?>"
                             data-player-name="<?= Html::encode($player->name) ?>"
@@ -138,8 +141,8 @@ $terminationFee = $contract && $contract->season_end > $season ? $contract->curr
                             <input type="number" name="new_salary" value="<?= $suggested ?>" min="<?= $minSalary ?>" step="100"
                                    class="form-control form-control-sm bg-dark text-white border-secondary">
                         </div>
-                        <button type="button" class="btn btn-gold w-100"
-                                onclick="window.gmConfirm(<?= Html::encode(Json::htmlEncode(Yii::t('app', 'Offer contract') . ' ' . $player->name . '?')) ?>).then(function(ok){if(ok)document.getElementById('<?= $offerId ?>').submit();})">
+                        <button type="submit" formnovalidate class="btn btn-gold w-100"
+                                data-gm-confirm="<?= Html::encode(Yii::t('app', 'Offer contract') . ' ' . $player->name . '?') ?>">
                             <i class="bi bi-send me-1"></i><?= Yii::t('app', 'Offer contract') ?>
                         </button>
                     <?= Html::endForm() ?>

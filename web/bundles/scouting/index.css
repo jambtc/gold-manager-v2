@@ -23,29 +23,69 @@
 .scouting-ovr-filter { display: grid; gap: .2rem; color: var(--text-secondary); font-size: .68rem; }
 .scouting-ovr-filter .form-control { width: 6rem; }
 .scouting-empty-icon { display: block; font-size: 2.6rem; color: var(--text-secondary); opacity: .45; }
-.scouting-picks { display: grid; gap: .65rem; }
+/* SIP-0307 lotto 3: compact filter bar (prototype docs/prototypes/scouting/scouting-first-team.html). */
+.scouting-filter {
+    background: rgba(255, 255, 255, .03);
+    border: 1px solid var(--border);
+    border-radius: .8rem;
+    padding: .9rem 1.1rem;
+}
+.scouting-filter-title { margin: 0 0 .1rem; font-size: .85rem; font-weight: 700; color: var(--text-primary); }
+
+/* SIP-0307 lotto 3: scout picks with a deadline are the dominant zone (same "Today" language as lotto 1). */
+.scouting-today {
+    border: 1px solid rgba(245, 158, 11, .35);
+    border-radius: 1.1rem;
+    background: radial-gradient(ellipse 120% 100% at 0% 0%, rgba(245, 158, 11, .1), transparent 55%), var(--card-bg);
+    padding: 1.4rem;
+}
+.scouting-today-title {
+    margin: 0 0 1rem;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--gold);
+    font-weight: 800;
+}
+.scouting-picks { display: grid; gap: 0; }
 .scouting-pick {
     display: grid;
-    grid-template-columns: 2.2rem minmax(0, 1fr) auto;
-    gap: .75rem;
+    grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+    gap: 1rem;
     align-items: start;
-    padding: .75rem;
-    border: 1px solid rgba(56, 189, 248, .2);
-    background: rgba(56, 189, 248, .04);
-    border-radius: 6px;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
 }
-.scouting-pick-rank { color: #7dd3fc; font-weight: 800; }
-.scouting-pick .text-muted-gm, .scouting-pick p { font-size: .76rem; }
-.scouting-pick p { margin: .3rem 0; color: #cbd5e1; }
-.scouting-expiry { display: flex; align-items: center; gap: .3rem; margin: .35rem 0; color: var(--text-secondary); font-size: .72rem; }
-.scouting-countdown { color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.scouting-countdown.is-expired { color: #f87171; }
+.scouting-pick:first-child { padding-top: 0; }
+.scouting-pick:last-child { border-bottom: none; padding-bottom: 0; }
+.scouting-pick-rank { color: var(--gold); font-weight: 900; font-size: 1.1rem; }
+.scouting-pick-name { margin: 0 0 .2rem; font-size: .92rem; font-weight: 700; color: var(--text-primary); }
+.scouting-pick-sub { font-size: .76rem; color: var(--text-secondary); margin-bottom: .4rem; }
+.scouting-pick p { margin: 0 0 .5rem; font-size: .78rem; color: var(--text-secondary); max-width: 60ch; }
+.scouting-badges { display: flex; gap: .3rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.scouting-badge { font-size: .72rem; font-weight: 700; border-radius: 999px; padding: .15rem .55rem; }
+.scouting-expiry {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .72rem;
+    font-weight: 800;
+    color: #ffb6b6;
+    background: rgba(239, 68, 68, .22);
+    border: 1px solid rgba(239, 68, 68, .45);
+    border-radius: .4rem;
+    padding: .2rem .55rem;
+}
+.scouting-countdown { color: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scouting-countdown.is-expired { color: #fca5a5; }
 .scouting-expiry-date { display: block; margin-top: .15rem; color: var(--text-secondary); font-size: .65rem; }
-.scouting-pick-actions { display: flex; align-items: center; justify-content: flex-end; gap: .35rem; flex-wrap: wrap; }
-.scouting-pick-actions .btn { white-space: nowrap; }
+.scouting-pick-actions { display: flex; flex-direction: column; gap: .4rem; min-width: 150px; }
+.scouting-pick-actions form { display: contents; }
+.scouting-pick-actions .btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
+.scouting-pick-actions .scouting-dismiss { color: var(--text-secondary); }
 .scouting-pick-actions .btn span { margin-left: .3rem; }
-.scouting-pro { background: rgba(16, 185, 129, .14); color: #8ef0c8; }
-.scouting-con { background: rgba(239, 68, 68, .12); color: #ffb6b6; }
+.scouting-pro { background: rgba(16, 185, 129, .14); border: 1px solid rgba(16, 185, 129, .3); color: #8ef0c8; }
+.scouting-con { background: rgba(239, 68, 68, .12); border: 1px solid rgba(239, 68, 68, .28); color: #ffb6b6; }
 .scouting-table-card { padding: 0; overflow: hidden; }
 .scouting-section-title { padding: 1rem 1.2rem; border-bottom: 1px solid var(--border); }
 .scouting-table {
@@ -81,12 +121,16 @@
     font-size: .8rem;
 }
 .scouting-simple-list > div:first-child { border-top: 0; }
+.scouting-ref-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-secondary); font-weight: 700; margin: 0 0 .8rem; }
+.scouting-status { font-size: .72rem; font-weight: 700; padding: .15rem .5rem; border-radius: .3rem; }
+.scouting-status.is-pending { background: rgba(148, 163, 184, .15); color: var(--text-secondary); }
+.scouting-status.is-ready { background: rgba(16, 185, 129, .14); color: #8ef0c8; }
 
 @media (max-width: 767px) {
     .scouting-filter-form { width: 100%; }
     .scouting-filter-form .form-select { flex: 1; min-width: 9rem; }
     .scouting-pick { grid-template-columns: 2rem minmax(0, 1fr); }
-    .scouting-pick-actions { grid-column: 2; justify-content: flex-start; }
+    .scouting-pick-actions { grid-column: 2; flex-direction: row; flex-wrap: wrap; min-width: 0; }
     .scouting-simple-list > div { grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; }
     .scouting-simple-list > div > :nth-child(2) { grid-column: 1; }
 }

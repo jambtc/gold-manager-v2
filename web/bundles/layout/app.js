@@ -52,6 +52,36 @@
         };
     }
 
+    // Conferma con la modale del gioco: data-gm-confirm="messaggio" su un pulsante
+    // di form o su un link (anche con data-method). In fase di cattura, prima di
+    // yii.js; se l'utente conferma, il clic viene ripetuto e prosegue normalmente.
+    document.addEventListener('click', function (e) {
+        var el = e.target && e.target.closest ? e.target.closest('[data-gm-confirm]') : null;
+        if (!el || el.disabled || el.dataset.gmConfirmed === '1') return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.gmConfirm(el.dataset.gmConfirm).then(function (ok) {
+            if (!ok) return;
+            el.dataset.gmConfirmed = '1';
+            try { el.click(); } finally { delete el.dataset.gmConfirmed; }
+        });
+    }, true);
+
+    // Filtri a tendina senza JS nelle view: data-gm-nav-url (URL con gli altri
+    // parametri) + data-gm-nav-param (parametro da impostare al valore scelto);
+    // data-gm-autosubmit invia il form del select.
+    document.addEventListener('change', function (e) {
+        var el = e.target;
+        if (!el || el.tagName !== 'SELECT') return;
+        if (el.dataset.gmNavUrl !== undefined) {
+            var url = new URL(el.dataset.gmNavUrl, window.location.href);
+            url.searchParams.set(el.dataset.gmNavParam || 'value', el.value);
+            window.location.href = url.toString();
+        } else if (el.dataset.gmAutosubmit !== undefined && el.form) {
+            el.form.submit();
+        }
+    });
+
     function updateCountdowns() {
         document.querySelectorAll('.auction-countdown[data-expires]').forEach(function (el) {
             var exp  = parseInt(el.dataset.expires, 10) * 1000;

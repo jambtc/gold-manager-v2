@@ -22,6 +22,8 @@ use app\models\Team;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
+\app\assets\StatsCompareAsset::register($this);
+
 $this->title = Yii::t('app', 'Statistics');
 $this->params['breadcrumbs'][] = $this->title;
 
@@ -102,7 +104,7 @@ $renderPanel = function (?\app\models\Team $team, ?array $comparison) use ($oppo
                 : '';
             $out .= '<p class="small text-muted-gm mb-2">' . Html::encode(Yii::t('app', 'Based on {covered} covered fixtures', ['covered' => $shots['coverage']['covered']])) . $covNote . '</p>';
             $out .= '<ul class="attribute-list mb-3">';
-            $out .= '<li><span class="text-muted-gm">' . Html::encode(Yii::t('app', 'Attempts')) . '</span><span class="text-white fw-bold">' . $shots['attempts'] . '</span></li>';
+            $out .= '<li><span class="text-muted-gm">' . Html::encode(Yii::t('app', 'Shots')) . '</span><span class="text-white fw-bold">' . $shots['attempts'] . '</span></li>';
             $out .= '<li><span class="text-muted-gm">' . Html::encode(Yii::t('app', 'On target')) . '</span><span class="text-white fw-bold">' . $shots['on_target'] . '</span></li>';
             $out .= '<li><span class="text-muted-gm">' . Html::encode(Yii::t('app', 'Near misses')) . '</span><span class="text-white fw-bold">' . $shots['near_misses'] . '</span></li>';
             $out .= '<li><span class="text-muted-gm">' . Html::encode(Yii::t('app', 'Precision')) . '</span><span class="text-white fw-bold">' . ($shots['precision'] !== null ? round($shots['precision'] * 100) . '%' : Html::encode(Yii::t('app', 'N/A'))) . '</span></li>';
@@ -125,25 +127,25 @@ $renderPanel = function (?\app\models\Team $team, ?array $comparison) use ($oppo
 };
 ?>
 
-<div class="stats-team">
+<div class="stats-team stats-compare">
     <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
         <div>
             <h1 class="mb-0 fw-black"><?= Yii::t('app', 'Statistics') ?></h1>
             <p class="text-muted-gm mb-0"><?= Yii::t('app', 'Season') ?> <?= $season ?></p>
         </div>
         <div class="d-flex gap-2 align-items-center">
-            <select onchange="window.location.href='<?= $baseUrl ?>?season='+this.value+'&tier=<?= $tier === null ? '' : (int) $tier ?>'" style="<?= $selStyle ?>">
+            <select data-gm-nav-param="season" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['tier' => $tier === null ? '' : (int) $tier])) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Season')) ?>" style="<?= $selStyle ?>">
                 <?php foreach ($allSeasons as $s): ?>
                     <option value="<?= $s ?>" <?= $s === $season ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'Season') ?> <?= $s ?></option>
                 <?php endforeach; ?>
             </select>
-            <select onchange="window.location.href='<?= $baseUrl ?>?season=<?= $season ?>&tier='+this.value" style="<?= $selStyle ?>">
+            <select data-gm-nav-param="tier" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season])) ?>" style="<?= $selStyle ?>">
                 <option value="" <?= $tier === null ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'All divisions') ?></option>
                 <?php foreach ($tierOptions as $k => $label): ?>
                     <option value="<?= $k ?>" <?= $tier === (int) $k ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
                 <?php endforeach; ?>
             </select>
-            <select onchange="window.location.href='<?= $baseUrl ?>?season=<?= $season ?>&tier=<?= $tier === null ? '' : (int) $tier ?>&country='+this.value" style="<?= $selStyle ?>">
+            <select data-gm-nav-param="country" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season, 'tier' => $tier === null ? '' : (int) $tier])) ?>" style="<?= $selStyle ?>">
                 <option value="ALL" <?= $country === 'ALL' ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'All countries') ?></option>
                 <?php foreach (CountryContext::catalog() as $cc => $meta): ?>
                     <option value="<?= $cc ?>" <?= $country === $cc ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($meta['label']) ?></option>
@@ -152,7 +154,7 @@ $renderPanel = function (?\app\models\Team $team, ?array $comparison) use ($oppo
         </div>
     </div>
 
-    <ul class="nav nav-tabs mb-4">
+    <ul class="nav nav-tabs stats-tabs mb-4">
         <li class="nav-item"><?= Html::a(Yii::t('app', 'Scorers'), ['/stats/scorers'] + $qp, ['class' => 'nav-link']) ?></li>
         <li class="nav-item"><?= Html::a(Yii::t('app', 'Assists'), ['/stats/assists'] + $qp, ['class' => 'nav-link']) ?></li>
         <li class="nav-item"><?= Html::a(Yii::t('app', 'Goalkeepers'), ['/stats/keepers'] + $qp, ['class' => 'nav-link']) ?></li>
@@ -160,46 +162,44 @@ $renderPanel = function (?\app\models\Team $team, ?array $comparison) use ($oppo
         <li class="nav-item"><?= Html::a(Yii::t('app', 'Compare'), ['/stats/compare'] + $qp, ['class' => 'nav-link active']) ?></li>
     </ul>
 
-    <div class="gm-card mb-4">
-        <form method="get" class="d-flex flex-wrap gap-2 align-items-end">
-            <input type="hidden" name="season" value="<?= $season ?>">
-            <input type="hidden" name="tier" value="<?= $tier === null ? '' : (int) $tier ?>">
-            <input type="hidden" name="country" value="<?= Html::encode($country) ?>">
-            <div>
-                <label class="d-block text-muted-gm small mb-1"><?= Yii::t('app', 'Team A') ?></label>
-                <select name="team_a" onchange="this.form.submit()" style="<?= $selStyle ?>">
-                    <?php foreach ($teamOptions as $opt): ?>
-                        <option value="<?= $opt['id'] ?>" <?= $teamA !== null && (int) $opt['id'] === (int) $teamA->id ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($opt['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div>
-                <label class="d-block text-muted-gm small mb-1"><?= Yii::t('app', 'Team B') ?></label>
-                <select name="team_b" onchange="this.form.submit()" style="<?= $selStyle ?>">
-                    <option value="" style="background:#1e293b"><?= Yii::t('app', 'None') ?></option>
-                    <?php foreach ($teamOptions as $opt): ?>
-                        <option value="<?= $opt['id'] ?>" <?= $teamB !== null && (int) $opt['id'] === (int) $teamB->id ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($opt['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div>
-                <label class="d-block text-muted-gm small mb-1"><?= Yii::t('app', 'Window') ?></label>
-                <select name="window" onchange="this.form.submit()" style="<?= $selStyle ?>">
-                    <?php foreach ($windowLabels as $value => $label): ?>
-                        <option value="<?= $value ?>" <?= $window === $value ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div>
-                <label class="d-block text-muted-gm small mb-1"><?= Yii::t('app', 'Venue') ?></label>
-                <select name="venue" onchange="this.form.submit()" style="<?= $selStyle ?>">
-                    <?php foreach ($venueLabels as $value => $label): ?>
-                        <option value="<?= $value ?>" <?= $venue === $value ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-        </form>
-    </div>
+    <form method="get" class="stats-compare-bar mb-4">
+        <input type="hidden" name="season" value="<?= $season ?>">
+        <input type="hidden" name="tier" value="<?= $tier === null ? '' : (int) $tier ?>">
+        <input type="hidden" name="country" value="<?= Html::encode($country) ?>">
+        <div class="stats-compare-field">
+            <label for="stats-compare-team-a"><?= Yii::t('app', 'Team A') ?></label>
+            <select id="stats-compare-team-a" name="team_a" data-gm-autosubmit style="<?= $selStyle ?>">
+                <?php foreach ($teamOptions as $opt): ?>
+                    <option value="<?= $opt['id'] ?>" <?= $teamA !== null && (int) $opt['id'] === (int) $teamA->id ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($opt['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="stats-compare-field">
+            <label for="stats-compare-team-b"><?= Yii::t('app', 'Team B') ?></label>
+            <select id="stats-compare-team-b" name="team_b" data-gm-autosubmit style="<?= $selStyle ?>">
+                <option value="" style="background:#1e293b"><?= Yii::t('app', 'None') ?></option>
+                <?php foreach ($teamOptions as $opt): ?>
+                    <option value="<?= $opt['id'] ?>" <?= $teamB !== null && (int) $opt['id'] === (int) $teamB->id ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($opt['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="stats-compare-field">
+            <label for="stats-compare-window"><?= Yii::t('app', 'Window') ?></label>
+            <select id="stats-compare-window" name="window" data-gm-autosubmit style="<?= $selStyle ?>">
+                <?php foreach ($windowLabels as $value => $label): ?>
+                    <option value="<?= $value ?>" <?= $window === $value ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="stats-compare-field">
+            <label for="stats-compare-venue"><?= Yii::t('app', 'Venue') ?></label>
+            <select id="stats-compare-venue" name="venue" data-gm-autosubmit style="<?= $selStyle ?>">
+                <?php foreach ($venueLabels as $value => $label): ?>
+                    <option value="<?= $value ?>" <?= $venue === $value ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    </form>
 
     <div class="row g-4">
         <div class="col-md-6"><?= $renderPanel($teamA, $comparisonA) ?></div>

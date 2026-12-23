@@ -15,10 +15,6 @@ $this->beginPage();
     <title><?= Html::encode($this->title) ?></title>
     <?= Html::csrfMetaTags() ?>
     <?php $this->head() ?>
-    <style>
-        html, body { margin: 0; padding: 0; background: #0f172a; color: #e2e8f0; font-family: Inter, Arial, sans-serif; }
-        #swagger-ui { min-height: 100vh; }
-    </style>
 </head>
 <body>
 <?php $this->beginBody() ?>

@@ -49,6 +49,27 @@
     tickCountdowns();
     setInterval(tickCountdowns, 1000);
 
+    // ── SIP-0307 lotto 8: "Dettagli" nella zona scadenze → card staff ───────
+
+    document.querySelectorAll('.js-staff-goto-card').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            var tab = document.getElementById('current-tab');
+            if (tab) tab.click();
+            var card = document.getElementById(link.dataset.card || '');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+    });
+
+    // "Go to market" links on empty roles: open the market tab.
+    document.querySelectorAll('[data-open-tab]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            var tab = document.getElementById(link.dataset.openTab);
+            if (tab) tab.click();
+        });
+    });
+
     // ── Bid modal ────────────────────────────────────────────────────────────
 
     var modalEl = document.getElementById('staffBidModal');

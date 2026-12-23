@@ -10,18 +10,17 @@ $this->title = Yii::t('app', 'Create account');
 ?>
 
 <div class="auth-page">
-    <div class="auth-card">
+    <div class="auth-card auth-card--wide">
+        <h1 class="visually-hidden"><?= Html::encode($this->title) ?></h1>
 
         <a href="<?= Yii::$app->homeUrl ?>" class="auth-logo">
             GOLD <span>MANAGER</span>
         </a>
         <p class="auth-subtitle"><?= Yii::t('app', 'Register and take control of your team') ?></p>
 
-        <div class="text-center mb-4">
-            <span class="auth-badge">
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="#f59e0b" stroke-width="1.5"/><path d="M4 6l1.5 1.5L8 4.5" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <?= Yii::t('app', 'Your team will be automatically generated in Serie C of the selected country') ?>
-            </span>
+        <div class="auth-badge auth-badge--block">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <?= Yii::t('app', 'Your team will be automatically generated in Serie C of the selected country') ?>
         </div>
 
         <?php $form = ActiveForm::begin([

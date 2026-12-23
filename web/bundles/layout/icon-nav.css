@@ -1,3 +1,8 @@
+/* Manager pages use the full desktop width instead of Bootstrap's capped
+   .container: the inner wrapper becomes .container-fluid (see main.php), and
+   no width cap is applied here — Sergio confirmed he wants true edge-to-edge
+   use of the screen, not a centered column. */
+
 /* SIP-0305/SIP-0307: barra di navigazione a icone per il manager autenticato (non admin, non ospite). */
 .gm-topbar {
   display: flex; align-items: center; gap: .85rem; flex-wrap: nowrap;
@@ -54,3 +59,76 @@
 .gm-identity .gm-crest { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: #0b1320 center/70% no-repeat; flex-shrink: 0; }
 .gm-identity .gm-logout { color: var(--text-secondary); font-size: .95rem; text-decoration: none; }
 .gm-identity .gm-logout:hover { color: var(--accent-red); }
+
+/* SIP-0312: bottom nav mobile a 3 stati (inattivo/categorie/gruppo). Sopra il
+   breakpoint resta sempre nascosta: zero impatto sulla .gm-topbar desktop. */
+.gm-bottom-nav { display: none; }
+
+@media (max-width: 767.98px) {
+  .gm-icon-nav { display: none; }
+
+  main.gm-has-bottom-nav { padding-bottom: 70px; }
+
+  .gm-bottom-nav {
+    display: flex; align-items: stretch; gap: .4rem;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030;
+    padding: .45rem .5rem calc(.45rem + env(safe-area-inset-bottom, 0px));
+    background: rgba(15,23,42,.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+  }
+
+  .gbn-main {
+    flex: 0 0 auto; width: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: .15rem; border: none; background: none; color: var(--text-secondary); cursor: pointer;
+    border-radius: .65rem; position: relative;
+  }
+  .gbn-main i { font-size: 1.15rem; }
+  .gbn-main small { font-size: .7rem; font-weight: 700; letter-spacing: .01em; }
+  .gm-bottom-nav.is-open .gbn-main,
+  .gm-bottom-nav.is-group .gbn-main { color: var(--gold); background: rgba(245,158,11,.12); }
+  .gbn-main .gbn-dot {
+    position: absolute; top: 4px; right: 10px; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent-red); border: 2px solid #0f172a;
+  }
+
+  .gbn-divider { flex: 0 0 auto; width: 1px; background: var(--border); margin: .3rem 0; }
+
+  .gbn-rail { flex: 1 1 auto; min-width: 0; display: flex; align-items: stretch; overflow: hidden; }
+
+  .gbn-idle-label {
+    display: none; align-items: center; padding: 0 .3rem; gap: .4rem; color: var(--text-secondary); font-size: .8rem;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  .gbn-idle-label i { color: var(--gold); font-size: .85rem; }
+  .gm-bottom-nav.is-idle .gbn-idle-label { display: flex; }
+
+  .gbn-categories {
+    display: none; align-items: stretch; gap: .15rem; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; -ms-overflow-style: none; scroll-snap-type: x proximity;
+  }
+  .gbn-categories::-webkit-scrollbar { display: none; }
+  .gm-bottom-nav.is-open .gbn-categories { display: flex; }
+  .gbn-cat-btn {
+    flex: 0 0 auto; width: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: .15rem; border: none; background: none; color: var(--text-secondary); cursor: pointer; border-radius: .6rem;
+    text-decoration: none; scroll-snap-align: start; position: relative; padding: .2rem .15rem;
+  }
+  .gbn-cat-btn i { font-size: 1.05rem; }
+  .gbn-cat-btn small { font-size: .7rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .gbn-cat-btn:active, .gbn-cat-btn.current { color: var(--gold); background: rgba(245,158,11,.1); }
+  .gbn-cat-btn .gbn-badge {
+    position: absolute; top: 2px; right: 10px; background: var(--accent-red); color: #fff; border-radius: 50%;
+    font-size: .5rem; font-weight: 900; width: 13px; height: 13px; display: flex; align-items: center; justify-content: center;
+  }
+
+  .gbn-children { display: none; align-items: stretch; gap: .2rem; flex: 1 1 auto; }
+  .gbn-children.gbn-active { display: flex; }
+  .gbn-child-btn {
+    flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: .15rem; border: none; background: none; color: var(--text-secondary); cursor: pointer; border-radius: .6rem;
+    text-decoration: none; min-width: 0; padding: .2rem .1rem;
+  }
+  .gbn-child-btn i { font-size: 1.05rem; }
+  .gbn-child-btn small { font-size: .7rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .gbn-child-btn:active, .gbn-child-btn.current { color: var(--gold); background: rgba(245,158,11,.1); }
+}

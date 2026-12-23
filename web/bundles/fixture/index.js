@@ -4,6 +4,10 @@
     if (!root) return;
     const config = JSON.parse(root.dataset.matchdayConfig);
     const rows = new Map(Array.from(root.querySelectorAll('[data-fixture-id]'), row => [Number(row.dataset.fixtureId), row]));
+    root.querySelectorAll('tr[data-row-href]').forEach(row => { row.onclick = () => { window.location.href = row.dataset.rowHref; }; });
+    root.querySelector('select[data-season-url]')?.addEventListener('change', event => {
+        window.location.href = event.target.dataset.seasonUrl + '?season=' + event.target.value;
+    });
     const previous = new Map();
     const labels = config.labels;
     let version = 0, timer = null, pending = null, generation = 0, failures = 0, baseline = false, stopped = false, serverOffset = 0;

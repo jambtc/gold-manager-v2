@@ -13,7 +13,6 @@ use yii\helpers\Html;
 use yii\helpers\Json;
 use yii\helpers\Url;
 use yii\db\Query;
-use yii\web\View;
 use app\assets\FixtureReplayAsset;
 use app\components\FixtureViewHelper;
 use app\components\PitchZoneHelper;
@@ -384,8 +383,8 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
 <?php
 $viewerSide = $userSide ?? null;
 $formationsUrl = Url::to(['fixture/formations', 'fixtureId' => $fixture->id]);
-$this->registerJs(
-    'window.GM_REPLAY_CONFIG = ' . Json::htmlEncode([
+?>
+<script type="application/json" id="gm-replay-config" data-gm-global="GM_REPLAY_CONFIG"><?= Json::htmlEncode([
         'fixtureId' => (int)$fixture->id,
         'events' => $jsEvents,
         'formationsUrl' => $formationsUrl,
@@ -454,8 +453,4 @@ $this->registerJs(
             Yii::t('app', 'LET\'S GO!'),
             Yii::t('app', 'IN THE NET!'),
         ],
-    ]) . ';',
-    View::POS_HEAD,
-    'gm-replay-config'
-);
-?>
+]) ?></script>

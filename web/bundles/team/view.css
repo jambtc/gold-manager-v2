@@ -1,0 +1,135 @@
+/* SIP-0307 lotto 2: Squadra — tabella a blocchi invece di un muro di colonne. */
+.team-view .team-table-compact th,
+.team-view .team-table-compact td {
+    padding: .55rem .5rem;
+}
+.team-view .team-table-compact .actions-col {
+    width: 34px;
+    min-width: 34px;
+    max-width: 34px;
+    padding-left: .2rem;
+    padding-right: .2rem;
+}
+.team-view .team-skill-trend-cell {
+    position: relative;
+    display: inline-block;
+    min-width: 1.15rem;
+    text-align: center;
+    white-space: nowrap;
+}
+.team-view .team-skill-value {
+    display: inline-block;
+    text-align: center;
+    font-size: .78rem !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+}
+.team-view .team-skill-delta {
+    position: absolute;
+    top: -.42rem;
+    right: -.48rem;
+    font-size: .87rem;
+    line-height: 1;
+    font-weight: 900;
+    pointer-events: auto;
+}
+.team-view .team-skill-delta.up {
+    color: var(--accent-green);
+}
+.team-view .team-skill-delta.down {
+    color: var(--accent-red);
+}
+.team-view .team-skill-delta.flat {
+    opacity: 0;
+}
+
+.team-view .squad-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.1rem;
+}
+.team-view .squad-head-name {
+    font-size: 1.3rem;
+    font-weight: 900;
+    margin: 0;
+}
+.team-view .squad-head-sub {
+    color: var(--text-secondary);
+    font-size: .82rem;
+    margin-top: .2rem;
+    margin-bottom: 0;
+}
+
+.team-view .role-depth {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.3rem;
+}
+.team-view .role-depth-chip {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    background: rgba(255, 255, 255, .03);
+    border: 1px solid var(--border);
+    border-radius: .6rem;
+    padding: .5rem .75rem;
+    font-size: .78rem;
+}
+.team-view .role-depth-n {
+    font-weight: 800;
+    font-size: .92rem;
+}
+
+/* Tabella a colonne raggruppate */
+.team-view .team-table-compact {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.team-view .team-group-row th {
+    padding: .4rem .55rem;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    font-weight: 800;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+}
+.team-view .team-field-row th {
+    border-bottom: 1px solid var(--border);
+}
+.team-view .team-role-sep td {
+    padding: .5rem .55rem .35rem;
+    background: rgba(255, 255, 255, .03);
+    color: var(--text-secondary);
+    font-size: .72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    border-bottom: 1px solid var(--border);
+}
+.team-view .team-grp-identity {
+    background: rgba(255, 255, 255, .012);
+}
+.team-view .team-grp-skills {
+    background: rgba(56, 189, 248, .03);
+}
+.team-view .team-grp-status {
+    background: rgba(16, 185, 129, .03);
+}
+.team-view .team-grp-season {
+    background: rgba(245, 158, 11, .03);
+}
+.team-view .name-cell {
+    position: sticky;
+    left: 0;
+    background: var(--card-bg);
+    z-index: 1;
+}
+.team-view thead .name-cell {
+    background: var(--card-bg);
+}

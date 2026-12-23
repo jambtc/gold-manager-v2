@@ -102,7 +102,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
         </div>
 
         <!-- Live stats bar -->
-        <div id="landing-stats" class="guest-hero__stats" aria-label="<?= Html::encode(Yii::t('app', 'Live statistics')) ?>">
+        <div id="landing-stats" class="guest-hero__stats" data-stats-url="<?= Html::encode($statsUrl) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Live statistics')) ?>">
             <div class="guest-hero__stat">
                 <strong id="stat-managers">—</strong>
                 <span><?= Yii::t('app', 'Managers') ?></span>
@@ -189,7 +189,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
             foreach ($features as $i => [$icon, $color, $title, $desc]):
             ?>
                 <div class="col-sm-6 col-lg-3">
-                    <div class="gm-card h-100 p-3" style="transition:transform .15s,border-color .15s" onmouseover="this.style.transform='translateY(-3px)';this.style.borderColor='rgba(245,158,11,.35)'" onmouseout="this.style.transform='';this.style.borderColor=''">
+                    <div class="gm-card guest-feature-card h-100 p-3" style="transition:transform .15s,border-color .15s">
                         <div style="width:40px;height:40px;background:<?= $color ?>1a;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:.85rem">
                             <i class="bi <?= $icon ?>" style="color:<?= $color ?>;font-size:1.1rem"></i>
                         </div>
@@ -238,7 +238,6 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
     </div>
 
     <?php
-    $this->registerJs('window.gmStatsUrl=' . \yii\helpers\Json::htmlEncode($statsUrl) . ';', \yii\web\View::POS_HEAD);
     DashboardAsset::register($this);
     ?>
 
@@ -262,372 +261,331 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
     ?>
 
     <!-- SIP-0150: il mandato del consiglio vive nella pagina Obiettivi, non qui. -->
+    <?php \app\assets\ManagerDashboardAsset::register($this); ?>
 
-    <!-- Live match alert -->
-    <?php if ($liveFixture): ?>
-        <div class="gm-card mb-4 p-3" style="background:rgba(220,38,38,.12);border-color:rgba(220,38,38,.4)">
-            <div class="d-flex align-items-center justify-content-between">
-                <div class="d-flex align-items-center gap-3">
-                    <span class="badge bg-danger pulse"><?= Yii::t('app', 'LIVE') ?></span>
-                    <span class="fw-bold"><?= Yii::t('app', 'Match in progress — your team is on the pitch!') ?></span>
-                </div>
-                <?= Html::a(Yii::t('app', 'Follow live') . ' &rarr;', ['/fixture/live', 'id' => $liveFixture->id], ['class' => 'btn btn-danger btn-sm px-3', 'encode' => false]) ?>
+    <?php
+    // SIP-0307 lotto 1: gerarchia per urgenza invece di una pila di card con lo
+    // stesso peso. $upcomingFixtures[0] è già lo stesso fixture di $liveFixture
+    // quando una partita è in corso (vedi SiteController::actionIndex): un solo
+    // slot, non due widget per la stessa partita come nella vecchia dashboard.
+    $dashboardMatchSlots = [$upcomingFixtures[0] ?? null, $upcomingFixtures[1] ?? null];
+    $nextFixture = $dashboardMatchSlots[0];
+    $followingFixture = $dashboardMatchSlots[1];
+    $isLiveNow = $nextFixture && (int) $nextFixture->status === Fixture::STATUS_PLAYING;
+
+    // SIP-0127: scadenze contrattuali divise per urgenza — questa stagione (o già
+    // scaduto) in "Oggi", le altre restano di sola consultazione.
+    $urgentContracts = [];
+    $laterContracts = [];
+    foreach ($expiringContracts as $ec) {
+        $rem = (int) $ec->season_end - (int) ($expiringContractsSeason ?? 1);
+        if ($rem <= 1) {
+            $urgentContracts[] = [$ec, $rem];
+        } else {
+            $laterContracts[] = [$ec, $rem];
+        }
+    }
+
+    $sorted = $players;
+    usort($sorted, fn($a, $b) => $b->getNaturalOverall() <=> $a->getNaturalOverall());
+    $top3 = array_slice($sorted, 0, 3);
+
+    $urgencyColor = ['high' => 'var(--accent-red)', 'medium' => 'var(--gold)', 'low' => 'var(--text-secondary)'];
+    $urgencyIcon  = ['high' => 'bi-exclamation-circle-fill', 'medium' => 'bi-info-circle-fill', 'low' => 'bi-check-circle'];
+
+    // SIP-0213: pass the user so today's rotating mission shows up too.
+    $allObjectives = \app\components\AchievementService::dailyObjectives((int) Yii::$app->user->id);
+    $catalogue     = \app\components\AchievementService::catalogue();
+    $doneCount     = count($todayObjectives);
+    $totalObj      = count($allObjectives);
+    $objStreak     = \app\components\AchievementService::currentStreak((int) Yii::$app->user->id);
+    $objReward     = \app\components\DailyMissionRewardService::REWARD_PER_MISSION;
+    ?>
+
+    <!-- ── Striscia identità ── -->
+    <div class="dash-idbar">
+        <div class="crest-wrap"><?= $crest($team, 44, 49) ?></div>
+        <div class="id-club">
+            <h2 class="name"><?= Html::encode($team->name) ?></h2>
+            <div class="meta">
+                <?= $competition ? Html::encode($competition->getLabel()) : '—' ?>
+                <?php if ($myRank): ?>
+                    &nbsp;·&nbsp; <span class="rank"><?= $pos($myRank) ?> <?= Yii::t('app', 'seat') ?></span>
+                <?php endif; ?>
             </div>
+            <?php if ($reputation): ?>
+                <?php
+                $repColors = ['bronze' => '#cd7f32', 'silver' => '#94a3b8', 'gold' => '#f59e0b', 'platinum' => '#67e8f9', 'legend' => '#a855f7'];
+                $repIcons  = ['bronze' => 'bi-award', 'silver' => 'bi-award-fill', 'gold' => 'bi-trophy', 'platinum' => 'bi-trophy-fill', 'legend' => 'bi-stars'];
+                $repColor  = $repColors[$reputation->tier] ?? '#94a3b8';
+                $repIcon   = $repIcons[$reputation->tier] ?? 'bi-award';
+                ?>
+                <?= Html::a(
+                    '<i class="bi ' . $repIcon . ' me-1"></i>' . ucfirst($reputation->tier) . ' · ' . (int) $reputation->score,
+                    ['/user/profile'],
+                    ['class' => 'dash-rep-badge', 'encode' => false, 'style' => "color:{$repColor};border:1px solid {$repColor}40"]
+                ) ?>
+            <?php endif; ?>
+        </div>
+        <div class="id-budget">
+            <div class="amount<?= $team->budget < 0 ? ' text-danger' : '' ?>"><?= $eur($team->budget) ?></div>
+            <div class="label"><?= Yii::t('app', 'Cash balance') ?></div>
+        </div>
+    </div>
+
+    <div class="dash-pills">
+        <?php foreach (
+            [
+                // SIP-0238: each dashboard pill links to its page.
+                [Yii::t('app', 'Players'),    count($players),                   'bi-people',     ['/team/view']],
+                [Yii::t('app', 'Team Strength'), $avgSkill,                      'bi-lightning',  ['/formation/view']],
+                [Yii::t('app', 'Wages/week'), $eur($wageBill),                   'bi-cash-stack', ['/economy/index']],
+                [Yii::t('app', 'Stadium cap.'), $stadium ? number_format($stadium->capacity) : '—', 'bi-building', ['/stadium/view']],
+            ] as [$label, $val, $icon, $url]
+        ): ?>
+            <a href="<?= \yii\helpers\Url::to($url) ?>" class="dash-pill">
+                <i class="bi <?= $icon ?>"></i>
+                <span class="val"><?= $val ?></span>
+                <span class="lbl"><?= $label ?></span>
+            </a>
+        <?php endforeach; ?>
+    </div>
+
+    <?php if ($timeTravelEnabled): ?>
+        <div class="d-flex gap-2 mb-4 flex-wrap">
+            <?= Html::beginForm(['/test-time/advance-day'], 'post', ['class' => 'd-inline']) ?>
+            <button type="submit"
+                class="btn btn-outline-warning btn-sm"
+                data-gm-confirm="<?= Html::encode(Yii::t('app', 'Test operation: advance by 1 day?')) ?>">
+                <i class="bi bi-fast-forward"></i> <?= Yii::t('app', '+1 day (test)') ?>
+            </button>
+            <?= Html::endForm() ?>
         </div>
     <?php endif; ?>
 
-    <div class="row g-4">
+    <!-- ── Oggi + Questa settimana: tutto ciò che chiede un'azione ora ── -->
+    <div class="dash-today-row">
+        <section class="dash-today">
+            <div class="dash-today-head">
+                <h2><i class="bi bi-exclamation-diamond-fill"></i> <?= Yii::t('app', 'Today') ?></h2>
+            </div>
 
-        <!-- ── Col sx: team card + stat bar ── -->
-        <div class="col-xl-8">
-
-            <!-- Team header -->
-            <div class="gm-card gm-card-gold mb-4">
-                <div class="d-flex align-items-start gap-3 mb-4">
-                    <div class="flex-shrink-0" style="width:56px;height:56px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center">
-                        <?= $crest($team, 44, 49) ?>
-                    </div>
-                    <div class="flex-grow-1">
-                        <h2 class="mb-0 fw-black"><?= Html::encode($team->name) ?></h2>
-                        <div class="text-muted-gm small">
-                            <?= $competition ? Html::encode($competition->getLabel()) : '—' ?>
-                            <?php if ($myRank): ?>
-                                &nbsp;·&nbsp; <span class="text-gold fw-bold"><?= $pos($myRank) ?> <?= Yii::t('app', 'seat') ?></span>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                    <div class="text-end">
-                        <div class="fs-4 fw-black <?= $team->budget < 0 ? 'text-danger' : 'text-gold' ?>"><?= $eur($team->budget) ?></div>
-                        <div class="text-muted-gm" style="font-size:.75rem"><?= Yii::t('app', 'Cash balance') ?></div>
-                        <!-- <div class="text-muted-gm" style="font-size:.68rem"><?= Yii::t('app', 'Academy budget') ?> · <?= $eur((int) $team->academy_budget) ?></div> -->
-                        <?php if ($reputation): ?>
-                            <?php
-                            $repColors = ['bronze' => '#cd7f32', 'silver' => '#94a3b8', 'gold' => '#f59e0b', 'platinum' => '#67e8f9', 'legend' => '#a855f7'];
-                            $repIcons  = ['bronze' => 'bi-award', 'silver' => 'bi-award-fill', 'gold' => 'bi-trophy', 'platinum' => 'bi-trophy-fill', 'legend' => 'bi-stars'];
-                            $repColor  = $repColors[$reputation->tier] ?? '#94a3b8';
-                            $repIcon   = $repIcons[$reputation->tier] ?? 'bi-award';
-                            ?>
-                            <div class="mt-1">
-                                <?= Html::a(
-                                    '<i class="bi ' . $repIcon . ' me-1"></i>' . ucfirst($reputation->tier) . ' · ' . (int)$reputation->score,
-                                    ['/user/profile'],
-                                    ['class' => 'badge text-decoration-none', 'encode' => false, 'style' => "background:rgba(0,0,0,.3);color:{$repColor};border:1px solid {$repColor}40;font-size:.7rem;font-weight:700"]
-                                ) ?>
-                            </div>
-                        <?php endif; ?>
-                    </div>
+            <?php if ($isLiveNow): ?>
+                <div class="dash-live-banner">
+                    <div class="msg"><span class="badge-live"><?= Yii::t('app', 'LIVE') ?></span> <?= Yii::t('app', 'Match in progress — your team is on the pitch!') ?></div>
+                    <?= Html::a('<i class="bi bi-play-circle-fill me-1"></i>' . Yii::t('app', 'Follow live'), ['/fixture/live', 'id' => $nextFixture->id], ['class' => 'btn-gold', 'encode' => false]) ?>
                 </div>
-
-                <!-- Stat pills -->
-                <div class="row g-3 mb-4">
-                    <?php foreach (
-                        [
-                            // SIP-0238: each dashboard pill links to its page.
-                            [Yii::t('app', 'Players'),    count($players),                   'bi-people',     ['/team/view']],
-                            [Yii::t('app', 'Team Strength'), $avgSkill,                      'bi-lightning',  ['/formation/view']],
-                            [Yii::t('app', 'Wages/week'), $eur($wageBill),                   'bi-cash-stack', ['/economy/index']],
-                            [Yii::t('app', 'Stadium cap.'), $stadium ? number_format($stadium->capacity) : '—', 'bi-building', ['/stadium/view']],
-                        ] as [$label, $val, $icon, $url]
-                    ): ?>
-                        <div class="col-6 col-md-3">
-                            <a href="<?= \yii\helpers\Url::to($url) ?>" class="d-block p-3 rounded-3 text-center text-decoration-none stat-pill" style="background:rgba(255,255,255,.03);border:1px solid var(--border);color:inherit">
-                                <i class="bi <?= $icon ?> text-gold d-block mb-1"></i>
-                                <div class="fw-bold"><?= $val ?></div>
-                                <div class="text-muted-gm" style="font-size:.7rem"><?= $label ?></div>
-                            </a>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-
-                <!-- Top 3 players -->
+            <?php elseif ($nextFixture): ?>
                 <?php
-                $sorted = $players;
-                usort($sorted, fn($a, $b) => $b->getNaturalOverall() <=> $a->getNaturalOverall());
-                $top3 = array_slice($sorted, 0, 3);
+                $sides = FixtureViewHelper::orderedSides($nextFixture, (int) $team->id);
+                $route = FixtureViewHelper::primaryMatchRoute($nextFixture);
                 ?>
-                <div class="small text-muted-gm text-uppercase fw-bold mb-2" style="letter-spacing:.06em"><?= Yii::t('app', 'Top player') ?></div>
-                <div class="row g-2">
-                    <?php foreach ($top3 as $rank => $p): ?>
-                        <div class="col-md-4">
-                            <div class="d-flex align-items-center gap-2 p-2 rounded-3" style="background:rgba(255,255,255,.03);border:1px solid var(--border)">
-                                <span class="badge-gm pos-<?= strtolower($p->position) ?>"><?= $p->position ?></span>
-                                <div class="flex-grow-1 overflow-hidden">
-                                    <div class="text-truncate fw-semibold small"><?= Html::encode($p->name) ?></div>
-                                    <div class="text-gold" style="font-size:.7rem">OVR <?= $p->getNaturalOverall() ?> · <?= $p->age ?> <?= Yii::t('app', 'years') ?></div>
-                                </div>
-                                <?php if ($rank === 0): ?><i class="bi bi-star-fill text-gold" style="font-size:.75rem"></i><?php endif; ?>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-
-                <?php if ($timeTravelEnabled): ?>
-                    <div class="d-flex gap-2 mt-4 flex-wrap">
-                        <?= Html::beginForm(['/test-time/advance-day'], 'post', ['class' => 'd-inline']) ?>
-                        <button type="button"
-                            class="btn btn-outline-warning btn-sm"
-                            onclick="window.gmConfirm('<?= Yii::t('app', 'Test operation: advance by 1 day?') ?>').then(function(ok){if(ok)this.closest('form').submit();}.bind(this))">
-                            <i class="bi bi-fast-forward"></i> <?= Yii::t('app', '+1 day (test)') ?>
-                        </button>
-                        <?= Html::endForm() ?>
+                <div class="dash-next-match">
+                    <div class="teams">
+                        <span class="crest-mini"><?= $crest($sides['home'], 24, 27) ?></span> <?= Html::encode($sides['home']->name) ?>
+                        <span class="vs"><?= Yii::t('app', 'vs') ?></span>
+                        <span class="crest-mini"><?= $crest($sides['away'], 24, 27) ?></span> <?= Html::encode($sides['away']->name) ?>
                     </div>
-                <?php endif; ?>
-            </div>
-
-            <!-- News widget -->
-            <?php if (!empty($latestNews)): ?>
-                <div class="gm-card mb-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <h5 class="mb-0 fw-bold"><i class="bi bi-bell text-gold me-2"></i><?= Yii::t('app', 'News') ?></h5>
-                        <?= Html::a(Yii::t('app', 'All') . ' →', ['/news/index'], ['style' => 'font-size:.75rem;color:var(--gold)']) ?>
+                    <div class="when">
+                        <strong><?= date('d/m · H:i', $nextFixture->match_date) ?></strong>
+                        <?= Html::encode(FixtureViewHelper::competitionLabel($nextFixture)) ?>
                     </div>
-                    <?php foreach ($latestNews as $i => $item): ?>
-                        <div style="display:flex;align-items:flex-start;gap:.6rem;padding:.5rem 0;<?= $i > 0 ? 'border-top:1px solid var(--border)' : '' ?>">
-                            <span style="font-size:1rem;flex-shrink:0"><?= Html::encode($item->icon) ?></span>
-                            <div style="flex:1;min-width:0">
-                                <div style="font-size:.78rem;font-weight:700;color:<?= $item->priority > 0 ? 'var(--gold)' : 'var(--text-primary)' ?>;line-height:1.3"><?= Html::encode($item->title) ?></div>
-                                <?= $this->render('//news/_digest', ['item' => $item]) ?>
-                            </div>
-                            <div style="font-size:.6rem;color:var(--text-secondary);flex-shrink:0;white-space:nowrap"><?= date('H:i', $item->created_at) ?></div>
-                        </div>
-                    <?php endforeach; ?>
+                    <?= Html::a('<i class="bi bi-calendar-event me-1"></i>' . Yii::t('app', 'Calendar'), $route, ['class' => 'btn-ghost', 'encode' => false]) ?>
                 </div>
+            <?php else: ?>
+                <p class="text-muted-gm small mb-0"><?= Yii::t('app', 'No matches scheduled.') ?></p>
             <?php endif; ?>
 
-            <!-- Recent results -->
-            <div class="gm-card">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history text-gold me-2"></i><?= Yii::t('app', 'Recent results') ?></h5>
-                    <?= Html::a(Yii::t('app', 'All'), ['/fixture/index'], ['class' => 'text-gold small text-decoration-none']) ?>
-                </div>
-                <?php if (empty($recentFixtures)): ?>
-                    <p class="text-muted-gm small mb-0"><?= Yii::t('app', 'No matches played yet. The season has not started.') ?></p>
-                <?php else: ?>
-                    <?php foreach ($recentFixtures as $f): ?>
-                        <?php
-                        $isHome  = $f->home_team_id === $team->id;
-                        $myScore = $isHome ? $f->home_score : $f->away_score;
-                        $opScore = $isHome ? $f->away_score : $f->home_score;
-                        $result  = $myScore > $opScore ? 'W' : ($myScore < $opScore ? 'L' : 'D');
-                        $colors  = ['W' => '#10b981', 'D' => '#f59e0b', 'L' => '#ef4444'];
-                        $opponent = $isHome ? $f->awayTeam->name : $f->homeTeam->name;
-                        ?>
-                        <?php $isFriendly = $f->competition?->type === 'friendly'; ?>
-                        <div class="d-flex align-items-center gap-3 py-2 border-bottom" style="border-color:var(--border)!important">
-                            <span class="fw-black" style="color:<?= $colors[$result] ?>;min-width:1.2rem"><?= $result ?></span>
-                            <span class="text-muted-gm small" style="min-width:3rem"><?= date('d/m', $f->match_date) ?></span>
-                            <span class="flex-grow-1 small text-truncate"><?= $isHome ? Yii::t('app', 'vs') . ' ' : '@ ' ?><?= Html::encode($opponent) ?></span>
-                            <?php if ($isFriendly): ?><span class="badge bg-dark text-muted-gm" style="font-size:.5rem"><?= Yii::t('app', 'FR') ?></span><?php endif; ?>
-                            <span class="fw-bold flex-shrink-0" style="color:<?= $colors[$result] ?>;white-space:nowrap"><?= $myScore ?>–<?= $opScore ?></span>
-                        </div>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </div>
-
-
-        </div>
-
-        <!-- ── Col dx: prossima partita + classifica ── -->
-        <div class="col-xl-4">
-
-            <?php
-            $dashboardMatchSlots = [
-                $upcomingFixtures[0] ?? null,
-                $upcomingFixtures[1] ?? null,
-            ];
-            foreach ($dashboardMatchSlots as $slotIndex => $dashboardFixture):
-                $isLiveSlot = $dashboardFixture && (int) $dashboardFixture->status === Fixture::STATUS_PLAYING;
-                $slotTitle = $slotIndex === 0
-                    ? ($isLiveSlot ? Yii::t('app', 'Live match') : Yii::t('app', 'Next match'))
-                    : Yii::t('app', 'Following match');
-            ?>
-                <?= $this->render('_upcoming_match', [
-                    'fixture' => $dashboardFixture,
-                    'team' => $team,
-                    'crest' => $crest,
-                    'title' => $slotTitle,
-                    'icon' => $slotIndex === 0 ? 'bi-calendar-event' : 'bi-calendar2-event',
-                    'emptyText' => $slotIndex === 0
-                        ? Yii::t('app', 'No matches scheduled.')
-                        : Yii::t('app', 'No further matches scheduled.'),
-                ]) ?>
-            <?php endforeach; ?>
-
-            <!-- SIP-0127: Expiring contracts widget -->
-            <?php if (!empty($expiringContracts)): ?>
-                <div class="gm-card mb-4" style="border-color:rgba(249,115,22,.35);background:rgba(249,115,22,.06)">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0 fw-bold" style="color:#f97316"><i class="bi bi-file-earmark-text me-2"></i><?= Yii::t('app', 'Expiring contracts') ?></h5>
-                        <span class="badge" style="background:rgba(249,115,22,.2);color:#f97316;font-size:.68rem"><?= count($expiringContracts) ?></span>
-                    </div>
-                    <?php foreach ($expiringContracts as $ec):
-                        $rem = (int)$ec->season_end - (int)($expiringContractsSeason ?? 1);
-                        $contractPlayer = $ec->player;
-                    ?>
-                        <div class="d-flex align-items-center justify-content-between py-1" style="border-bottom:1px solid rgba(255,255,255,.06)">
-                            <div>
-                                <?php if ($contractPlayer): ?>
-                                    <?= Html::a(
-                                        Html::encode($contractPlayer->name),
-                                        ['/contract/view', 'player_id' => $contractPlayer->id],
-                                        ['class' => 'fw-semibold text-white text-decoration-none', 'style' => 'font-size:.82rem']
-                                    ) ?>
-                                <?php else: ?>
-                                    <span class="fw-semibold text-white" style="font-size:.82rem">-</span>
-                                <?php endif; ?>
-                                <span class="text-muted-gm ms-2" style="font-size:.68rem"><?= Html::encode($contractPlayer->position ?? '') ?></span>
-                            </div>
-                            <span style="font-size:.75rem;color:<?= $rem <= 1 ? 'var(--accent-red)' : '#f97316' ?>;font-weight:700">
-                                <?= $rem <= 0 ? Yii::t('app', 'Expired') : $rem . ' ' . Yii::t('app', 'season(s) left') ?>
-                            </span>
-                        </div>
-                    <?php endforeach; ?>
-                    <div class="mt-3">
-                        <?= Html::a(
-                            Yii::t('app', 'Manage contracts') . ' →',
-                            ['/contract/index'],
-                            ['class' => 'btn btn-sm btn-outline-secondary w-100', 'style' => 'border-color:rgba(249,115,22,.4);color:#f97316']
-                        ) ?>
-                    </div>
-                </div>
-            <?php endif; ?>
-
-            <!-- Daily actions widget (SIP-0099) -->
             <?php if (!empty($dailyActions)): ?>
-                <div class="gm-card mb-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0 fw-bold"><i class="bi bi-lightning-charge-fill text-gold me-2"></i><?= Yii::t('app', 'Recommended actions') ?></h5>
-                        <span class="badge" style="background:rgba(245,158,11,.15);color:var(--gold);font-size:.68rem"><?= count($dailyActions) ?></span>
-                    </div>
-                    <?php
-                    $urgencyColor = ['high' => 'var(--accent-red)', 'medium' => 'var(--gold)', 'low' => 'var(--text-secondary)'];
-                    $urgencyIcon  = ['high' => 'bi-exclamation-circle-fill', 'medium' => 'bi-info-circle-fill', 'low' => 'bi-check-circle'];
-                    foreach ($dailyActions as $action):
+                <div class="dash-today-section">
+                    <h3><?= Yii::t('app', 'Recommended actions') ?> <span class="count"><?= count($dailyActions) ?></span></h3>
+                    <?php foreach ($dailyActions as $action):
                         $color = $urgencyColor[$action['urgency']] ?? 'var(--text-secondary)';
                         $ico   = $urgencyIcon[$action['urgency']] ?? 'bi-circle';
                     ?>
-                        <a href="<?= Html::encode($action['url']) ?>" class="d-flex align-items-start gap-2 py-2 text-decoration-none"
-                            style="border-bottom:1px solid var(--border);color:inherit">
+                        <a href="<?= Html::encode($action['url']) ?>" class="dash-action-row">
                             <i class="bi <?= Html::encode($action['icon']) ?> mt-1 flex-shrink-0" style="color:<?= $color ?>;font-size:.9rem"></i>
-                            <span class="small flex-grow-1" style="color:var(--text-primary)"><?= Html::encode($action['label']) ?></span>
+                            <span class="lbl"><?= Html::encode($action['label']) ?></span>
                             <i class="bi <?= $ico ?> flex-shrink-0 mt-1" style="color:<?= $color ?>;font-size:.75rem;opacity:.7"></i>
                         </a>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
 
-            <!-- Weekly missions widget (SIP-0100 Phase 2) -->
-            <?php if (!empty($weeklyMissions)): ?>
-                <?php
-                $tierColors = ['easy' => '#4ade80', 'medium' => '#facc15', 'hard' => '#f87171'];
-                $tierLabels = [
-                    'easy'   => Yii::t('app', 'Easy'),
-                    'medium' => Yii::t('app', 'Medium'),
-                    'hard'   => Yii::t('app', 'Hard'),
-                ];
-                $weekDone = count(array_filter($weeklyMissions, fn($m) => $m['completed']));
-                ?>
-                <div class="gm-card mb-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0 fw-bold">
-                            <i class="bi bi-calendar-week-fill text-gold me-2"></i><?= Yii::t('app', 'Weekly Missions') ?>
-                            <span class="ms-2 small fw-normal text-muted-gm"><?= $weekDone ?>/<?= count($weeklyMissions) ?></span>
-                        </h5>
-                        <?= Html::a(Yii::t('app', 'All objectives') . ' →', ['/site/objectives'], ['style' => 'font-size:.75rem;color:var(--gold)']) ?>
-                    </div>
-                    <?php foreach ($weeklyMissions as $m): ?>
-                        <?php
-                        $pct = $m['target'] > 0 ? min(100, (int) round($m['current'] / $m['target'] * 100)) : 0;
-                        $color = $tierColors[$m['tier']] ?? 'var(--gold)';
-                        ?>
-                        <div class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span style="font-size:1rem"><?= $m['icon'] ?></span>
-                                    <span class="small fw-bold <?= $m['completed'] ? 'text-decoration-line-through' : '' ?>"
-                                        style="color:<?= $m['completed'] ? 'var(--text-secondary)' : 'var(--text-primary)' ?>">
-                                        <?= Html::encode($m['title']) ?>
-                                    </span>
-                                    <span class="badge rounded-pill" style="font-size:.6rem;background:rgba(255,255,255,.07);color:<?= $color ?>">
-                                        <?= Html::encode($tierLabels[$m['tier']] ?? $m['tier']) ?>
-                                    </span>
-                                </div>
-                                <span class="small" style="color:var(--text-secondary);min-width:3rem;text-align:right">
-                                    <?= $m['current'] ?>/<?= $m['target'] ?>
-                                </span>
-                            </div>
-                            <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden">
-                                <div style="width:<?= $pct ?>%;height:100%;background:<?= $color ?>;border-radius:2px;transition:width .4s"></div>
-                            </div>
-                            <div class="small text-muted-gm mt-1" style="font-size:.65rem"><?= Html::encode($m['desc']) ?></div>
+            <?php if (!empty($urgentContracts)): ?>
+                <div class="dash-today-section">
+                    <h3><?= Yii::t('app', 'Expiring contracts') ?> — <?= Yii::t('app', 'urgent') ?> <span class="count"><?= count($urgentContracts) ?></span></h3>
+                    <?php foreach ($urgentContracts as [$ec, $rem]): $contractPlayer = $ec->player; ?>
+                        <div class="dash-contract-chip">
+                            <span>
+                                <?php if ($contractPlayer): ?>
+                                    <?= Html::a(Html::encode($contractPlayer->name), ['/contract/view', 'player_id' => $contractPlayer->id], ['class' => 'name']) ?>
+                                <?php else: ?>
+                                    <span class="name">-</span>
+                                <?php endif; ?>
+                                <span class="pos"><?= Html::encode($contractPlayer?->position ?? '') ?></span>
+                            </span>
+                            <span class="left"><?= $rem <= 0 ? Yii::t('app', 'Expired') : $rem . ' ' . Yii::t('app', 'season(s) left') ?></span>
                         </div>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+        </section>
 
-            <!-- Achievements & daily objectives widget (SIP-0100) -->
+        <!-- ── Questa settimana: enfasi media ── -->
+        <?php if (!empty($weeklyMissions)): ?>
             <?php
-            // SIP-0213: pass the user so today's rotating mission shows up too.
-            $allObjectives = \app\components\AchievementService::dailyObjectives((int) Yii::$app->user->id);
-            $catalogue     = \app\components\AchievementService::catalogue();
-            $doneCount     = count($todayObjectives);
-            $totalObj      = count($allObjectives);
-            $objStreak     = \app\components\AchievementService::currentStreak((int) Yii::$app->user->id);
-            $objReward     = \app\components\DailyMissionRewardService::REWARD_PER_MISSION;
+            $tierColors = ['easy' => '#4ade80', 'medium' => '#facc15', 'hard' => '#f87171'];
+            $tierLabels = [
+                'easy'   => Yii::t('app', 'Easy'),
+                'medium' => Yii::t('app', 'Medium'),
+                'hard'   => Yii::t('app', 'Hard'),
+            ];
+            $weekDone = count(array_filter($weeklyMissions, fn($m) => $m['completed']));
             ?>
-            <div class="gm-card mb-4">
-                <h5 class="mb-3 fw-bold"><i class="bi bi-trophy-fill text-gold me-2"></i><?= Yii::t('app', 'Today & Achievements') ?></h5>
-
-                <!-- Daily objectives -->
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="small text-muted-gm fw-bold text-uppercase" style="font-size:.68rem;letter-spacing:.06em"><?= Yii::t('app', 'Daily objectives') ?></span>
-                        <span class="small d-flex align-items-center gap-2">
-                            <?php if ($objStreak > 0): ?>
-                                <span title="<?= Html::encode(Yii::t('app', 'Consecutive days with all missions done')) ?>" style="color:var(--accent-green);font-size:.68rem">
-                                    🔥 <?= (int) $objStreak ?>
-                                </span>
-                            <?php endif; ?>
-                            <span style="color:var(--gold)"><?= $doneCount ?>/<?= $totalObj ?></span>
-                        </span>
-                    </div>
-                    <?php foreach ($allObjectives as $code => $label): ?>
-                        <div class="d-flex align-items-center gap-2 py-1">
-                            <?php if (in_array($code, $todayObjectives, true)): ?>
-                                <i class="bi bi-check-circle-fill" style="color:var(--accent-green);font-size:.85rem"></i>
-                                <span class="small" style="color:var(--accent-green);text-decoration:line-through"><?= Html::encode($label) ?></span>
-                            <?php else: ?>
-                                <i class="bi bi-circle" style="color:var(--text-secondary);font-size:.85rem"></i>
-                                <span class="small text-muted-gm"><?= Html::encode($label) ?></span>
-                                <span class="small ms-auto" style="color:var(--gold);font-size:.68rem">
-                                    +€<?= number_format($objReward, 0, ',', '.') ?>
-                                </span>
-                            <?php endif; ?>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-
-                <!-- Recent achievements -->
-                <?php if (!empty($recentAchievements)): ?>
-                    <div style="border-top:1px solid var(--border);padding-top:.75rem">
-                        <div class="small text-muted-gm fw-bold text-uppercase mb-2" style="font-size:.68rem;letter-spacing:.06em"><?= Yii::t('app', 'Recent achievements') ?></div>
-                        <?php foreach ($recentAchievements as $ach): ?>
-                            <?php $def = $catalogue[$ach->code] ?? null;
-                            if (!$def) continue; ?>
-                            <div class="d-flex align-items-center gap-2 py-1">
-                                <span style="font-size:1rem"><?= $def['icon'] ?></span>
-                                <div>
-                                    <div class="small fw-bold" style="color:var(--gold);line-height:1.2"><?= Html::encode($def['title']) ?></div>
-                                    <div style="font-size:.66rem;color:var(--text-secondary)"><?= date('d/m', $ach->unlocked_at) ?></div>
-                                </div>
+            <section class="gm-card dash-week-card">
+                <h2><i class="bi bi-calendar-week-fill" style="color:var(--gold)"></i> <?= Yii::t('app', 'Weekly Missions') ?>
+                    <span style="font-weight:400;color:var(--text-secondary);font-size:.85rem"><?= $weekDone ?>/<?= count($weeklyMissions) ?></span>
+                </h2>
+                <?php foreach ($weeklyMissions as $m): ?>
+                    <?php
+                    $pct = $m['target'] > 0 ? min(100, (int) round($m['current'] / $m['target'] * 100)) : 0;
+                    $color = $tierColors[$m['tier']] ?? 'var(--gold)';
+                    ?>
+                    <div class="dash-mission">
+                        <div class="dash-mission-row">
+                            <div class="dash-mission-label">
+                                <span class="ic"><?= $m['icon'] ?></span>
+                                <span class="t<?= $m['completed'] ? ' done' : '' ?>"><?= Html::encode($m['title']) ?></span>
+                                <span class="dash-tier" style="color:<?= $color ?>"><?= Html::encode($tierLabels[$m['tier']] ?? $m['tier']) ?></span>
                             </div>
-                        <?php endforeach; ?>
+                            <span class="dash-mission-count"><?= $m['current'] ?>/<?= $m['target'] ?></span>
+                        </div>
+                        <div class="dash-bar"><span style="width:<?= $pct ?>%;background:<?= $color ?>"></span></div>
+                        <div class="dash-mission-desc"><?= Html::encode($m['desc']) ?></div>
                     </div>
-                <?php endif; ?>
-            </div>
+                <?php endforeach; ?>
+            </section>
+        <?php endif; ?>
+    </div>
 
+    <!-- ── Riferimento: informazione stabile, volutamente in secondo piano ── -->
+    <p class="dash-ref-label"><i class="bi bi-archive"></i> <?= Yii::t('app', 'Reference') ?></p>
+    <div class="dash-ref-grid">
 
+        <div class="dash-ref-card">
+            <h4><span><i class="bi bi-clock-history"></i><?= Yii::t('app', 'Recent results') ?></span><?= Html::a(Yii::t('app', 'All'), ['/fixture/index']) ?></h4>
+            <?php if (empty($recentFixtures)): ?>
+                <p class="dash-ref-empty"><?= Yii::t('app', 'No matches played yet. The season has not started.') ?></p>
+            <?php else: ?>
+                <?php foreach ($recentFixtures as $f):
+                    $isHome  = $f->home_team_id === $team->id;
+                    $myScore = $isHome ? $f->home_score : $f->away_score;
+                    $opScore = $isHome ? $f->away_score : $f->home_score;
+                    $result  = $myScore > $opScore ? 'W' : ($myScore < $opScore ? 'L' : 'D');
+                    $colors  = ['W' => '#10b981', 'D' => '#f59e0b', 'L' => '#ef4444'];
+                    $opponent = $isHome ? $f->awayTeam->name : $f->homeTeam->name;
+                    $isFriendly = $f->competition?->type === 'friendly';
+                ?>
+                    <div class="dash-ref-row">
+                        <span class="dash-result" style="color:<?= $colors[$result] ?>"><?= $result ?></span>
+                        <span style="color:var(--text-secondary);min-width:2.6rem"><?= date('d/m', $f->match_date) ?></span>
+                        <span style="flex:1" class="text-truncate"><?= $isHome ? Yii::t('app', 'vs') . ' ' : '@ ' ?><?= Html::encode($opponent) ?></span>
+                        <?php if ($isFriendly): ?><span class="badge bg-dark text-muted-gm" style="font-size:.5rem"><?= Yii::t('app', 'FR') ?></span><?php endif; ?>
+                        <span style="font-weight:700;color:<?= $colors[$result] ?>"><?= $myScore ?>–<?= $opScore ?></span>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
+
+        <?php if (!empty($latestNews)): ?>
+            <div class="dash-ref-card">
+                <h4><span><i class="bi bi-bell"></i><?= Yii::t('app', 'News') ?></span><?= Html::a(Yii::t('app', 'All'), ['/news/index']) ?></h4>
+                <?php foreach ($latestNews as $item): ?>
+                    <div class="dash-ref-row">
+                        <span class="dash-ref-icon"><?= Html::encode($item->icon) ?></span>
+                        <div style="flex:1;min-width:0">
+                            <div style="font-weight:700;color:<?= $item->priority > 0 ? 'var(--gold)' : 'var(--text-primary)' ?>"><?= Html::encode($item->title) ?></div>
+                            <?= $this->render('//news/_digest', ['item' => $item]) ?>
+                        </div>
+                        <span style="color:var(--text-secondary);font-size:.68rem;white-space:nowrap"><?= date('H:i', $item->created_at) ?></span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
+        <div class="dash-ref-card">
+            <h4><span><i class="bi bi-trophy-fill"></i><?= Yii::t('app', 'Today & Achievements') ?></span><?= Html::a(Yii::t('app', 'Objectives'), ['/site/objectives']) ?></h4>
+            <?php foreach ($allObjectives as $code => $label): ?>
+                <div class="dash-ref-row">
+                    <?php if (in_array($code, $todayObjectives, true)): ?>
+                        <i class="bi bi-check-circle-fill" style="color:var(--accent-green)"></i>
+                        <span style="flex:1;color:var(--accent-green);text-decoration:line-through"><?= Html::encode($label) ?></span>
+                    <?php else: ?>
+                        <i class="bi bi-circle" style="color:var(--text-secondary)"></i>
+                        <span style="flex:1"><?= Html::encode($label) ?></span>
+                        <span style="color:var(--gold);font-size:.68rem">+€<?= number_format($objReward, 0, ',', '.') ?></span>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+            <?php if ($objStreak > 0): ?>
+                <div class="dash-ref-row" title="<?= Html::encode(Yii::t('app', 'Consecutive days with all missions done')) ?>">
+                    <span style="font-size:1rem">🔥</span><span style="flex:1;color:var(--accent-green)"><?= (int) $objStreak ?> <?= Yii::t('app', 'day streak') ?></span>
+                </div>
+            <?php endif; ?>
+            <?php foreach ($recentAchievements as $ach):
+                $def = $catalogue[$ach->code] ?? null;
+                if (!$def) continue;
+            ?>
+                <div class="dash-ref-row" style="border-top:1px solid rgba(255,255,255,.08);margin-top:.3rem;padding-top:.6rem">
+                    <span style="font-size:1rem"><?= $def['icon'] ?></span>
+                    <div style="flex:1">
+                        <div style="font-weight:700;color:var(--gold);line-height:1.2"><?= Html::encode($def['title']) ?></div>
+                        <div style="font-size:.66rem;color:var(--text-secondary)"><?= date('d/m', $ach->unlocked_at) ?></div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <div class="dash-ref-card">
+            <h4><span><i class="bi bi-calendar2-event"></i><?= Yii::t('app', 'Following match') ?></span></h4>
+            <?php if ($followingFixture):
+                $sides = FixtureViewHelper::orderedSides($followingFixture, (int) $team->id);
+                $opponent = $sides['homeIsMine'] ? $sides['away'] : $sides['home'];
+            ?>
+                <div class="dash-ref-row">
+                    <span style="flex:1"><?= $sides['homeIsMine'] ? '@ ' : Yii::t('app', 'vs') . ' ' ?><?= Html::encode($opponent->name) ?></span>
+                    <span style="color:var(--text-secondary)"><?= date('d/m', $followingFixture->match_date) ?></span>
+                </div>
+                <div style="font-size:.7rem;color:var(--text-secondary);margin-top:.2rem"><?= Html::encode(FixtureViewHelper::competitionLabel($followingFixture)) ?></div>
+            <?php else: ?>
+                <p class="dash-ref-empty"><?= Yii::t('app', 'No further matches scheduled.') ?></p>
+            <?php endif; ?>
+        </div>
+
+        <div class="dash-ref-card">
+            <h4><span><i class="bi bi-star"></i><?= Yii::t('app', 'Top player') ?></span><?= Html::a(Yii::t('app', 'Squad'), ['/team/view']) ?></h4>
+            <?php foreach ($top3 as $p): ?>
+                <div class="dash-ref-row">
+                    <span class="dash-pos pos-<?= strtolower($p->position) ?>"><?= $p->position ?></span>
+                    <span style="flex:1" class="text-truncate"><?= Html::encode($p->name) ?></span>
+                    <span style="color:var(--gold)">OVR <?= $p->getNaturalOverall() ?></span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <?php if (!empty($laterContracts)): ?>
+            <div class="dash-ref-card">
+                <h4><span><i class="bi bi-file-earmark-text"></i><?= Yii::t('app', 'Expiring contracts') ?> — <?= Yii::t('app', 'later') ?></span><?= Html::a(Yii::t('app', 'Manage'), ['/contract/index']) ?></h4>
+                <?php foreach ($laterContracts as [$ec, $rem]): $contractPlayer = $ec->player; ?>
+                    <div class="dash-ref-row">
+                        <span style="flex:1"><?= Html::encode($contractPlayer->name ?? '-') ?> <span style="color:var(--text-secondary);font-size:.68rem"><?= Html::encode($contractPlayer?->position ?? '') ?></span></span>
+                        <span style="color:#f97316"><?= $rem ?> <?= Yii::t('app', 'season(s) left') ?></span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
     </div>
 
 <?php endif; ?>

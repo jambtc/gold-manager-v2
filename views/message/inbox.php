@@ -33,7 +33,7 @@ $this->title = Yii::t('app', 'Messages');
                         <div class="fw-bold text-white">
                             <?= Html::encode($conv['user']->username) ?>
                             <?php if ($conv['unread'] > 0): ?>
-                                <span class="badge bg-danger ms-1"><?= $conv['unread'] ?></span>
+                                <span class="badge ms-1" style="background:#b91c1c"><?= $conv['unread'] ?></span>
                             <?php endif; ?>
                         </div>
                         <?php if ($last): ?>

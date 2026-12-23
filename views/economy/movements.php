@@ -60,14 +60,14 @@ $transactions = $dataProvider->getModels();
                     <?php foreach ($transactions as $tx): /** @var TeamTransaction $tx */ ?>
                         <?php $meta = TeamTransaction::meta((string) $tx->category); ?>
                         <tr>
-                            <td><?= date('d/m/Y H:i', (int) $tx->created_at) ?></td>
+                            <td class="text-muted-gm text-nowrap"><?= date('d/m/Y H:i', (int) $tx->created_at) ?></td>
                             <td>
                                 <?= $tx->wallet === TeamTransaction::WALLET_ACADEMY
                                     ? Yii::t('app', 'Academy budget')
                                     : Yii::t('app', 'Cash balance') ?>
                             </td>
                             <td><?= $meta['icon'] ?> <?= Yii::t('app', $meta['label']) ?></td>
-                            <td><?= Html::encode((string) $tx->description) ?></td>
+                            <td class="text-muted-gm"><?= Html::encode((string) $tx->description) ?></td>
                             <td class="text-end fw-bold <?= (int) $tx->amount >= 0 ? 'text-success' : 'text-danger' ?>">
                                 <?= (int) $tx->amount >= 0 ? '+' : '' ?>€<?= number_format((int) $tx->amount, 0, ',', '.') ?>
                             </td>

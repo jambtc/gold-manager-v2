@@ -13,6 +13,8 @@ declare(strict_types=1);
 use yii\helpers\Html;
 use yii\helpers\Url;
 
+\app\assets\StandingIndexAsset::register($this);
+
 $this->title = Yii::t('app', 'Standings') . ': ' . $competition->getLabel();
 $this->params['breadcrumbs'][] = $this->title;
 $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): string {
@@ -51,7 +53,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
         <div class="d-flex gap-2 align-items-center flex-wrap">
             <?= Html::a('<i class="bi bi-stars"></i>', ['/hall-of-fame/index', 'kind' => 'league'], ['class' => 'btn btn-outline-gold btn-sm', 'title' => Yii::t('app', 'Hall of Fame')]) ?>
             <!-- Competition switcher -->
-            <select onchange="window.location.href='<?= Url::to(['/standing/index']) ?>?competitionId='+this.value"
+            <select data-gm-nav-param="competitionId" data-gm-nav-url="<?= Html::encode(Url::to(['/standing/index'])) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Competition')) ?>"
                     style="background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.4rem .75rem;font-size:.82rem">
                 <?php foreach ($allComps as $c): ?>
                 <option value="<?= $c->id ?>" <?= $c->id === $competition->id ? 'selected' : '' ?> style="background:#1e293b">
@@ -59,7 +61,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                 </option>
                 <?php endforeach; ?>
             </select>
-            <select onchange="window.location.href='<?= Url::to(['/standing/index', 'competitionId' => $competition->id]) ?>&season='+this.value"
+            <select data-gm-nav-param="season" data-gm-nav-url="<?= Html::encode(Url::to(['/standing/index', 'competitionId' => $competition->id])) ?>"
                     aria-label="<?= Html::encode(Yii::t('app', 'Season')) ?>"
                     style="background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.4rem .75rem;font-size:.82rem">
                 <?php foreach ($availableSeasons as $season): ?>
@@ -74,20 +76,26 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
 
     <div class="gm-card p-0 overflow-hidden">
         <div class="table-responsive">
-            <table class="table-gm w-100 mb-0">
+            <table class="table-gm standing-table w-100 mb-0">
                 <thead>
-                    <tr>
-                        <th class="text-center" style="width: 60px;"><?= Yii::t('app', 'Pos') ?></th>
-                        <th><?= Yii::t('app', 'Team') ?></th>
-                        <th class="text-center" title="<?= Yii::t('app', 'Played') ?>"><?= Yii::t('app', 'Played abbreviation') ?></th>
-                        <th class="text-center" title="<?= Yii::t('app', 'Won') ?>"><?= Yii::t('app', 'Won abbreviation') ?></th>
-                        <th class="text-center" title="<?= Yii::t('app', 'Drawn') ?>"><?= Yii::t('app', 'Drawn abbreviation') ?></th>
-                        <th class="text-center" title="<?= Yii::t('app', 'Lost') ?>"><?= Yii::t('app', 'Lost abbreviation') ?></th>
-                        <th class="text-center d-none d-md-table-cell" title="<?= Yii::t('app', 'Goals for') ?>"><?= Yii::t('app', 'Goals for abbreviation') ?></th>
-                        <th class="text-center d-none d-md-table-cell" title="<?= Yii::t('app', 'Goals against') ?>"><?= Yii::t('app', 'Goals against abbreviation') ?></th>
-                        <th class="text-center" title="<?= Yii::t('app', 'Goal difference') ?>"><?= Yii::t('app', 'Goal difference abbreviation') ?></th>
-                        <th class="text-center fw-bold text-gold" title="<?= Yii::t('app', 'Points') ?>"><?= Yii::t('app', 'Points abbreviation') ?></th>
-                        <th class="text-center"><?= Yii::t('app', 'Form') ?></th>
+                    <tr class="standing-group-row">
+                        <th class="name-cell std-grp-identity" colspan="2"></th>
+                        <th class="std-grp-results" colspan="4"><?= Yii::t('app', 'Results') ?></th>
+                        <th class="std-grp-goals" colspan="3"><?= Yii::t('app', 'Goals') ?></th>
+                        <th class="std-grp-points" colspan="2"><?= Yii::t('app', 'Points & form') ?></th>
+                    </tr>
+                    <tr class="standing-field-row">
+                        <th class="text-center name-cell std-grp-identity" style="width: 60px;"><?= Yii::t('app', 'Pos') ?></th>
+                        <th class="name-cell std-grp-identity"><?= Yii::t('app', 'Team') ?></th>
+                        <th class="text-center std-grp-results" title="<?= Yii::t('app', 'Played') ?>"><?= Yii::t('app', 'Played abbreviation') ?></th>
+                        <th class="text-center std-grp-results" title="<?= Yii::t('app', 'Won') ?>"><?= Yii::t('app', 'Won abbreviation') ?></th>
+                        <th class="text-center std-grp-results" title="<?= Yii::t('app', 'Drawn') ?>"><?= Yii::t('app', 'Drawn abbreviation') ?></th>
+                        <th class="text-center std-grp-results" title="<?= Yii::t('app', 'Lost') ?>"><?= Yii::t('app', 'Lost abbreviation') ?></th>
+                        <th class="text-center std-grp-goals" title="<?= Yii::t('app', 'Goals for') ?>"><?= Yii::t('app', 'Goals for abbreviation') ?></th>
+                        <th class="text-center std-grp-goals" title="<?= Yii::t('app', 'Goals against') ?>"><?= Yii::t('app', 'Goals against abbreviation') ?></th>
+                        <th class="text-center std-grp-goals" title="<?= Yii::t('app', 'Goal difference') ?>"><?= Yii::t('app', 'Goal difference abbreviation') ?></th>
+                        <th class="text-center fw-bold text-gold std-grp-points" title="<?= Yii::t('app', 'Points') ?>"><?= Yii::t('app', 'Points abbreviation') ?></th>
+                        <th class="text-center std-grp-points"><?= Yii::t('app', 'Form') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -95,7 +103,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                         <?php 
                             $pos = $index + 1;
                             $isUserTeam = ($row->team_id === $myTeamId);
-                            $rowClass = $isUserTeam ? 'style="background: rgba(245, 158, 11, 0.1);"' : '';
+                            $rowClass = $isUserTeam ? 'class="standing-user-row"' : '';
                             
                             // Visual zones (example: 1st place promotion, last 3 relegation)
                             $posClass = '';
@@ -103,36 +111,36 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                             if ($pos > count($standings) - 3) $posClass = 'border-start border-4 border-danger';
                         ?>
                         <tr <?= $rowClass ?>>
-                            <td class="text-center <?= $posClass ?>">
+                            <td class="text-center name-cell std-grp-identity <?= $posClass ?>">
                                 <span class="fw-bold <?= $pos <= 3 ? 'text-gold' : 'text-white' ?>">
                                     <?= $pos ?>
                                 </span>
                             </td>
-                            <td>
+                            <td class="name-cell std-grp-identity">
                                 <div class="d-flex align-items-center">
                                     <span class="me-2" style="line-height:1"><?= $crest($row->team, 22, 25) ?></span>
                                     <span class="<?= $isUserTeam ? 'fw-bold text-gold' : 'text-white' ?>">
                                         <?= Html::a(Html::encode($row->team->name), ['/team/profile', 'id' => $row->team_id], ['class' => 'text-decoration-none', 'style' => 'color:inherit']) ?>
                                     </span>
                                     <?php if ($isUserTeam): ?>
-                                        <span class="badge bg-gold text-dark ms-2 small" style="font-size: 0.6rem;"><?= Yii::t('app', 'YOU') ?></span>
+                                        <span class="standing-you-badge ms-2"><?= Yii::t('app', 'YOU') ?></span>
                                     <?php endif; ?>
                                 </div>
                             </td>
-                            <td class="text-center"><?= $row->played ?></td>
-                            <td class="text-center"><?= $row->won ?></td>
-                            <td class="text-center"><?= $row->drawn ?></td>
-                            <td class="text-center"><?= $row->lost ?></td>
-                            <td class="text-center d-none d-md-table-cell text-muted-gm"><?= $row->goals_for ?></td>
-                            <td class="text-center d-none d-md-table-cell text-muted-gm"><?= $row->goals_against ?></td>
+                            <td class="text-center std-grp-results"><?= $row->played ?></td>
+                            <td class="text-center std-grp-results"><?= $row->won ?></td>
+                            <td class="text-center std-grp-results"><?= $row->drawn ?></td>
+                            <td class="text-center std-grp-results"><?= $row->lost ?></td>
+                            <td class="text-center std-grp-goals text-muted-gm"><?= $row->goals_for ?></td>
+                            <td class="text-center std-grp-goals text-muted-gm"><?= $row->goals_against ?></td>
                             <?php $gd = $row->goals_for - $row->goals_against; ?>
-                            <td class="text-center <?= $gd >= 0 ? 'text-success' : 'text-danger' ?>">
+                            <td class="text-center std-grp-goals <?= $gd >= 0 ? 'standing-gd-positive' : 'standing-gd-negative' ?>">
                                 <?= ($gd > 0 ? '+' : '') . $gd ?>
                             </td>
-                            <td class="text-center fw-bold text-gold fs-5">
+                            <td class="text-center fw-bold text-gold fs-5 std-grp-points">
                                 <?= $row->points ?>
                             </td>
-                            <td class="text-center">
+                            <td class="text-center std-grp-points">
                                 <?php $form = $formByTeam[(int) $row->team_id] ?? []; ?>
                                 <div class="d-flex gap-1 justify-content-center">
                                     <?php foreach ($form as $r): ?>

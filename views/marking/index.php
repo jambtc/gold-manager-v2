@@ -76,9 +76,20 @@ usort($opponentList, $sortPlayers);
 $playerLabel = static function (array $player): string {
     $number = (int) ($player['number'] ?? 0);
     return Html::tag('span', $number >= 1 && $number <= 99 ? (string) $number : '-', ['class' => 'marking-number text-gold'])
-        . Html::tag('span', UiIconHelper::renderPositionBadge((string) ($player['position'] ?? '?')), ['class' => 'marking-role'])
+        . Html::tag('span', UiIconHelper::renderPositionBadge((string) ($player['position'] ?? '?'), true, 12, 'font-size:.72rem;'), ['class' => 'marking-role'])
         . Html::tag('span', Html::encode((string) $player['name']), ['class' => 'marking-name']);
 };
+$isYouth = $fixture->competition?->type === 'youth';
+$markingSlots = [];
+foreach (array_slice(array_values($markings), 0, 3) as $marking) {
+    $markingSlots[] = [
+        'marking' => $marking,
+        'marker' => ['name' => $marking->marker?->name ?? '#' . $marking->marker_id,
+            'number' => (int) ($marking->marker?->number ?? 0), 'position' => (string) ($marking->marker?->position ?? '?')],
+        'target' => ['name' => $marking->marked?->name ?? '#' . $marking->marked_id,
+            'number' => (int) ($marking->marked?->number ?? 0), 'position' => (string) ($marking->marked?->position ?? '?')],
+    ];
+}
 $config = [
     'fixtureId' => (int) $fixture->id, 'canEdit' => $canEdit,
     'ownSlots' => $ownSlots, 'opponentSlots' => $opponentSlots,
@@ -94,77 +105,92 @@ $config = [
         'limit' => Yii::t('app', 'Maximum 3 markings per match.'),
         'error' => Yii::t('app', 'Error saving marking.'),
         'network' => Yii::t('app', 'Network error.'),
+        'freeSlot' => Yii::t('app', 'Free slot'),
+        'chooseTarget' => Yii::t('app', '{name}: now choose the opponent'),
     ],
 ];
 ?>
 <script type="application/json" id="marking-config"><?= Json::htmlEncode($config) ?></script>
-<div id="marking-page">
-    <div class="d-flex align-items-center justify-content-between gap-3 mb-4">
+<div id="marking-page" class="mk-page">
+    <div class="mk-head">
         <div>
-            <h1 class="h4 text-white"><?= Html::encode($this->title) ?></h1>
-            <div class="text-muted-gm small"><?= Html::encode($fixture->homeTeam->name) ?> &middot; <?= Html::encode($fixture->awayTeam->name) ?>
-                &middot; <?= Html::encode(Yii::$app->formatter->asDatetime($fixture->match_date, 'php:d/m H:i')) ?></div>
+            <h1><?= Html::encode($this->title) ?></h1>
+            <p class="mk-match"><?= Html::encode($fixture->homeTeam->name) ?> &middot; <?= Html::encode($fixture->awayTeam->name) ?>
+                &middot; <?= Html::encode(Yii::$app->formatter->asDatetime($fixture->match_date, 'php:d/m H:i')) ?></p>
         </div>
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-secondary"><?= count($markings) ?>/3</span>
-            <?= Html::a('<i class="bi bi-arrow-left" aria-hidden="true"></i> ' . Html::encode(Yii::t('app', 'Back')),
-                ['/formation/view'], ['class' => 'btn btn-outline-secondary btn-sm']) ?>
-        </div>
+        <?= Html::a('<i class="bi bi-arrow-left" aria-hidden="true"></i> ' . Html::encode(Yii::t('app', 'Back to tactics')),
+            ['/formation/view'], ['class' => 'btn btn-outline-gold']) ?>
     </div>
-    <p id="marking-status" class="text-danger small" role="status" aria-live="polite"></p>
-    <div class="row g-4">
-        <div class="col-lg-8">
-            <div id="marking-pitches" class="row g-3" hidden>
-                <?php foreach (['own' => $myTeam, 'opponent' => $oppTeam] as $side => $team): ?>
-                    <section class="col-sm-6">
-                        <h2 class="h6 text-white mb-2"><?= Html::encode($team->name) ?></h2>
-                        <div id="marking-<?= $side ?>-canvas" class="marking-scene" role="img" aria-label="<?= Html::encode($team->name) ?>"></div>
-                        <div class="text-center text-muted-gm small mt-1">
-                            <i class="bi bi-arrow-<?= $side === 'own' ? 'up' : 'down' ?>" aria-hidden="true"></i>
-                            <?= Yii::t('app', 'ATTACK') ?>
-                        </div>
-                    </section>
-                <?php endforeach; ?>
-            </div>
-            <p id="marking-unavailable" class="text-muted-gm small" role="status"><?= Yii::t('app', '3D view unavailable. Data remains available below.') ?></p>
-            <div class="row g-3 mt-2">
-                <?php foreach (['own' => $ownSlots, 'opponent' => $opponentList] as $side => $players): ?>
-                    <section class="col-sm-6">
-                        <h2 class="h6 text-white"><?= Html::encode($side === 'own' ? $myTeam->name : $oppTeam->name) ?></h2>
-                        <ul class="list-unstyled mb-0">
-                            <?php foreach ($players as $player): ?>
-                                <?php $id = (int) ($player['player_id'] ?? 0);
-                                $eligible = $canEdit && array_key_exists($id, $side === 'own' ? $markerOptions : $targetOptions); ?>
-                                <li class="py-1">
-                                    <?php if ($eligible): ?>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm marking-player marking-player-label w-100 text-start" data-side="<?= $side ?>" data-player-id="<?= $id ?>" aria-pressed="false"><?= $playerLabel($player) ?></button>
-                                    <?php else: ?>
-                                        <span class="marking-player-label marking-player-unavailable text-muted-gm small" aria-disabled="true"><?= $playerLabel($player) ?></span>
-                                    <?php endif; ?>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </section>
-                <?php endforeach; ?>
-            </div>
-        </div>
-        <aside class="col-lg-4">
-            <h2 class="h6 text-white mb-3"><?= Yii::t('app', 'Active markings') ?></h2>
-            <?php if (!$markings): ?>
-                <p class="text-muted-gm small"><?= Yii::t('app', 'No markings assigned yet.') ?></p>
+
+    <section class="mk-slots" aria-labelledby="mk-slots-h">
+        <div class="mk-slots-head">
+            <h2 id="mk-slots-h"><i class="bi bi-person-lock" aria-hidden="true"></i> <?= Yii::t('app', 'Active markings') ?>
+                <span class="mk-count"><?= count($markings) ?>/3</span></h2>
+            <?php if ($canEdit): ?>
+                <span class="mk-who"><?= Yii::t('app', 'Maximum 3 markings per match.') ?></span>
+            <?php else: ?>
+                <span class="mk-who"><i class="bi bi-lock" aria-hidden="true"></i>
+                    <?= $isYouth
+                        ? Yii::t('app', 'Man markings are not available in youth matches.')
+                        : Yii::t('app', 'The match has started: markings can no longer be changed.') ?></span>
             <?php endif; ?>
-            <?php foreach ($markings as $marking): ?>
-                <div class="d-flex align-items-center justify-content-between gap-2 border-bottom border-secondary py-2">
-                    <span class="small text-white"><?= Html::encode($marking->marker?->name ?? '#' . $marking->marker_id) ?>
-                        <i class="bi bi-arrow-right text-gold" aria-hidden="true"></i>
-                        <?= Html::encode($marking->marked?->name ?? '#' . $marking->marked_id) ?></span>
+        </div>
+        <ol class="mk-slot-list">
+            <?php for ($i = 0; $i < 3; $i++): ?>
+                <?php if (isset($markingSlots[$i])): $slotData = $markingSlots[$i]; ?>
+                    <li class="full">
+                        <span class="mk-who-pair"><?= $playerLabel($slotData['marker']) ?></span>
+                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        <span class="visually-hidden"><?= Yii::t('app', 'marks') ?></span>
+                        <span class="mk-who-pair"><?= $playerLabel($slotData['target']) ?></span>
+                        <?php if ($canEdit): ?>
+                            <?= Html::beginForm(['/marking/remove', 'id' => (int) $slotData['marking']->id], 'post', ['class' => 'marking-remove', 'data-marking-id' => (int) $slotData['marking']->id]) ?>
+                            <button type="submit" class="mk-rm" title="<?= Html::encode(Yii::t('app', 'Remove marking')) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Remove marking')) ?>"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                            <?= Html::endForm() ?>
+                        <?php endif; ?>
+                    </li>
+                <?php else: ?>
+                    <li class="empty"<?= $i === count($markingSlots) && $canEdit ? ' id="marking-next-slot"' : '' ?>><?= Yii::t('app', 'Free slot') ?></li>
+                <?php endif; ?>
+            <?php endfor; ?>
+        </ol>
+    </section>
+
+    <p id="marking-status" class="mk-status" role="status" aria-live="polite"></p>
+    <p id="marking-unavailable" class="mk-unavailable" role="status"><?= Yii::t('app', '3D view unavailable. Data remains available below.') ?></p>
+
+    <div class="mk-grid">
+        <?php foreach (['own' => [$myTeam, $ownSlots], 'opponent' => [$oppTeam, $opponentList]] as $side => [$team, $players]): ?>
+            <section class="gm-card" aria-labelledby="mk-<?= $side ?>-h">
+                <h2 id="mk-<?= $side ?>-h">
+                    <?php if ($canEdit): ?><span class="mk-step" aria-hidden="true"><?= $side === 'own' ? 1 : 2 ?></span><?php endif; ?>
+                    <?= Html::encode($team->name) ?>
                     <?php if ($canEdit): ?>
-                        <?= Html::beginForm(['/marking/remove', 'id' => (int) $marking->id], 'post', ['class' => 'marking-remove', 'data-marking-id' => (int) $marking->id]) ?>
-                        <button type="submit" class="btn btn-outline-danger btn-sm" title="<?= Html::encode(Yii::t('app', 'Remove marking')) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Remove marking')) ?>"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-                        <?= Html::endForm() ?>
+                        <span class="meta"><?= $side === 'own' ? Yii::t('app', 'choose who marks') : Yii::t('app', 'choose who is marked') ?></span>
                     <?php endif; ?>
+                </h2>
+                <div class="marking-pitch" hidden>
+                    <div id="marking-<?= $side ?>-canvas" class="marking-scene" role="img" aria-label="<?= Html::encode($team->name) ?>"></div>
+                    <div class="mk-attack">
+                        <i class="bi bi-arrow-<?= $side === 'own' ? 'up' : 'down' ?>" aria-hidden="true"></i>
+                        <?= Yii::t('app', 'ATTACK') ?>
+                    </div>
                 </div>
-            <?php endforeach; ?>
-        </aside>
+                <ul class="mk-list">
+                    <?php foreach ($players as $player): ?>
+                        <?php $id = (int) ($player['player_id'] ?? 0);
+                        $eligible = $canEdit && array_key_exists($id, $side === 'own' ? $markerOptions : $targetOptions);
+                        $skill = $side === 'opponent' ? trim((string) ($player['skill'] ?? '')) : ''; ?>
+                        <li>
+                            <?php if ($eligible): ?>
+                                <button type="button" class="marking-player marking-player-label" data-side="<?= $side ?>" data-player-id="<?= $id ?>" aria-pressed="false"><?= $playerLabel($player) ?><?= $skill !== '' ? Html::tag('em', Html::encode($skill)) : '' ?></button>
+                            <?php else: ?>
+                                <span class="marking-player-label marking-player-unavailable" aria-disabled="true"><?= $playerLabel($player) ?><?= $skill !== '' ? Html::tag('em', Html::encode($skill)) : '' ?></span>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
+        <?php endforeach; ?>
     </div>
 </div>

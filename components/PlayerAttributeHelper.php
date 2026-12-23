@@ -9,26 +9,32 @@ use app\models\PlayerTalent;
 
 final class PlayerAttributeHelper
 {
-    /** @var array<string,array<string,float>> */
+    /** @var array<string,array<string,float>> Each talent now trains from its own dedicated allocation field (independent budget per SIP-0313), not a shared base-skill pool. */
     private const TALENT_TRAINING_SIGNALS = [
-        'creativita' => ['alloc_rg' => 0.60, 'alloc_pa' => 0.25, 'alloc_tc' => 0.15],
-        'dribbling' => ['alloc_tc' => 0.70, 'alloc_cr' => 0.30],
-        'velocita' => ['alloc_cond' => 0.65, 'alloc_forma' => 0.35],
-        'visione' => ['alloc_pa' => 0.60, 'alloc_rg' => 0.40],
-        'marcatura' => ['alloc_df' => 0.55, 'alloc_cn' => 0.45],
-        'riflessi' => ['alloc_po' => 1.00],
-        'finalizzazione' => ['alloc_tr' => 0.70, 'alloc_tc' => 0.30],
-        'freddezza' => ['alloc_tc' => 0.50, 'alloc_tr' => 0.50],
+        'creativita' => ['alloc_creativita' => 1.00],
+        'dribbling' => ['alloc_dribbling' => 1.00],
+        'velocita' => ['alloc_velocita' => 1.00],
+        'visione' => ['alloc_visione' => 1.00],
+        'marcatura' => ['alloc_marcatura' => 1.00],
+        'riflessi' => ['alloc_riflessi' => 1.00],
+        'finalizzazione' => ['alloc_finalizzazione' => 1.00],
+        'freddezza' => ['alloc_freddezza' => 1.00],
         'calci_piazzati' => ['alloc_calci_piazzati' => 1.00],
+        'colpo_di_testa' => ['alloc_colpo_di_testa' => 1.00],
     ];
 
-    /** @var array<string,array<string,float>> */
-    private const HEADING_TRAINING_SIGNALS = [
-        'GK' => ['alloc_df' => 0.55, 'alloc_cn' => 0.45],
-        'DF' => ['alloc_df' => 0.55, 'alloc_cn' => 0.45],
-        'MF' => ['alloc_cn' => 0.35, 'alloc_cr' => 0.35, 'alloc_tr' => 0.30],
-        'WG' => ['alloc_tr' => 0.45, 'alloc_cr' => 0.35, 'alloc_cn' => 0.20],
-        'FW' => ['alloc_tr' => 0.45, 'alloc_cr' => 0.35, 'alloc_cn' => 0.20],
+    /** @var array<string,string> talent code => Player dimension gating its growth (SIP-0313), so 2+ talents no longer share one capped budget. */
+    private const TALENT_GATE_SOURCE = [
+        'calci_piazzati' => 'experience',
+        'riflessi' => 'freshness',
+        'velocita' => 'freshness',
+        'colpo_di_testa' => 'condition',
+        'dribbling' => 'morale',
+        'finalizzazione' => 'morale',
+        'creativita' => 'morale',
+        'visione' => 'experience',
+        'marcatura' => 'experience',
+        'freddezza' => 'morale_crisis',
     ];
 
     private const TALENT_AFFINITY_WEIGHTS = [
@@ -405,7 +411,8 @@ final class PlayerAttributeHelper
             $trainingFactor = self::talentTrainingFactor(
                 (string) $talent->code,
                 (string) $player->position,
-                $trainingRow
+                $trainingRow,
+                $player
             );
             if ($trainingFactor <= 0.0) {
                 continue;
@@ -438,11 +445,6 @@ final class PlayerAttributeHelper
     /** @return array<string,float> allocation field => weight */
     public static function talentTrainingSources(string $code, string $position): array
     {
-        if ($code === 'colpo_di_testa') {
-            return self::HEADING_TRAINING_SIGNALS[strtoupper(trim($position))]
-                ?? self::HEADING_TRAINING_SIGNALS['MF'];
-        }
-
         return self::TALENT_TRAINING_SIGNALS[$code] ?? [];
     }
 
@@ -459,14 +461,33 @@ final class PlayerAttributeHelper
     }
 
     /** @param array<string,mixed> $trainingRow */
-    public static function talentTrainingFactor(string $code, string $position, array $trainingRow): float
+    public static function talentTrainingFactor(string $code, string $position, array $trainingRow, ?Player $player = null): float
     {
         $signal = self::talentTrainingSignal($code, $position, $trainingRow);
-        if ($code === 'calci_piazzati') {
-            return $signal < 50.0 ? 0.0 : $signal / 100.0;
+        $factor = $code === 'calci_piazzati'
+            ? ($signal < 50.0 ? 0.0 : $signal / 100.0)
+            : max(0.0, min(1.0, ($signal - 5.0) / 95.0));
+
+        if ($factor > 0.0 && $player !== null) {
+            $factor *= self::talentGateMultiplier($code, $player);
         }
 
-        return max(0.0, min(1.0, ($signal - 5.0) / 95.0));
+        return $factor;
+    }
+
+    /** SIP-0313: scales a talent's training factor by a real Player dimension, so each talent has its own ceiling instead of a shared alloc budget. */
+    public static function talentGateMultiplier(string $code, Player $player): float
+    {
+        $source = self::TALENT_GATE_SOURCE[$code] ?? null;
+
+        return match ($source) {
+            'freshness' => 0.5 + 0.5 * max(0, min(100, (int) $player->freshness)) / 100.0,
+            'condition' => 0.5 + 0.5 * max(0, min(100, (int) $player->condition)) / 100.0,
+            'morale' => 0.5 + 0.5 * max(0, min(100, (int) $player->morale)) / 100.0,
+            'experience' => max(0.0, min(1.0, (int) $player->experience / 70.0)),
+            'morale_crisis' => (int) $player->morale_low_weeks >= 1 ? 0.6 : 1.0,
+            default => 1.0,
+        };
     }
 
     public static function talentLevelUpChance(): int
@@ -543,20 +564,5 @@ final class PlayerAttributeHelper
             'calci_piazzati' => ['label' => 'Set Pieces'],
             'colpo_di_testa' => ['label' => 'Heading'],
         ];
-    }
-
-    /** @return array<string,array<int,string>> */
-    public static function talentAllocMap(): array
-    {
-        $map = [];
-        foreach (array_keys(self::talentDefinitions()) as $code) {
-            $keys = [];
-            foreach (['GK', 'DF', 'MF', 'WG', 'FW'] as $position) {
-                $keys = array_merge($keys, array_keys(self::talentTrainingSources($code, $position)));
-            }
-            $map[$code] = array_values(array_unique($keys));
-        }
-
-        return $map;
     }
 }

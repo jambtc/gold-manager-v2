@@ -1,0 +1,74 @@
+/* SIP-0307 lotto 6: Primavera calendar — typographic consistency with the senior calendar. */
+.academy-matches .am-round-nav {
+    background: rgba(255, 255, 255, .03);
+    border: 1px solid var(--border);
+}
+.academy-matches .am-round-main {
+    font-weight: 800;
+    color: #fff;
+}
+.academy-matches .am-round-sub {
+    font-size: .72rem;
+    color: var(--text-secondary);
+}
+.academy-matches .am-table-card {
+    padding: .2rem;
+}
+.academy-matches .am-table th {
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+.academy-matches .am-table td {
+    vertical-align: middle;
+}
+.academy-matches .am-table tr.my-match > td {
+    background: rgba(245, 158, 11, .07);
+}
+.academy-matches .am-time {
+    font-size: .8rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+.academy-matches .am-team {
+    font-size: .88rem;
+}
+.academy-matches .am-score {
+    font-weight: 900;
+    font-size: 1.15rem;
+    color: var(--gold);
+    letter-spacing: .02em;
+}
+.academy-matches .am-score-live {
+    color: var(--accent-red);
+}
+.academy-matches .am-vs {
+    font-size: .9rem;
+    color: var(--text-secondary);
+}
+.academy-matches .am-status {
+    display: inline-block;
+    font-size: .72rem;
+    font-weight: 700;
+    padding: .15rem .5rem;
+    border-radius: .3rem;
+    white-space: nowrap;
+}
+.academy-matches .am-status.live {
+    background: rgba(239, 68, 68, .16);
+    color: #fca5a5;
+}
+.academy-matches .am-status.finished {
+    background: rgba(255, 255, 255, .06);
+    color: var(--text-secondary);
+}
+.academy-matches .am-status.scheduled {
+    color: var(--text-secondary);
+    padding-left: 0;
+    padding-right: 0;
+}
+.academy-matches .am-time-link {
+    font-size: .75rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+}

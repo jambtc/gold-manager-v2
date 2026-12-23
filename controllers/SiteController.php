@@ -337,11 +337,13 @@ class SiteController extends Controller
         $error = '';
 
         if (Yii::$app->request->isPost) {
+            $startedAt = microtime(true);
             $email = trim((string) Yii::$app->request->post('email', ''));
             $user  = \app\models\User::findByEmail($email);
-            if (!$user) {
-                $error = Yii::t('app', 'No account found with that email.');
-            } else {
+            // Same answer whether or not the account exists, so the page cannot
+            // be used to find out which emails are registered.
+            $sent  = true;
+            if ($user) {
                 $user->generatePasswordResetToken();
                 if ($user->save(false)) {
                     $resetUrl = Yii::$app->urlManager->createAbsoluteUrl([
@@ -354,15 +356,16 @@ class SiteController extends Controller
                             ->setTo($user->email)
                             ->setSubject(Yii::t('app', 'Password reset — Gold Manager'))
                             ->send();
-                        $sent = true;
                     } catch (\Throwable $e) {
-                        Yii::warning('Reset email failed: ' . $e->getMessage(), 'auth');
-                        $error = Yii::t('app', 'Could not send email. Contact the administrator.');
+                        Yii::warning('Reset email failed for user ' . (int) $user->id . ': ' . $e->getMessage(), 'auth');
                     }
                 } else {
-                    $error = Yii::t('app', 'An error occurred. Please try again.');
+                    Yii::warning('Reset token not saved for user ' . (int) $user->id, 'auth');
                 }
             }
+            // Same for the response time: sending the email takes a while, so
+            // every answer waits for a common floor with a little random noise.
+            \app\components\ResponseTimeFloor::wait($startedAt, 2000, 400);
         }
 
         return $this->render('forgot-password', ['email' => $email, 'sent' => $sent, 'error' => $error]);

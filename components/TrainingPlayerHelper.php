@@ -56,7 +56,20 @@ final class TrainingPlayerHelper
         'alloc_cr',
         'alloc_tc',
         'alloc_tr',
+    ];
+
+    /** @var string[] SIP-0313: each talent has its own independent allocation budget, not pooled with TECH_FIELDS or with each other. */
+    public const TALENT_FIELDS = [
         'alloc_calci_piazzati',
+        'alloc_creativita',
+        'alloc_dribbling',
+        'alloc_velocita',
+        'alloc_visione',
+        'alloc_marcatura',
+        'alloc_riflessi',
+        'alloc_finalizzazione',
+        'alloc_freddezza',
+        'alloc_colpo_di_testa',
     ];
 
     /** @var string[] */
@@ -72,34 +85,53 @@ final class TrainingPlayerHelper
         'alloc_tc',
         'alloc_tr',
         'alloc_calci_piazzati',
+        'alloc_creativita',
+        'alloc_dribbling',
+        'alloc_velocita',
+        'alloc_visione',
+        'alloc_marcatura',
+        'alloc_riflessi',
+        'alloc_finalizzazione',
+        'alloc_freddezza',
+        'alloc_colpo_di_testa',
     ];
 
-    /** @var array<string,array<string,int>> */
+    /** @var array<string,array<string,int>> Talent defaults (SIP-0313): each role's primary talents (TALENT_ROLE_CATALOG weight 3) default to 50, the rest to 10 — enough to grow passively, not enough to compete with a deliberate choice. */
     private const ROLE_PRESETS = [
         'GK' => [
             'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 40, 'alloc_df' => 15, 'alloc_cn' => 10,
             'alloc_pa' => 5, 'alloc_rg' => 5, 'alloc_cr' => 0, 'alloc_tc' => 15, 'alloc_tr' => 5,
-            'alloc_calci_piazzati' => 5,
+            'alloc_calci_piazzati' => 10, 'alloc_creativita' => 10, 'alloc_dribbling' => 10, 'alloc_velocita' => 10,
+            'alloc_visione' => 10, 'alloc_marcatura' => 10, 'alloc_riflessi' => 50, 'alloc_finalizzazione' => 10,
+            'alloc_freddezza' => 10, 'alloc_colpo_di_testa' => 10,
         ],
         'DF' => [
             'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 5, 'alloc_df' => 30, 'alloc_cn' => 25,
             'alloc_pa' => 15, 'alloc_rg' => 5, 'alloc_cr' => 5, 'alloc_tc' => 5, 'alloc_tr' => 0,
-            'alloc_calci_piazzati' => 10,
+            'alloc_calci_piazzati' => 10, 'alloc_creativita' => 10, 'alloc_dribbling' => 10, 'alloc_velocita' => 10,
+            'alloc_visione' => 10, 'alloc_marcatura' => 50, 'alloc_riflessi' => 10, 'alloc_finalizzazione' => 10,
+            'alloc_freddezza' => 10, 'alloc_colpo_di_testa' => 50,
         ],
         'MF' => [
             'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 0, 'alloc_df' => 10, 'alloc_cn' => 15,
             'alloc_pa' => 25, 'alloc_rg' => 20, 'alloc_cr' => 10, 'alloc_tc' => 10, 'alloc_tr' => 5,
-            'alloc_calci_piazzati' => 5,
+            'alloc_calci_piazzati' => 10, 'alloc_creativita' => 50, 'alloc_dribbling' => 10, 'alloc_velocita' => 10,
+            'alloc_visione' => 50, 'alloc_marcatura' => 10, 'alloc_riflessi' => 10, 'alloc_finalizzazione' => 10,
+            'alloc_freddezza' => 10, 'alloc_colpo_di_testa' => 10,
         ],
         'WG' => [
             'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 0, 'alloc_df' => 5, 'alloc_cn' => 10,
             'alloc_pa' => 15, 'alloc_rg' => 10, 'alloc_cr' => 30, 'alloc_tc' => 20, 'alloc_tr' => 5,
-            'alloc_calci_piazzati' => 5,
+            'alloc_calci_piazzati' => 10, 'alloc_creativita' => 10, 'alloc_dribbling' => 50, 'alloc_velocita' => 50,
+            'alloc_visione' => 10, 'alloc_marcatura' => 10, 'alloc_riflessi' => 10, 'alloc_finalizzazione' => 10,
+            'alloc_freddezza' => 10, 'alloc_colpo_di_testa' => 10,
         ],
         'FW' => [
             'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 0, 'alloc_df' => 0, 'alloc_cn' => 10,
             'alloc_pa' => 10, 'alloc_rg' => 5, 'alloc_cr' => 10, 'alloc_tc' => 10, 'alloc_tr' => 40,
-            'alloc_calci_piazzati' => 15,
+            'alloc_calci_piazzati' => 10, 'alloc_creativita' => 10, 'alloc_dribbling' => 10, 'alloc_velocita' => 10,
+            'alloc_visione' => 10, 'alloc_marcatura' => 10, 'alloc_riflessi' => 10, 'alloc_finalizzazione' => 50,
+            'alloc_freddezza' => 50, 'alloc_colpo_di_testa' => 10,
         ],
     ];
 
@@ -135,6 +167,8 @@ final class TrainingPlayerHelper
             'alloc_tr' => (int) $player->skill_tr,
             'alloc_calci_piazzati' => (int) $player->skill_cp,
         ];
+        // Other talents (creativita, dribbling, ...) have no backing skill_* column: their
+        // "current value" in the UI is the talent's own level/progress, not a 0-100 rating here.
     }
 
     /** @return string[] */
@@ -164,6 +198,15 @@ final class TrainingPlayerHelper
             'alloc_tc' => 10,
             'alloc_tr' => 10,
             'alloc_calci_piazzati' => 10,
+            'alloc_creativita' => 10,
+            'alloc_dribbling' => 10,
+            'alloc_velocita' => 10,
+            'alloc_visione' => 10,
+            'alloc_marcatura' => 10,
+            'alloc_riflessi' => 10,
+            'alloc_finalizzazione' => 10,
+            'alloc_freddezza' => 10,
+            'alloc_colpo_di_testa' => 10,
         ];
     }
 
@@ -179,6 +222,9 @@ final class TrainingPlayerHelper
             $row[$field] = 50;
         }
         foreach (self::TECH_FIELDS as $field) {
+            $row[$field] = 10;
+        }
+        foreach (self::TALENT_FIELDS as $field) {
             $row[$field] = 10;
         }
         return self::normalizeRow($row);

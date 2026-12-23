@@ -36,7 +36,7 @@ $this->title = Html::encode($user->username) . ' — ' . Yii::t('app', 'Manager 
         <!-- ── Trophy grid ── -->
         <div class="col-lg-8">
             <div class="gm-card">
-                <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Trophies') ?> <span class="badge bg-secondary"><?= count($trophies) ?></span></h3>
+                <h2 class="h5 text-white mb-3"><?= Yii::t('app', 'Trophies') ?> <span class="badge bg-secondary"><?= count($trophies) ?></span></h2>
                 <?php if (empty($trophies)): ?>
                     <p class="text-muted-gm mb-0"><?= Yii::t('app', 'No trophies yet.') ?></p>
                 <?php else: ?>
@@ -62,7 +62,7 @@ $this->title = Html::encode($user->username) . ' — ' . Yii::t('app', 'Manager 
 
             <?php if ($reputation): ?>
             <div class="gm-card mb-4">
-                <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Reputation') ?></h3>
+                <h2 class="h5 text-white mb-3"><?= Yii::t('app', 'Reputation') ?></h2>
                 <?php
                 $tierColors = [
                     ManagerReputation::TIER_UNKNOWN   => '#6c757d',
@@ -71,10 +71,15 @@ $this->title = Html::encode($user->username) . ' — ' . Yii::t('app', 'Manager 
                     ManagerReputation::TIER_RESPECTED => '#fd7e14',
                     ManagerReputation::TIER_ELITE     => '#ffc107',
                 ];
+                $tierTextColors = [
+                    ManagerReputation::TIER_RESPECTED => '#1a1a1a',
+                    ManagerReputation::TIER_ELITE     => '#1a1a1a',
+                ];
                 $tc = $tierColors[(string) $reputation->tier] ?? '#6c757d';
+                $tcText = $tierTextColors[(string) $reputation->tier] ?? '#fff';
                 ?>
                 <div class="d-flex align-items-center gap-2 mb-2">
-                    <span class="badge" style="background:<?= $tc ?>"><?= Html::encode((string) $reputation->tier) ?></span>
+                    <span class="badge" style="background:<?= $tc ?>;color:<?= $tcText ?>"><?= Html::encode((string) $reputation->tier) ?></span>
                     <span class="text-muted-gm small"><?= (int) $reputation->score ?>/100</span>
                 </div>
                 <div class="row g-2 text-center">
@@ -95,12 +100,12 @@ $this->title = Html::encode($user->username) . ' — ' . Yii::t('app', 'Manager 
             <?php endif; ?>
 
             <div class="gm-card">
-                <h3 class="h5 text-white mb-3"><?= Yii::t('app', 'Season History') ?></h3>
+                <h2 class="h5 text-white mb-3"><?= Yii::t('app', 'Season History') ?></h2>
                 <?php if (empty($seasonHistory)): ?>
                     <p class="text-muted-gm small mb-0"><?= Yii::t('app', 'No archived seasons yet.') ?></p>
                 <?php else: ?>
                     <div class="table-responsive">
-                        <table class="table table-sm mb-0" style="color:#fff;font-size:.8rem">
+                        <table class="table-gm table-gm-sm mb-0" style="font-size:.8rem">
                             <thead>
                                 <tr class="text-muted-gm">
                                     <th><?= Yii::t('app', 'S') ?></th>
@@ -131,7 +136,7 @@ $this->title = Html::encode($user->username) . ' — ' . Yii::t('app', 'Manager 
     <div class="row g-4 mt-0">
         <div class="col-12">
             <div class="gm-card">
-                <h3 class="h5 text-white mb-3"><i class="bi bi-lightning-charge text-gold me-2"></i><?= Yii::t('app', 'Rivalries') ?></h3>
+                <h2 class="h5 text-white mb-3"><i class="bi bi-lightning-charge text-gold me-2"></i><?= Yii::t('app', 'Rivalries') ?></h2>
 
                 <?php if (!empty($clubRivalries)): ?>
                     <div class="text-muted-gm mb-1" style="font-size:.62rem;text-transform:uppercase;letter-spacing:.07em"><?= Yii::t('app', 'Club rivalries') ?></div>
