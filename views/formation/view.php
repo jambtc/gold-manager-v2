@@ -375,73 +375,6 @@ $_fitTitle = static function (?array $fitD, int $fitPct, int $playerId, bool $in
 };
 ?>
 
-
-<style>
-
-    .formation-player-fit-card {
-        margin: -.15rem 0 .45rem;
-        padding: .5rem .65rem;
-        background: rgba(15, 23, 42, .82);
-        border: 1px solid rgba(56, 189, 248, .25);
-        border-radius: .55rem;
-        font-size: .68rem;
-        color: var(--text-secondary);
-        display: block;
-        /* Sized for the tallest state (player on the pitch: 6 engine rows + note).
-           5.35rem was the old 3-row card, so the box swung ~6.8rem as the mouse crossed
-           between a starter and a bench player, which reads as flicker. */
-        min-height: 12.1rem;
-    }
-
-    .formation-player-fit-card .fit-title {
-        display: flex;
-        justify-content: space-between;
-        gap: .5rem;
-        color: #fff;
-        font-weight: 800;
-        margin-bottom: .25rem;
-    }
-
-    .formation-player-fit-card .fit-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: .45rem;
-        line-height: 1.35;
-    }
-
-    .formation-player-fit-card .fit-row strong {
-        color: #fff;
-    }
-
-    .formation-player-fit-card .fit-muted {
-        color: rgba(148, 163, 184, .88);
-    }
-
-    .formation-player-fit-card .fit-dot {
-        width: .5rem;
-        height: .5rem;
-        border-radius: 999px;
-        display: inline-block;
-        flex: 0 0 auto;
-    }
-
-    .formation-player-fit-card .fit-dot.gold {
-        background: var(--gold);
-        box-shadow: 0 0 8px rgba(245, 158, 11, .45);
-    }
-
-    .formation-player-fit-card .fit-dot.blue {
-        background: #38bdf8;
-        box-shadow: 0 0 8px rgba(56, 189, 248, .45);
-    }
-
-    .formation-player-fit-card .fit-dot.current {
-        background: rgba(148, 163, 184, .95);
-        box-shadow: 0 0 8px rgba(148, 163, 184, .32);
-    }
-</style>
-
 <?php
 $opponentFlash = Yii::$app->session->getFlash('opponent_applied');
 if ($opponentFlash) {
@@ -454,7 +387,7 @@ if ($opponentFlash) {
     <div id="opponent-applied-toast" style="background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);border-radius:.6rem;padding:.6rem 1rem;margin-bottom:1rem;display:flex;align-items:center;gap:.6rem;font-size:.8rem;color:#86efac">
         <i class="bi bi-check-circle-fill" style="font-size:1rem"></i>
         <span><?= Yii::t('app', 'Lineup applied') ?>: <strong><?= $appliedModule ?></strong> · <?= $appliedTactic ?></span>
-        <button onclick="document.getElementById('opponent-applied-toast').remove()" style="margin-left:auto;background:none;border:none;color:#86efac;cursor:pointer;font-size:1rem">×</button>
+        <button data-formation-toast-close style="margin-left:auto;background:none;border:none;color:#86efac;cursor:pointer;font-size:1rem">×</button>
     </div>
 <?php endif; ?>
 <div class="formation-view">
@@ -510,9 +443,6 @@ if ($opponentFlash) {
                 </div>
                 <!-- Drop zone: trascina qui per rimuovere dal campo -->
                 <div id="list-drop-zone"
-                    ondragover="event.preventDefault();this.classList.add('list-dz-active')"
-                    ondragleave="this.classList.remove('list-dz-active')"
-                    ondrop="window.dropOnList(event);this.classList.remove('list-dz-active')"
                     class="player-list overflow-auto flex-grow-1"
                     style="max-height:560px;scrollbar-width:thin;scrollbar-color:var(--gold) transparent;
                             border:2px dashed transparent;border-radius:.6rem;transition:border-color .15s,background .15s;padding:2px">
@@ -618,10 +548,6 @@ if ($opponentFlash) {
                             class="gm-bench-player"
                             id="player-btn-<?= $player->id ?>"
                             data-player-id="<?= $player->id ?>"
-                            <?php if (!$isUnavailable): ?>
-                            onclick="window.tapSelect({type:'list',playerId:<?= $player->id ?>}, this)"
-                            ondragstart="window.dragFromList(event,<?= $player->id ?>)"
-                            <?php endif; ?>
                             style="width:100%;text-align:left;
                                 background:<?= $inFormation ? 'rgba(245,158,11,0.06)' : 'rgba(255,255,255,0.02)' ?>;
                                 border:1px solid <?= $isUnavailable ? 'rgba(248,113,113,0.78)' : ($inFormation ? 'rgba(245,158,11,0.25)' : 'var(--border)') ?>;
@@ -692,7 +618,7 @@ if ($opponentFlash) {
                 </div>
 
                 <div class="mt-3 pt-3" style="border-top:1px solid var(--border)">
-                    <button class="btn btn-outline-danger w-100 btn-sm" onclick="window.tapRemoveSelected()">
+                    <button class="btn btn-outline-danger w-100 btn-sm" data-formation-action="remove-selected">
                         <i class="bi bi-trash3 me-1"></i><?= Yii::t('app', 'Remove from selected zone') ?>
                     </button>
                 </div>
@@ -806,10 +732,10 @@ if ($opponentFlash) {
                                         <?php endforeach; ?>
                                         </optgroup>
                                     </select>
-                                    <button type="button" class="btn btn-outline-gold btn-sm px-2 flex-shrink-0" onclick="window.autoAssignFormation()" title="<?= Yii::t('app', 'Auto lineup') ?>">
+                                    <button type="button" id="auto-lineup-btn" class="btn btn-outline-gold btn-sm px-2 flex-shrink-0" data-formation-action="auto-assign" title="<?= Yii::t('app', 'Auto lineup') ?>">
                                         <i class="bi bi-magic"></i>
                                     </button>
-                                    <button type="button" id="best-lineup-btn" class="btn btn-outline-gold btn-sm px-2 flex-shrink-0" onclick="window.autoBestFormation()" title="<?= Yii::t('app', 'Best lineup') ?>">
+                                    <button type="button" id="best-lineup-btn" class="btn btn-outline-gold btn-sm px-2 flex-shrink-0" data-formation-action="auto-best" title="<?= Yii::t('app', 'Best lineup') ?>">
                                         <i class="bi bi-stars"></i>
                                     </button>
                                 </div>
@@ -983,7 +909,7 @@ if ($opponentFlash) {
                             ?>
                                 <div class="d-flex align-items-center justify-content-between mb-1" style="cursor:pointer"
                                     id="role-row-<?= $r ?>"
-                                    onclick="window.activateRoleMode('<?= $r ?>')"
+                                    data-role-mode="<?= Html::encode($r) ?>"
                                     title="<?= Yii::t('app', 'Click to assign') ?> <?= $roleLabels[$r] ?>">
                                     <span style="font-size:.72rem;font-weight:600;color:var(--text-secondary)"
                                         id="role-btn-<?= $r ?>"><span style="display:inline-flex;align-items:center;gap:.28rem"><?= $roleIcons[$r] ?> <?= $roleLabels[$r] ?></span></span>
@@ -1164,6 +1090,9 @@ $gmData = [
         'bestCount' => Yii::t('app', '{count} equivalent lineups'),
         'saveError' => Yii::t('app', 'Error saving lineup.'),
         'networkError' => Yii::t('app', 'Network error.'),
+        'autoError' => Yii::t('app', 'Error building the automatic lineup.'),
+        'settingsError' => Yii::t('app', 'Error saving settings.'),
+        'roleError' => Yii::t('app', 'Error saving the role.'),
         'sessionError' => Yii::t('app', 'Session expired. Reload and sign in again.'),
         'responseError' => Yii::t('app', 'Unable to read the server response. Reload and retry.'),
         'zone' => Yii::t('app', 'Zone'),
@@ -1177,13 +1106,10 @@ $gmData = [
     'bestZoneInfo'   => $_bestZoneInfoMap,
     'bestZoneLabels' => $bestZoneLabels,
 ];
-$this->registerJs(
-    'window.GM_FORMATION = ' . Json::htmlEncode($gmData) . ';',
-    \yii\web\View::POS_HEAD
-);
 \app\assets\FormationViewAsset::register($this);
 \app\assets\FormationControlsAsset::register($this);
 ?>
+<script type="application/json" id="gm-formation-data" data-gm-global="GM_FORMATION"><?= Json::htmlEncode($gmData) ?></script>
 <div class="modal fade" id="formation-preset-modal" tabindex="-1" aria-labelledby="formation-preset-title" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content bg-dark text-white">
         <form id="formation-preset-form">

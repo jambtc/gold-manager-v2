@@ -122,7 +122,8 @@ final class StadiumAmenityCest
         $I->assertTrue($medical->save(false));
         $I->amOnRoute('stadium/view', ['team_id' => 1]);
         $I->seeInSource('"medical_center":{"level":1,"maxLevel":');
-        $I->seeInSource('window.GM_STADIUM_INFRASTRUCTURE');
+        $I->seeElement('script#stadium-3d-data[type="application/json"]');
+        $I->seeInSource('"infrastructure":{');
         $I->seeElement('#club-facilities');
         $I->dontSeeElement('.infra-3d-wrap');
         $I->submitForm('#frmBuild_medical_center', []);

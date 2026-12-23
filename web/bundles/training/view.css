@@ -253,3 +253,11 @@
     border-color: rgba(245, 158, 11, .55) !important;
     color: var(--text-primary) !important;
 }
+
+/* Player progression presets and stat toggles (moved from the inline registerCss of views/training/index.php). */
+.gm-preset-btn{background:transparent;border:1px solid var(--border);border-radius:.35rem;
+  color:var(--text-secondary);font-size:.72rem;font-weight:600;padding:.18rem .5rem;cursor:pointer;transition:all .15s}
+.gm-preset-btn.active,.gm-preset-btn:hover{border-color:rgba(245,158,11,.6);color:#f59e0b;background:rgba(245,158,11,.1)}
+.gm-stat-toggle{background:transparent;border:1px solid var(--border);border-radius:.35rem;
+  color:var(--text-secondary);font-size:.7rem;padding:.15rem .44rem;cursor:pointer;transition:all .15s}
+.gm-stat-toggle:hover{border-color:rgba(255,255,255,.3);color:#fff}

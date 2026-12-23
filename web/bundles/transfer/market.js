@@ -61,24 +61,4 @@
             }
         });
     });
-
-    document.querySelectorAll('[data-market-confirm-form]').forEach(function (form) {
-        form.addEventListener('submit', function (event) {
-            if (form.dataset.confirmed === '1') {
-                return;
-            }
-            event.preventDefault();
-            var message = form.dataset.confirmMessage || '';
-            if (typeof window.gmConfirm !== 'function') {
-                return;
-            }
-            window.gmConfirm(message).then(function (confirmed) {
-                if (!confirmed) {
-                    return;
-                }
-                form.dataset.confirmed = '1';
-                form.submit();
-            });
-        });
-    });
 }());

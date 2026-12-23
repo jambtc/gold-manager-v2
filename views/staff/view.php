@@ -253,9 +253,9 @@ $orderedRoles = [
                                             <?= Html::submitButton('<i class="bi bi-arrow-repeat"></i> ' . Yii::t('app', 'Renew'), ['class' => 'btn btn-outline-gold btn-sm text-nowrap', 'encode' => false]) ?>
                                         <?= Html::endForm() ?>
                                         <?= Html::beginForm(['/staff/fire', 'id' => $member->id], 'post', ['class' => 'd-inline']) ?>
-                                            <button type="button"
+                                            <button type="submit"
                                                     class="btn btn-outline-danger btn-sm"
-                                                    onclick="window.gmConfirm(<?= Html::encode(json_encode(Yii::t('app', 'Fire {name}? Termination fee: €{fee}', ['name' => $member->name, 'fee' => number_format($proFee, 0, ',', '.')]))) ?>).then(function(ok){if(ok)this.closest('form').submit();}.bind(this))">
+                                                    data-gm-confirm="<?= Html::encode(Yii::t('app', 'Fire {name}? Termination fee: €{fee}', ['name' => $member->name, 'fee' => number_format($proFee, 0, ',', '.')])) ?>">
                                                 <?= Yii::t('app', 'Fire') ?>
                                             </button>
                                         <?= Html::endForm() ?>
@@ -263,7 +263,7 @@ $orderedRoles = [
                                 </div>
                             <?php else: ?>
                                 <div class="text-muted-gm small mb-3"><?= Yii::t('app', 'Assign a') ?> <?= strtolower($roleLabel($role)) ?> <?= Yii::t('app', 'from the market') ?>.</div>
-                                <a class="btn btn-outline-gold btn-sm" href="#" onclick="document.getElementById('market-tab').click();return false;"><?= Yii::t('app', 'Go to market') ?></a>
+                                <a class="btn btn-outline-gold btn-sm" href="#" data-open-tab="market-tab"><?= Yii::t('app', 'Go to market') ?></a>
                             <?php endif; ?>
                         </div>
                     </div>

@@ -20,5 +20,7 @@ class FixtureLiveReplayAsset extends AssetBundle
     public $jsOptions = ['appendTimestamp' => true];
     public $depends = [
         AppAsset::class,
+        // GM_LIVE_CONFIG / GM_REPLAY_CONFIG come from the view JSON data blocks.
+        JsonGlobalsAsset::class,
     ];
 }

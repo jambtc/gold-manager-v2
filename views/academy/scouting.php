@@ -63,8 +63,8 @@ $defaultFundAmount = max(1, min(10000, (int) $team->budget));
             <?= Html::beginForm(['/academy/fund-academy'], 'post', [
                 'id' => 'academy-fund-form',
                 'class' => 'academy-inline-form',
-                'data-confirm-prefix' => Yii::t('app', 'Transfer'),
-                'data-confirm-suffix' => Yii::t('app', 'from club budget to academy budget?'),
+                'data-fund-confirm-prefix' => Yii::t('app', 'Transfer'),
+                'data-fund-confirm-suffix' => Yii::t('app', 'from club budget to academy budget?'),
                 'data-invalid-amount' => Yii::t('app', 'Invalid amount.'),
             ]) ?>
                 <input type="number" name="amount" min="1" step="1000" max="<?= (int) $team->budget ?>" value="<?= $defaultFundAmount ?>" class="form-control form-control-sm">

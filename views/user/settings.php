@@ -290,8 +290,8 @@ $inputStyle = 'background:rgba(255,255,255,.06);border:1px solid var(--border);c
                         <?= Yii::t('app', 'You have requested account deletion. Your account will be deleted on {date}.', ['date' => date('d/m/Y', (int) $user->scheduled_deletion_at)]) ?>
                     </div>
                     <?= Html::beginForm(['/user/cancel-deletion'], 'post', ['class' => 'mb-0']) ?>
-                        <button type="button" class="btn btn-outline-gold btn-sm"
-                                onclick="window.gmConfirm('<?= Html::encode(Yii::t('app', 'Cancel the account deletion request?')) ?>').then(function(ok){if(ok)this.closest('form').submit();}.bind(this))">
+                        <button type="submit" class="btn btn-outline-gold btn-sm"
+                                data-gm-confirm="<?= Html::encode(Yii::t('app', 'Cancel the account deletion request?')) ?>">
                             <?= Yii::t('app', 'Cancel request') ?>
                         </button>
                     <?= Html::endForm() ?>
@@ -323,8 +323,8 @@ $inputStyle = 'background:rgba(255,255,255,.06);border:1px solid var(--border);c
                     <input type="text" name="confirm_text" class="form-control" style="<?= $inputStyle ?>" placeholder="ELIMINA" required>
                 </div>
                 <div class="col-md-4 d-flex align-items-end">
-                    <button type="button" class="btn btn-outline-danger btn-sm w-100"
-                            onclick="window.gmConfirm('<?= Html::encode(Yii::t('app', 'Your account will be deleted in {days} days unless you cancel the request. Continue?', ['days' => AccountDeletionRequestService::graceDays()])) ?>').then(function(ok){if(ok)document.getElementById('frmRequestDeletion').submit();})">
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100"
+                            data-gm-confirm="<?= Html::encode(Yii::t('app', 'Your account will be deleted in {days} days unless you cancel the request. Continue?', ['days' => AccountDeletionRequestService::graceDays()])) ?>">
                         <?= Yii::t('app', 'Request account deletion') ?>
                     </button>
                 </div>

@@ -2,15 +2,32 @@
 
 /** @var yii\web\View $this */
 
+use app\assets\SitePendingAsset;
+use yii\helpers\Html;
+use yii\helpers\Json;
 use yii\helpers\Url;
 
 $this->title = Yii::t('app', 'Preparing team…');
 $statusUrl   = Url::to(['/api/v1/user/status']);
 $homeUrl     = Url::to(['/site/index']);
+SitePendingAsset::register($this);
 ?>
 
 <div class="auth-page">
-    <div class="auth-card text-center" style="max-width:480px">
+    <div class="auth-card text-center" style="max-width:480px"
+         id="gm-pending"
+         data-status-url="<?= Html::encode($statusUrl) ?>"
+         data-home-url="<?= Html::encode($homeUrl) ?>"
+         data-ready-text="<?= Html::encode(Yii::t('app', 'Team ready! Redirecting…')) ?>"
+         data-messages="<?= Html::encode(Json::encode([
+             Yii::t('app', 'Generating CPU teams...'),
+             Yii::t('app', 'Creating player squads...'),
+             Yii::t('app', 'Assigning player stats...'),
+             Yii::t('app', 'Building stadiums...'),
+             Yii::t('app', 'Generating fixture calendar...'),
+             Yii::t('app', 'Assigning your team...'),
+             Yii::t('app', 'Almost ready...'),
+         ])) ?>">
 
         <!-- Animated badge -->
         <div class="mb-4 position-relative d-inline-block">
@@ -57,55 +74,3 @@ $homeUrl     = Url::to(['/site/index']);
 
     </div>
 </div>
-
-<script>
-(function () {
-    const statusUrl  = '<?= $statusUrl ?>';
-    const homeUrl    = '<?= $homeUrl ?>';
-    const bar        = document.getElementById('progress-bar');
-    const statusText = document.getElementById('status-text');
-    const errorBox   = document.getElementById('error-box');
-
-    const messages = <?= \yii\helpers\Json::htmlEncode([
-        Yii::t('app', 'Generating CPU teams...'),
-        Yii::t('app', 'Creating player squads...'),
-        Yii::t('app', 'Assigning player stats...'),
-        Yii::t('app', 'Building stadiums...'),
-        Yii::t('app', 'Generating fixture calendar...'),
-        Yii::t('app', 'Assigning your team...'),
-        Yii::t('app', 'Almost ready...'),
-    ]) ?>;
-    let msgIdx   = 0;
-    let progress = 10;
-
-    const msgTimer = setInterval(() => {
-        if (msgIdx < messages.length) {
-            statusText.textContent = messages[msgIdx++];
-            progress = Math.min(90, progress + 12);
-            bar.style.width = progress + '%';
-        }
-    }, 1200);
-
-    function poll() {
-        fetch(statusUrl, { credentials: 'same-origin' })
-            .then(r => r.json())
-            .then(data => {
-                if (data.ready) {
-                    clearInterval(msgTimer);
-                    bar.style.width = '100%';
-                    statusText.textContent = 'Squadra pronta! Reindirizzamento…';
-                    setTimeout(() => { window.location.href = homeUrl; }, 600);
-                } else if (data.status === 'error') {
-                    clearInterval(msgTimer);
-                    statusText.textContent = '';
-                    errorBox.style.display = 'block';
-                } else {
-                    setTimeout(poll, 2000);
-                }
-            })
-            .catch(() => setTimeout(poll, 3000));
-    }
-
-    setTimeout(poll, 2000);
-})();
-</script>

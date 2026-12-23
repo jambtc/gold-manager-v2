@@ -47,7 +47,7 @@ $legRound = $round <= $midRound ? $round : ($round - $midRound);
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <h1 class="mb-0 fw-black"><?= Html::encode($this->title) ?></h1>
         <?php if ($type === 'league' && count($availableSeasons) > 1): ?>
-            <select onchange="window.location.href='<?= Url::to(['/fixture/index']) ?>?season='+this.value"
+            <select data-season-url="<?= Html::encode(Url::to(['/fixture/index'])) ?>"
                     aria-label="<?= Html::encode(Yii::t('app', 'Season')) ?>"
                     style="background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.4rem .75rem;font-size:.82rem">
                 <?php foreach ($availableSeasons as $season): ?>
@@ -130,7 +130,7 @@ $legRound = $round <= $midRound ? $round : ($round - $midRound);
                         $rowRoute = FixtureViewHelper::primaryMatchRoute($f);
                         $rowLink = Url::to($rowRoute);
                         ?>
-                    <tr data-fixture-id="<?= (int) $f->id ?>" data-home-name="<?= Html::encode($f->homeTeam->name) ?>" data-away-name="<?= Html::encode($f->awayTeam->name) ?>" class="<?= $rowClass ?>" style="<?= $rowLink ? 'cursor:pointer' : '' ?>" <?= $rowLink ? 'onclick="window.location.href=\'' . $rowLink . '\'"' : '' ?>>
+                    <tr data-fixture-id="<?= (int) $f->id ?>" data-home-name="<?= Html::encode($f->homeTeam->name) ?>" data-away-name="<?= Html::encode($f->awayTeam->name) ?>" class="<?= $rowClass ?>" style="<?= $rowLink ? 'cursor:pointer' : '' ?>" <?= $rowLink ? 'data-row-href="' . Html::encode($rowLink) . '"' : '' ?>>
                         <td class="text-muted-gm" style="font-size:.8rem">
                             <?= date('d/m H:i', $f->match_date) ?>
                         </td>

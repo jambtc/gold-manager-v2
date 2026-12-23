@@ -6,7 +6,7 @@
 
     var reportForm = document.getElementById('gm-report-form');
     var reportIdField = document.getElementById('gm-report-id');
-    var confirmMessage = thread ? thread.dataset.confirmMessage : '';
+    var confirmMessage = thread ? thread.dataset.reportMessage : '';
 
     document.querySelectorAll('.gm-report-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {

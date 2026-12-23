@@ -273,8 +273,8 @@ $totalCols = $showActions ? 13 : 12;
                                             </li>
                                             <li><hr class="dropdown-divider"></li>
                                             <li>
-                                                <button type="button" class="dropdown-item text-danger"
-                                                        onclick="window.gmConfirm('<?= Html::encode($relMsg) ?>').then(function(ok){if(ok)document.getElementById('<?= $relFrmId ?>').submit();})">
+                                                <button type="submit" form="<?= Html::encode($relFrmId) ?>" class="dropdown-item text-danger"
+                                                        data-gm-confirm="<?= Html::encode($relMsg) ?>">
                                                     <i class="bi bi-x-lg me-2"></i><?= Yii::t('app', 'Release') ?>
                                                 </button>
                                             </li>

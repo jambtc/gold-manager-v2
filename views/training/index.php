@@ -16,11 +16,11 @@ declare(strict_types=1);
 use yii\helpers\Html;
 use yii\helpers\Json;
 use yii\helpers\Url;
-use yii\web\View;
 use app\components\PlayerAttributeHelper;
 use app\components\TacticalTrainingHelper;
 use app\components\TrainingPlayerHelper;
 use app\components\UiIconHelper;
+use app\assets\TrainingIndexAsset;
 use app\assets\TrainingProgressAsset;
 use app\assets\TrainingStatsAsset;
 use app\assets\TrainingViewAsset;
@@ -151,12 +151,15 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
          . '<div class="trn-g-control"><input type="range" class="trn-slider-input" name="' . $name . '" id="sl_' . $name . '" value="' . $val . '" min="0" max="100" step="5"'
          . ' data-current-skill="' . ((int) ($currentValue ?? 50)) . '"'
          . ' style="accent-color:' . $color . '"'
-         . ' oninput="updateSlider(\'' . $name . '\',this.value)"></div>'
+         . '></div>'
          . '<div class="trn-g-value"><span id="lbl_' . $name . '" style="color:' . $color . '">' . $val . '</span></div>';
 };
 ?>
 
-<div class="py-2 training-view">
+<div class="py-2 training-view"
+     data-tab="<?= Html::encode((string) $tab) ?>"
+     data-match-soon="<?= $matchSoon ? '1' : '0' ?>"
+     data-organization-maintenance-label="<?= Html::encode(Yii::t('app', 'Maintenance threshold: {points}', ['points' => '{points}'])) ?>">
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <h1 class="h3 fw-black mb-0"><?= Yii::t('app', 'Training') ?></h1>
         <?php if (!empty($staffBonus['tactical']) || !empty($staffBonus['physical'])): ?>
@@ -263,8 +266,7 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                             class="btn btn-outline-secondary text-start player-train-item <?= (int) $p->id === $selectedPlayerId ? 'active' : '' ?>"
                             data-player-id="<?= (int) $p->id ?>"
                             data-injured="<?= $isInjured ? '1' : '0' ?>"
-                            style="padding:.55rem .65rem;border-color:<?= $isInjured ? 'rgba(248,113,113,.9)' : 'var(--border)' ?>;<?= $isInjured ? 'box-shadow:inset 0 0 0 1px rgba(248,113,113,.2)' : '' ?>"
-                            onclick="selectTrainingPlayer(<?= (int) $p->id ?>)">
+                            style="padding:.55rem .65rem;border-color:<?= $isInjured ? 'rgba(248,113,113,.9)' : 'var(--border)' ?>;<?= $isInjured ? 'box-shadow:inset 0 0 0 1px rgba(248,113,113,.2)' : '' ?>">
                         <?php
                             $formColor  = $statColor((int) $p->form);
                             $freshColor = $statColor((int) $p->freshness);
@@ -438,8 +440,8 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                             ⚠️ <?= Yii::t('app', 'Match within 3 days: heavy load reduces pre-match form') ?>.
                         </div>
                         <div class="d-flex gap-2 flex-wrap ms-auto">
-                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="applyTrainingPreset('balanced')"><?= Yii::t('app', 'Balanced') ?></button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="applyTrainingPreset('role')"><?= Yii::t('app', 'Per role') ?></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-training-preset="balanced"><?= Yii::t('app', 'Balanced') ?></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-training-preset="role"><?= Yii::t('app', 'Per role') ?></button>
                             <button type="submit" name="copy_role" value="1" class="btn btn-outline-secondary btn-sm"><?= Yii::t('app', 'Copy to same role') ?></button>
                             <button type="submit" class="btn btn-gold fw-bold px-4"><?= Yii::t('app', 'Save') ?></button>
                         </div>
@@ -462,8 +464,8 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
             'current' => TrainingPlayerHelper::currentValues($p),
         ];
     }
-    $this->registerJs(
-        'window.GM_TRAINING_PLAYER_CFG = ' . Json::htmlEncode([
+    ?>
+    <script type="application/json" id="gm-training-player-cfg" data-gm-global="GM_TRAINING_PLAYER_CFG"><?= Json::htmlEncode([
             'selectedPlayerId' => $selectedPlayerId,
             'fields' => $trainingFields,
             'players' => $trainingPlayersCfg,
@@ -475,14 +477,12 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                 'WG' => TrainingPlayerHelper::rolePreset('WG'),
                 'FW' => TrainingPlayerHelper::rolePreset('FW'),
             ],
-        ]) . ';',
-        View::POS_HEAD
-    );
-
+        ]) ?></script>
+    <?php
     $progressUrl = Url::to(['/training/progress']);
     TrainingProgressAsset::register($this);
-    $this->registerJs(
-        'window.GM_TRAINING_PROGRESS_CFG = ' . Json::htmlEncode([
+    ?>
+    <script type="application/json" id="gm-training-progress-cfg" data-gm-global="GM_TRAINING_PROGRESS_CFG"><?= Json::htmlEncode([
             'enabled'       => true,
             'progressUrl'   => $progressUrl,
             'firstPlayerId' => $selectedPlayerId,
@@ -503,19 +503,7 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                 'freshness'     => Yii::t('app', 'Fresh.'),
                 'condition_val' => Yii::t('app', 'Cond.'),
             ],
-        ]) . ';',
-        View::POS_HEAD
-    );
-    $this->registerCss(<<<CSS
-.gm-preset-btn{background:transparent;border:1px solid var(--border);border-radius:.35rem;
-  color:var(--text-secondary);font-size:.72rem;font-weight:600;padding:.18rem .5rem;cursor:pointer;transition:all .15s}
-.gm-preset-btn.active,.gm-preset-btn:hover{border-color:rgba(245,158,11,.6);color:#f59e0b;background:rgba(245,158,11,.1)}
-.gm-stat-toggle{background:transparent;border:1px solid var(--border);border-radius:.35rem;
-  color:var(--text-secondary);font-size:.7rem;padding:.15rem .44rem;cursor:pointer;transition:all .15s}
-.gm-stat-toggle:hover{border-color:rgba(255,255,255,.3);color:#fff}
-CSS
-    );
-    ?>
+        ]) ?></script>
     <div class="row g-4 mt-2">
         <div class="col-lg-8">
             <div class="gm-card h-100">
@@ -530,7 +518,27 @@ CSS
             </div>
         </div>
         <div class="col-lg-4">
-            <div class="gm-card h-100">
+            <div class="gm-card h-100" id="training-forecast-panel"
+                 data-selected-player-id="<?= (int) $selectedPlayerId ?>"
+                 data-forecast-url="<?= Html::encode(Url::to(['/training/forecast'])) ?>"
+                 data-forecast-i18n="<?= Html::encode(Json::encode([
+                     'labels' => [
+                         'skill_po' => 'PO',
+                         'skill_df' => 'DF',
+                         'skill_cn' => 'CN',
+                         'skill_pa' => 'PA',
+                         'skill_rg' => 'RG',
+                         'skill_cr' => 'CR',
+                         'skill_tc' => 'TC',
+                         'skill_tr' => 'TR',
+                         'form' => Yii::t('app', 'Form'),
+                         'freshness' => Yii::t('app', 'Freshness'),
+                         'condition' => Yii::t('app', 'Condition'),
+                     ],
+                     'veteranDeclineRisk' => Yii::t('app', 'Veteran - decline risk'),
+                     'loading' => Yii::t('app', 'Loading...'),
+                     'error' => Yii::t('app', 'Error.'),
+                 ])) ?>">
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                     <h5 class="text-white fw-bold mb-0"><i class="bi bi-graph-up-arrow text-gold me-2"></i><?= Yii::t('app', 'Seasonal forecast') ?></h5>
                     <div class="d-flex gap-1">
@@ -545,77 +553,6 @@ CSS
             </div>
         </div>
     </div>
-    <?php
-    $forecastUrl = Url::to(['/training/forecast']);
-    $forecastI18n = Json::htmlEncode([
-        'labels' => [
-            'skill_po' => 'PO',
-            'skill_df' => 'DF',
-            'skill_cn' => 'CN',
-            'skill_pa' => 'PA',
-            'skill_rg' => 'RG',
-            'skill_cr' => 'CR',
-            'skill_tc' => 'TC',
-            'skill_tr' => 'TR',
-            'form' => Yii::t('app', 'Form'),
-            'freshness' => Yii::t('app', 'Freshness'),
-            'condition' => Yii::t('app', 'Condition'),
-        ],
-        'veteranDeclineRisk' => Yii::t('app', 'Veteran - decline risk'),
-        'loading' => Yii::t('app', 'Loading...'),
-        'error' => Yii::t('app', 'Error.'),
-    ]);
-    $this->registerJs(<<<JS
-    (function() {
-        var forecastUrl = '{$forecastUrl}';
-        var forecastI18n = {$forecastI18n};
-        var activePeriod = 'full';
-        var currentPlayerId = {$selectedPlayerId};
-
-        function deltaColor(d) { return d > 0 ? '#4ade80' : d < 0 ? '#f87171' : 'rgba(255,255,255,.35)'; }
-
-        function renderForecast(data) {
-            var body = document.getElementById('forecastBody');
-            if (!body) return;
-            if (data.error) { body.innerHTML = '<p class="text-muted-gm small mb-0">' + data.error + '</p>'; return; }
-            var nameEl = document.getElementById('forecast-player-name');
-            if (nameEl && data.player_name) nameEl.textContent = data.player_name;
-            var proj = data.projections || {};
-            var labels = forecastI18n.labels;
-            var html = '';
-            if (data.decline_risk) html += '<p style="font-size:.65rem;color:#f87171;margin-bottom:.35rem"><i class="bi bi-exclamation-triangle-fill me-1"></i>' + forecastI18n.veteranDeclineRisk + '</p>';
-            html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:.2rem .6rem">';
-            Object.keys(labels).forEach(function(k) {
-                var p = proj[k]; if (!p) return;
-                var d = p.delta, sign = d > 0 ? '+' : '', col = deltaColor(d);
-                html += '<div style="font-size:.7rem;line-height:1.6"><span style="color:rgba(255,255,255,.5);display:inline-block;width:2.2rem">' + labels[k] + '</span><span style="color:rgba(255,255,255,.8)">' + p.current + '</span><span style="color:rgba(255,255,255,.35)"> → </span><span style="color:' + col + ';font-weight:600">' + p.projected + '</span>' + (d !== 0 ? ' <span style="color:' + col + ';font-size:.6rem">(' + sign + d + ')</span>' : '') + '</div>';
-            });
-            html += '</div>';
-            body.innerHTML = html;
-        }
-
-        function loadForecast(pid, period) {
-            var body = document.getElementById('forecastBody');
-            if (body) body.innerHTML = '<p class="text-muted-gm small mb-0">' + forecastI18n.loading + '</p>';
-            fetch(forecastUrl + '?playerId=' + pid + '&period=' + period, {credentials:'same-origin'}).then(function(r){return r.json()}).then(renderForecast).catch(function(){
-                var b = document.getElementById('forecastBody'); if(b) b.innerHTML='<p class="text-muted-gm small mb-0">' + forecastI18n.error + '</p>';
-            });
-        }
-
-        document.querySelectorAll('.forecast-pill').forEach(function(btn) {
-            btn.addEventListener('click', function() {
-                activePeriod = this.dataset.period;
-                document.querySelectorAll('.forecast-pill').forEach(function(b){b.classList.remove('btn-gold');b.classList.add('btn-outline-secondary')});
-                this.classList.remove('btn-outline-secondary'); this.classList.add('btn-gold');
-                loadForecast(currentPlayerId, activePeriod);
-            });
-        });
-
-        window._gmLoadForecast = function(pid) { currentPlayerId = pid; loadForecast(pid, activePeriod); };
-        if (currentPlayerId > 0) loadForecast(currentPlayerId, activePeriod);
-    })();
-JS, View::POS_READY);
-    ?>
 
     <?php elseif ($tab === 'tattico'): ?>
     <!-- ── TATTICO TAB ─────────────────────────────────── -->
@@ -724,8 +661,8 @@ JS, View::POS_READY);
 
     <?php
     TrainingStatsAsset::register($this);
-    $this->registerJs(
-        'window.GM_TRAINING_STATS_CFG = ' . Json::htmlEncode([
+    ?>
+    <script type="application/json" id="gm-training-stats-cfg" data-gm-global="GM_TRAINING_STATS_CFG"><?= Json::htmlEncode([
             'enabled' => true,
             'statsUrl' => $statsUrl,
                 'labels' => [
@@ -744,233 +681,8 @@ JS, View::POS_READY);
                     'noTacticData' => Yii::t('app', 'No tactical data available.'),
             ],
             'tacticLabels' => $tacticLabels,
-        ]) . ';',
-        View::POS_HEAD
-    );
-    ?>
+        ]) ?></script>
     <?php endif; ?>
 </div>
 
-<?php
-$organizationMaintenanceLabel = Json::htmlEncode(Yii::t('app', 'Maintenance threshold: {points}', [
-    'points' => '{points}',
-]));
-$js = <<<JS
-const MATCH_SOON = ("{$matchSoon}" === "1");
-const CURRENT_TAB = "{$tab}";
-const GYM_FIELDS = ['alloc_forma', 'alloc_cond'];
-const TECH_FIELDS = ['alloc_po','alloc_df','alloc_cn','alloc_pa','alloc_rg','alloc_cr','alloc_tc','alloc_tr'];
-const TALENT_FIELDS = ['alloc_calci_piazzati','alloc_creativita','alloc_dribbling','alloc_velocita','alloc_visione','alloc_marcatura','alloc_riflessi','alloc_finalizzazione','alloc_freddezza','alloc_colpo_di_testa'];
-const GYM_CAP = 100;
-const TECH_CAP = 100;
-const TACTIC_CAP = 100;
-const FOCUS_TACTIC_FIELDS = ['pressing','contropiede','possesso','palla_bassa','lancio_lungo','catenaccio','ampiezza_fasce','attacco_centrale'];
-const ORGANIZATION_TACTIC_FIELDS = ['marcatura_uomo','marcatura_zona','fuorigioco'];
-const ORGANIZATION_MAINTENANCE_LABEL = {$organizationMaintenanceLabel};
-window.updateSlider = function(name, val) {
-    val = parseInt(val) || 0;
-    val = Math.max(0, Math.min(100, val));
-    if (CURRENT_TAB === 'fisico' && TALENT_FIELDS.indexOf(name) < 0) {
-        var isGym = GYM_FIELDS.indexOf(name) >= 0;
-        var group = isGym ? GYM_FIELDS : TECH_FIELDS;
-        var cap = isGym ? GYM_CAP : TECH_CAP;
-        var others = 0;
-        group.forEach(function(f){ if (f !== name) { var s = document.getElementById('sl_' + f); if (s) others += parseInt(s.value)||0; } });
-        val = Math.min(val, Math.max(0, cap - others));
-    } else if (CURRENT_TAB === 'tattico') {
-        var group = FOCUS_TACTIC_FIELDS.indexOf(name) >= 0 ? FOCUS_TACTIC_FIELDS : ORGANIZATION_TACTIC_FIELDS;
-        var others = 0;
-        group.forEach(function(field) {
-            if (field === name) return;
-            var input = document.getElementById('sl_' + field);
-            if (input) others += parseInt(input.value) || 0;
-        });
-        val = Math.min(val, Math.max(0, TACTIC_CAP - others));
-    }
-    var slider = document.getElementById('sl_' + name);
-    if (slider) slider.value = val;
-    var lbl = document.getElementById('lbl_' + name); if (lbl) lbl.textContent = val;
-    window.updateTrainingProjection(name, val);
-    window.recalc();
-};
-window.updateTrainingProjection = function(name, val) {
-    val = parseInt(val) || 0;
-    var proj = document.getElementById('proj_' + name);
-    if (proj) {
-        if (ORGANIZATION_TACTIC_FIELDS.indexOf(name) >= 0) {
-            var organizationInput = document.getElementById('sl_' + name);
-            var organizationLevel = organizationInput
-                ? parseInt(organizationInput.getAttribute('data-current-skill') || '0', 10)
-                : 0;
-            var maintenance = 15 + Math.max(0, Math.min(100, organizationLevel)) * 0.20;
-            var organizationNet = val - maintenance;
-            var atUpperLimit = organizationLevel >= 100 && organizationNet >= 0;
-            var atLowerLimit = organizationLevel <= 0 && organizationNet <= 0;
-            var isStable = atUpperLimit || atLowerLimit || Math.abs(organizationNet) < 0.001;
-            proj.textContent = isStable ? '=' : (organizationNet > 0 ? '+' : '-');
-            proj.style.color = !isStable && organizationNet > 0
-                ? 'var(--accent-green)'
-                : (!isStable ? 'var(--accent-red)' : 'var(--text-secondary)');
-            proj.title = ORGANIZATION_MAINTENANCE_LABEL.replace('{points}', maintenance.toFixed(1));
-            return;
-        }
-        var net = val - 5;
-        if (name === 'alloc_forma' || name === 'alloc_cond') {
-            var gymDelta = net >= 0 ? (net / 95.0) * (19.0 / 9.0) : (net / 5.0);
-            var sign = gymDelta >= 0 ? '+' : '';
-            proj.textContent = sign + gymDelta.toFixed(1) + '/d';
-            proj.style.color = gymDelta >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
-        } else if (net > 0) {
-            var base = net / 95;
-            var slEl = document.getElementById('sl_' + name);
-            var skillVal = slEl ? parseInt(slEl.getAttribute('data-current-skill')) || 50 : 50;
-            var phaseMod = skillVal < 40 ? 1.35 : (skillVal < 80 ? 1.0 : 0.45);
-            proj.textContent = '+' + (base * phaseMod).toFixed(2) + '/w';
-            proj.style.color = 'var(--accent-green)';
-        } else if (net === 0) {
-            proj.textContent = '=';
-            proj.style.color = 'var(--text-secondary)';
-        } else {
-            proj.textContent = '-' + (-net / 5 * 0.5).toFixed(2) + '/w';
-            proj.style.color = 'var(--accent-red)';
-        }
-    }
-};
-window.setTrainingInjuryState = function(player) {
-    var injured = !!(player && player.injured);
-    var notice = document.getElementById('training-injury-notice');
-    var message = document.getElementById('training-injury-message');
-    if (notice) notice.style.display = injured ? 'flex' : 'none';
-    if (message) message.textContent = injured ? (player.injuryLabel || '') : '';
-
-    var form = document.getElementById('player-training-form');
-    if (!form) return;
-    form.querySelectorAll('input[type="range"], button').forEach(function(control) {
-        control.disabled = injured;
-    });
-};
-window.selectTrainingPlayer = function(playerId) {
-    if (!window.GM_TRAINING_PLAYER_CFG || !window.GM_TRAINING_PLAYER_CFG.players) return;
-    var cfg = window.GM_TRAINING_PLAYER_CFG;
-    var player = cfg.players[playerId];
-    if (!player) return;
-    var row = player.row || {};
-    var current = player.current || {};
-    var hidden = document.getElementById('training-player-id');
-    if (hidden) hidden.value = playerId;
-    var label = document.getElementById('selected-player-label');
-    if (label) label.textContent = player.name + ' (' + player.position + ')';
-    cfg.fields.forEach(function(field) {
-        var value = parseInt(row[field] || 0, 10) || 0;
-        var cur = parseInt(current[field] ?? 50, 10) || 0;
-        var slider = document.getElementById('sl_' + field);
-        if (slider) {
-            slider.value = value;
-            slider.setAttribute('data-current-skill', cur);
-        }
-        var lbl = document.getElementById('lbl_' + field);
-        if (lbl) lbl.textContent = value;
-        // The Lv badge and its bar are rendered server-side for the player loaded with the
-        // page: without this they would keep showing that player's skills after a switch.
-        var lv = document.getElementById('lv_' + field);
-        if (lv) lv.textContent = cur;
-        var bar = document.getElementById('bar_' + field);
-        if (bar) bar.style.width = cur + '%';
-        window.updateTrainingProjection(field, value);
-    });
-    document.querySelectorAll('.player-train-item').forEach(function(btn) {
-        btn.classList.toggle('active', parseInt(btn.dataset.playerId || '0', 10) === parseInt(playerId, 10));
-    });
-    window.setTrainingInjuryState(player);
-    window.recalc();
-    if (typeof window._gmLoadPlayerProgress === 'function') {
-        window._gmLoadPlayerProgress(playerId);
-    }
-    if (typeof window._gmLoadForecast === 'function') {
-        window._gmLoadForecast(playerId);
-    }
-};
-window.applyTrainingPreset = function(mode) {
-    if (!window.GM_TRAINING_PLAYER_CFG || !window.GM_TRAINING_PLAYER_CFG.players) return;
-    var cfg = window.GM_TRAINING_PLAYER_CFG;
-    var playerId = parseInt(document.getElementById('training-player-id')?.value || cfg.selectedPlayerId || 0, 10);
-    var player = cfg.players[playerId];
-    if (!player) return;
-    var current = player.current || {};
-    var preset = mode === 'role' ? (cfg.presets[player.position] || cfg.presets['MF']) : cfg.presets['balanced'];
-    cfg.fields.forEach(function(field) {
-        var value = parseInt(preset[field] || 0, 10) || 0;
-        var slider = document.getElementById('sl_' + field);
-        if (slider) {
-            slider.value = value;
-            slider.setAttribute('data-current-skill', parseInt(current[field] ?? 50, 10) || 0);
-        }
-        var lbl = document.getElementById('lbl_' + field);
-        if (lbl) lbl.textContent = value;
-        window.updateTrainingProjection(field, value);
-    });
-    window.recalc();
-};
-window.recalc = function() {
-    if (CURRENT_TAB === 'fisico') {
-        var gymT = 0, techT = 0;
-        GYM_FIELDS.forEach(function(f){ var s = document.getElementById('sl_' + f); if (s) gymT += parseInt(s.value)||0; });
-        TECH_FIELDS.forEach(function(f){ var s = document.getElementById('sl_' + f); if (s) techT += parseInt(s.value)||0; });
-        var gymSticky = document.getElementById('gym-pts-sticky'); if (gymSticky) { gymSticky.textContent = gymT + '/100'; gymSticky.style.color = gymT > GYM_CAP ? 'var(--accent-red)' : 'var(--accent-green)'; }
-        var techSticky = document.getElementById('tech-pts-sticky'); if (techSticky) { techSticky.textContent = techT + '/100'; techSticky.style.color = techT > TECH_CAP ? 'var(--accent-red)' : 'var(--gold)'; }
-        var gymBarSticky = document.getElementById('gym-bar-sticky'); if (gymBarSticky) gymBarSticky.style.width = Math.min(100, gymT) + '%';
-        var techBarSticky = document.getElementById('tech-bar-sticky'); if (techBarSticky) techBarSticky.style.width = Math.min(100, techT) + '%';
-
-        var load = Math.min(100, gymT);
-        var loadLabel = document.getElementById('load-label');
-        var frLabel = document.getElementById('freshness-impact');
-        var warn = document.getElementById('match-week-warning');
-        if (loadLabel) {
-            var txt = '';
-            var col = 'var(--text-secondary)';
-            if (load >= 70) { txt = 'Heavy'; col = 'var(--accent-red)'; }
-            else if (load >= 45) { txt = 'Moderato'; col = 'var(--gold)'; }
-            else if (load >= 20) { txt = 'Light'; col = 'var(--accent-green)'; }
-            else { txt = 'Rest'; col = 'var(--accent-blue)'; }
-            loadLabel.textContent = txt + ' (' + load + ')';
-            loadLabel.style.color = col;
-        }
-        if (frLabel) {
-            // Freshness delta = pure linear function of gym allocation (forma+cond).
-            // Mirrors PhysicalHelper::dailyFreshnessDelta exactly: gym cap 100, 0→+10, 100→0.
-            var phpRound = function(x) { return Math.sign(x) * Math.round(Math.abs(x)); };
-            var gymSum = Math.max(0, Math.min(100, gymT));
-            var delta = phpRound(10.0 - gymSum / 10.0);
-            var sign = delta > 0 ? '+' : '';
-            frLabel.textContent = sign + delta;
-            frLabel.style.color = delta < 0 ? 'var(--accent-red)' : 'var(--accent-green)';
-        }
-        if (warn) {
-            warn.style.display = (MATCH_SOON && load > 60) ? 'block' : 'none';
-        }
-        return;
-    }
-    if (CURRENT_TAB === 'tattico') {
-        var sumGroup = function(fields) {
-            return fields.reduce(function(total, field) {
-                var input = document.getElementById('sl_' + field);
-                return total + (input ? parseInt(input.value) || 0 : 0);
-            }, 0);
-        };
-        var focus = sumGroup(FOCUS_TACTIC_FIELDS);
-        var organization = sumGroup(ORGANIZATION_TACTIC_FIELDS);
-        var focusSticky = document.getElementById('focus-pts-sticky'); if (focusSticky) { focusSticky.textContent = focus + '/100'; focusSticky.style.color = focus > TACTIC_CAP ? 'var(--accent-red)' : 'var(--gold)'; }
-        var organizationSticky = document.getElementById('organization-pts-sticky'); if (organizationSticky) { organizationSticky.textContent = organization + '/100'; organizationSticky.style.color = organization > TACTIC_CAP ? 'var(--accent-red)' : 'var(--gold)'; }
-        var focusBarSticky = document.getElementById('focus-bar-sticky'); if (focusBarSticky) focusBarSticky.style.width = Math.min(100, focus) + '%';
-        var organizationBarSticky = document.getElementById('organization-bar-sticky'); if (organizationBarSticky) organizationBarSticky.style.width = Math.min(100, organization) + '%';
-    }
-};
-if (CURRENT_TAB === 'fisico' && window.GM_TRAINING_PLAYER_CFG) {
-    window.setTrainingInjuryState(
-        window.GM_TRAINING_PLAYER_CFG.players[window.GM_TRAINING_PLAYER_CFG.selectedPlayerId] || null
-    );
-}
-window.recalc();
-JS;
-$this->registerJs($js);
-?>
+<?php TrainingIndexAsset::register($this); ?>

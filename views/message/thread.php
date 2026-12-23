@@ -35,7 +35,7 @@ foreach (array_reverse($messages) as $m) {
         <span class="text-muted-gm small"><?= Yii::t('app', '{n} messages left today', ['n' => $remaining]) ?></span>
     </div>
 
-    <div class="gm-card mb-3" id="gm-message-thread" data-confirm-message="<?= Html::encode(Yii::t('app', 'Report this message as spam/abuse?')) ?>" style="max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:.5rem">
+    <div class="gm-card mb-3" id="gm-message-thread" data-report-message="<?= Html::encode(Yii::t('app', 'Report this message as spam/abuse?')) ?>" style="max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:.5rem">
         <?php if (empty($messages)): ?>
             <p class="text-muted-gm text-center mb-0"><?= Yii::t('app', 'No messages yet. Say hello!') ?></p>
         <?php endif; ?>

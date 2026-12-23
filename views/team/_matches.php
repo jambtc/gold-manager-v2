@@ -22,27 +22,8 @@ $seasons = [];
 foreach ($filters->seasons as $season) {
     $seasons[$season] = Yii::t('app', 'Season {season}', ['season' => $season]);
 }
+\app\assets\ClubMatchesAsset::register($this);
 ?>
-<style>
-#club-matches .pagination { gap: .25rem; list-style: none; padding: 0; }
-#club-matches .pagination li > a, #club-matches .pagination li > span {
-    display: block; padding: .35rem .65rem; border: 1px solid var(--border); border-radius: 4px;
-}
-#club-matches .pagination .active > a { color: var(--gold); border-color: var(--gold); }
-@media (max-width: 767.98px) {
-    #club-matches table, #club-matches tbody { display: block; width: 100%; }
-    #club-matches thead { display: none; }
-    #club-matches tbody tr {
-        display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
-        gap: .25rem; padding: .75rem 0; border-bottom: 1px solid var(--border);
-    }
-    #club-matches tbody td { border: 0; padding: .15rem; min-width: 0; overflow-wrap: anywhere; }
-    #club-matches tbody td:nth-child(1), #club-matches tbody td:nth-child(2) { grid-column: 1 / -1; }
-    #club-matches tbody td:nth-child(2) { color: var(--text-secondary); }
-    #club-matches tbody td:nth-child(5) { text-align: right; }
-    #club-matches tbody td:nth-child(7) { grid-column: 2 / -1; }
-}
-</style>
 <section id="club-matches" class="mt-4" style="scroll-margin-top:90px" aria-labelledby="club-matches-title">
     <h2 id="club-matches-title" class="h4 mb-3"><?= Html::encode(Yii::t('app', 'Club matches')) ?></h2>
     <?= Html::beginForm(['/team/profile', 'id' => (int) $team->id], 'get', ['class' => 'row g-2 align-items-end mb-3']) ?>

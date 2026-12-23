@@ -1,0 +1,21 @@
+/* Minimal public layout for shared result pages (views/layouts/share.php, SIP-0223). */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+    margin: 0; min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+    color: #e2e8f0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 1.25rem;
+}
+.gm-share-wrap { width: 100%; max-width: 640px; }
+.gm-brand { text-align: center; margin-bottom: 1.25rem; }
+.gm-brand img { width: 56px; height: 56px; vertical-align: middle; }
+.gm-brand span { font-weight: 800; letter-spacing: .04em; color: #f59e0b; font-size: 1.15rem; margin-left: .5rem; }
+.gm-footer { text-align: center; margin-top: 1.5rem; font-size: .8rem; color: #64748b; }
+.gm-cta {
+    display: inline-block; margin-top: 1rem; padding: .7rem 1.6rem;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #0f172a;
+    font-weight: 800; text-decoration: none; border-radius: .6rem;
+}

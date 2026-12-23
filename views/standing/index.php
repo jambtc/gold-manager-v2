@@ -53,7 +53,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
         <div class="d-flex gap-2 align-items-center flex-wrap">
             <?= Html::a('<i class="bi bi-stars"></i>', ['/hall-of-fame/index', 'kind' => 'league'], ['class' => 'btn btn-outline-gold btn-sm', 'title' => Yii::t('app', 'Hall of Fame')]) ?>
             <!-- Competition switcher -->
-            <select onchange="window.location.href='<?= Url::to(['/standing/index']) ?>?competitionId='+this.value"
+            <select data-gm-nav-param="competitionId" data-gm-nav-url="<?= Html::encode(Url::to(['/standing/index'])) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Competition')) ?>"
                     style="background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.4rem .75rem;font-size:.82rem">
                 <?php foreach ($allComps as $c): ?>
                 <option value="<?= $c->id ?>" <?= $c->id === $competition->id ? 'selected' : '' ?> style="background:#1e293b">
@@ -61,7 +61,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                 </option>
                 <?php endforeach; ?>
             </select>
-            <select onchange="window.location.href='<?= Url::to(['/standing/index', 'competitionId' => $competition->id]) ?>&season='+this.value"
+            <select data-gm-nav-param="season" data-gm-nav-url="<?= Html::encode(Url::to(['/standing/index', 'competitionId' => $competition->id])) ?>"
                     aria-label="<?= Html::encode(Yii::t('app', 'Season')) ?>"
                     style="background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.4rem .75rem;font-size:.82rem">
                 <?php foreach ($availableSeasons as $season): ?>

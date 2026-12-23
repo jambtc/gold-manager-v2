@@ -52,8 +52,6 @@
         window.gmConfirm(message).then(function (ok) {
           if (ok) submit();
         });
-      } else if (window.confirm(message)) {
-        submit();
       }
       return;
     }

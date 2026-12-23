@@ -17,5 +17,6 @@ class PlayerViewAsset extends AssetBundle
         // SIP-0281: 3D heatmap with a non-graphical alternative.
         'bundles/player/pitch-heatmap-3d.js',
     ];
-    public $depends = [AppAsset::class];
+    // GM_PLAYER_HEATMAP(_LABELS) come from the view JSON data blocks.
+    public $depends = [AppAsset::class, JsonGlobalsAsset::class];
 }

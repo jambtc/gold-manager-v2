@@ -18,7 +18,7 @@ declare(strict_types=1);
 /** @var int $loanTotal */
 /** @var int $pendingCount */
 
-use app\assets\TransferMarketAsset;
+use app\assets\TransferLoansAsset;
 use app\components\FixtureViewHelper;
 use app\components\PlayerAttributeHelper;
 use app\components\UiIconHelper;
@@ -28,7 +28,7 @@ use yii\helpers\Url;
 
 $this->title = Yii::t('app', 'Loan Market');
 $this->params['breadcrumbs'][] = $this->title;
-TransferMarketAsset::register($this);
+TransferLoansAsset::register($this);
 
 $loanOfferNow = time();
 $loanOfferUrgencyWindow = 6 * 3600;
@@ -96,16 +96,13 @@ $footLbl = static fn(string $f): string => match ($f) {
             <?= Html::beginForm(
                 ['/transfer/accept-offer', 'id' => (int) $urgentOffer->id],
                 'post',
-                [
-                    'class' => 'd-inline',
-                    'data-market-confirm-form' => '1',
-                    'data-confirm-message' => Yii::t('app', 'Accept the loan offer from {team} for €{amount}? The player will move immediately.', [
-                        'team' => $uoTeamName,
-                        'amount' => $uoAmount,
-                    ]),
-                ]
+                ['class' => 'd-inline']
             ) ?>
-                <button type="submit" class="btn btn-gold btn-sm">
+                <button type="submit" class="btn btn-gold btn-sm"
+                        data-gm-confirm="<?= Html::encode(Yii::t('app', 'Accept the loan offer from {team} for €{amount}? The player will move immediately.', [
+                            'team' => $uoTeamName,
+                            'amount' => $uoAmount,
+                        ])) ?>">
                     <i class="bi bi-check2-circle" aria-hidden="true"></i> <?= Yii::t('app', 'Accept loan now') ?>
                 </button>
             <?= Html::endForm() ?>
@@ -288,8 +285,8 @@ $footLbl = static fn(string $f): string => match ($f) {
                             </div>
                         </div>
                         <?= Html::beginForm(['/transfer/delist', 'id' => (int) $transfer->id], 'post', ['class' => 'd-inline']) ?>
-                            <button class="btn btn-outline-danger btn-sm" type="button"
-                                    onclick="window.gmConfirm('<?= Yii::t('app', 'Withdraw loan listing for') ?> <?= Html::encode($p->name) ?>?').then(function(ok){if(ok)this.closest('form').submit();}.bind(this))">
+                            <button class="btn btn-outline-danger btn-sm" type="submit"
+                                    data-gm-confirm="<?= Html::encode(Yii::t('app', 'Withdraw loan listing for') . ' ' . $p->name . '?') ?>">
                                 <?= Yii::t('app', 'Withdraw') ?>
                             </button>
                         <?= Html::endForm() ?>
@@ -343,14 +340,14 @@ $footLbl = static fn(string $f): string => match ($f) {
                             </div>
                             <div class="d-flex gap-1">
                                 <?= Html::beginForm(['/transfer/accept-offer', 'id' => (int) $offer->id], 'post', ['class' => 'd-inline']) ?>
-                                    <button type="button" class="btn btn-gold btn-sm"
-                                            onclick="window.gmConfirm('<?= Yii::t('app', 'Accept loan offer for') ?> <?= Html::encode($p->name) ?>?').then(function(ok){if(ok)this.closest('form').submit();}.bind(this))">
+                                    <button type="submit" class="btn btn-gold btn-sm"
+                                            data-gm-confirm="<?= Html::encode(Yii::t('app', 'Accept loan offer for') . ' ' . $p->name . '?') ?>">
                                         <?= Yii::t('app', 'Accept') ?>
                                     </button>
                                 <?= Html::endForm() ?>
                                 <?= Html::beginForm(['/transfer/reject-offer', 'id' => (int) $offer->id], 'post', ['class' => 'd-inline']) ?>
-                                    <button type="button" class="btn btn-outline-danger btn-sm"
-                                            onclick="window.gmConfirm('<?= Yii::t('app', 'Reject loan offer for') ?> <?= Html::encode($p->name) ?>?').then(function(ok){if(ok)this.closest('form').submit();}.bind(this))">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"
+                                            data-gm-confirm="<?= Html::encode(Yii::t('app', 'Reject loan offer for') . ' ' . $p->name . '?') ?>">
                                         <?= Yii::t('app', 'Reject') ?>
                                     </button>
                                 <?= Html::endForm() ?>
@@ -395,66 +392,3 @@ $footLbl = static fn(string $f): string => match ($f) {
         </div>
     </div>
 </div>
-
-<?php $this->registerJs(<<<JS
-(function () {
-    function fmtRemaining(sec) {
-        sec = Math.max(0, sec | 0);
-        var d = Math.floor(sec / 86400);
-        var h = Math.floor((sec % 86400) / 3600);
-        var m = Math.floor((sec % 3600) / 60);
-        var s = sec % 60;
-        if (d > 0) return d + 'g ' + h + 'h ' + m + 'm ' + s + 's';
-        if (h > 0) return h + 'h ' + m + 'm ' + s + 's';
-        if (m > 0) return m + 'm ' + s + 's';
-        return s + 's';
-    }
-
-    function tickCountdowns() {
-        var now = Math.floor(Date.now() / 1000);
-        document.querySelectorAll('.auction-countdown[data-expires]').forEach(function (el) {
-            var exp = parseInt(el.getAttribute('data-expires') || '0', 10);
-            var pref = el.getAttribute('data-prefix') || '';
-            if (!exp || isNaN(exp)) { el.textContent = '--'; return; }
-            var rem = exp - now;
-            if (rem <= 0) {
-                el.textContent = 'scaduta';
-                el.classList.remove('text-warning');
-                el.classList.add('text-danger');
-                return;
-            }
-            el.textContent = pref + fmtRemaining(rem);
-        });
-    }
-    tickCountdowns();
-    setInterval(tickCountdowns, 1000);
-
-    var bidModalEl = document.getElementById('bidModal');
-    if (bidModalEl) {
-        var bidModal = new bootstrap.Modal(bidModalEl);
-        document.querySelectorAll('.js-bid-open').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var ask        = parseInt(btn.dataset.ask || '0', 10);
-                var currentBid = parseInt(btn.dataset.currentBid || '0', 10);
-                var fmt        = function (n) { return '€' + n.toLocaleString('it-IT'); };
-
-                document.getElementById('bidModalLabel').textContent = btn.dataset.player || '—';
-                document.getElementById('bidModalType').textContent  = btn.dataset.type   || '';
-                document.getElementById('bidModalAsk').textContent   = fmt(ask);
-                document.getElementById('bidModalForm').action       = btn.dataset.action || '';
-                document.getElementById('bidModalAmount').value      = currentBid > 0 ? currentBid : ask;
-
-                bidModal.show();
-                setTimeout(function () { document.getElementById('bidModalAmount').focus(); }, 300);
-            });
-        });
-
-        document.getElementById('bidModalConfirm').addEventListener('click', function () {
-            var amount = parseInt(document.getElementById('bidModalAmount').value, 10);
-            if (!amount || amount < 1) { return; }
-            document.getElementById('bidModalFee').value = amount;
-            document.getElementById('bidModalForm').submit();
-        });
-    }
-}());
-JS); ?>

@@ -60,8 +60,6 @@ return [
     'Generate API specification' => 'Genera specifica API',
     'OpenAPI scanner unavailable; generated fallback specification.' => 'Scanner OpenAPI non disponibile; generata specifica di riserva.',
     'Unable to export the API specification.' => 'Impossibile esportare la specifica API.',
-    ' days.' => '',
-    ' to start construction? Capacity grows in ' => '',
     '%s challenges you for %s.' => '',
     '({min}–{max})' => '',
     '+% attack strength on counter' => '+% forza attacco in ripartenza',
@@ -3392,4 +3390,13 @@ return [
 
     // SIP-0307 lot 11 (objectives: manager reputation badge)
     '{tier} Manager' => 'Manager {tier}',
+
+    // Inline JS removed from the views (confirmations, errors, pending page)
+    'Spend €{amount} to build {name} Lv {level}? Completes in {days} days.' => 'Spendere €{amount} per costruire {name} Lv {level}? Completa in {days} giorni.',
+    'Spend €{amount} to start construction? Capacity grows in {days} days.' => 'Spendere €{amount} per avviare i lavori? La capienza cresce in {days} giorni.',
+    'Release this player?' => 'Svincolare questo giocatore?',
+    'Team ready! Redirecting…' => 'Squadra pronta! Reindirizzamento…',
+    'Error building the automatic lineup.' => 'Errore nella formazione automatica.',
+    'Error saving settings.' => 'Errore nel salvataggio delle impostazioni.',
+    'Error saving the role.' => 'Errore nel salvataggio del ruolo.',
 ];

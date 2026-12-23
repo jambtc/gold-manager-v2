@@ -16,7 +16,6 @@ use yii\bootstrap5\NavBar;
 use yii\helpers\Html;
 use yii\helpers\Json;
 use yii\helpers\Url;
-use yii\web\View;
 
 /** @var User|null $identity */
 $identity = Yii::$app->user->identity;
@@ -175,18 +174,17 @@ if ($isAdmin):
     $notificationsStreamUrl = getenv('GM_NOTIFICATIONS_STREAM_URL') === '1'
         ? '/notifications-stream/'
         : Url::to(['/notification/stream']);
-    $this->registerJs(
-        'window.GM_HEADER_NOTIFICATIONS = ' . Json::htmlEncode([
-            'enabled' => true,
-            'initialUnread' => $unreadNews,
-            'lastEventId' => 0,
-            'streamUrl' => $notificationsStreamUrl,
-            'pollUrl' => Url::to(['/notification/poll']),
-            'pollMs' => 12000,
-        ]) . ';',
-        View::POS_HEAD
-    );
+    // Config read by web/bundles/layout/header-notifications.js (non-executable JSON block).
+    $headerNotificationsConfig = Json::htmlEncode([
+        'enabled' => true,
+        'initialUnread' => $unreadNews,
+        'lastEventId' => 0,
+        'streamUrl' => $notificationsStreamUrl,
+        'pollUrl' => Url::to(['/notification/poll']),
+        'pollMs' => 12000,
+    ]);
 ?>
+<script type="application/json" id="gm-header-notifications-config"><?= $headerNotificationsConfig ?></script>
 <header class="gm-topbar">
     <a class="gm-brand" href="<?= Yii::$app->homeUrl ?>"><img src="<?= Yii::getAlias('@web/img/favicon.svg') ?>" alt=""> GOLD <span>MANAGER</span></a>
     <nav class="gm-icon-nav">

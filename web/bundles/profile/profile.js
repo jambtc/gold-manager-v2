@@ -98,11 +98,9 @@
             var run = function () {
                 post(root.dataset.revokeUrl, {}, function (r) { if (r.ok) location.reload(); });
             };
-            if (typeof window.gmConfirm === 'function') {
-                window.gmConfirm(t('revokeConfirm')).then(function (ok) { if (ok) run(); });
-                return;
-            }
-            if (confirm(t('revokeConfirm'))) run();
+            // Without the game modal nothing happens: never fall back to the browser dialog.
+            if (typeof window.gmConfirm !== 'function') return;
+            window.gmConfirm(t('revokeConfirm')).then(function (ok) { if (ok) run(); });
         });
     }
 

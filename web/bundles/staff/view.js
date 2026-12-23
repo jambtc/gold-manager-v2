@@ -61,6 +61,15 @@
         });
     });
 
+    // "Go to market" links on empty roles: open the market tab.
+    document.querySelectorAll('[data-open-tab]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            var tab = document.getElementById(link.dataset.openTab);
+            if (tab) tab.click();
+        });
+    });
+
     // ── Bid modal ────────────────────────────────────────────────────────────
 
     var modalEl = document.getElementById('staffBidModal');

@@ -94,31 +94,10 @@ foreach ($flashMap as $key => $icon) {
         }
     }
 }
-if ($flashes) {
-    $json = Json::htmlEncode($flashes);
-    $this->registerJs(<<<JS
-(function(){
-    var msgs = {$json};
-    msgs.forEach(function(m, i) {
-        setTimeout(function() {
-            Swal.fire({
-                icon: m.icon,
-                text: m.text,
-                toast: true,
-                position: 'top-end',
-                showConfirmButton: false,
-                timer: 4000,
-                timerProgressBar: true,
-                background: 'var(--card-bg)',
-                color: '#fff',
-                customClass: { popup: 'gm-swal-toast' }
-            });
-        }, i * 300);
-    });
-})();
-JS);
-}
 ?>
+<?php if ($flashes): ?>
+<script type="application/json" id="gm-flash-messages"><?= Json::htmlEncode($flashes) ?></script>
+<?php endif; ?>
 <?php $this->endBody() ?>
 <div class="modal fade" id="gmConfirmModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
