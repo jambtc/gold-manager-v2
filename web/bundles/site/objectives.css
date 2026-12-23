@@ -24,6 +24,8 @@
 .ob-mandate-kicker { font-size: .72rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: .25rem; }
 .ob-mandate-pos { font-size: .82rem; margin-top: .25rem; color: #fbbf24; }
 .ob-mandate.is-achieved .ob-mandate-pos { color: #4ade80; }
+.ob-mandate .bi-clipboard-check { color: var(--gold); }
+.ob-mandate .ob-mandate-ok { color: #4ade80; }
 
 .ob-cols { display: grid; grid-template-columns: 1fr 2fr; gap: 1.1rem; margin-bottom: 1.1rem; }
 @media (max-width: 860px) { .ob-cols { grid-template-columns: 1fr; } }

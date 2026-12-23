@@ -11,6 +11,7 @@ $this->title = Yii::t('app', 'Login');
 
 <div class="auth-page">
     <div class="auth-card">
+        <h1 class="visually-hidden"><?= Html::encode($this->title) ?></h1>
 
         <a href="<?= Yii::$app->homeUrl ?>" class="auth-logo">
             GOLD <span>MANAGER</span>
@@ -47,9 +48,8 @@ $this->title = Yii::t('app', 'Login');
 
         <div class="mb-3">
             <?= $form->field($model, 'rememberMe')->checkbox([
-                'label'       => Yii::t('app', 'Remember me'),
-                'labelOptions'=> ['class' => 'form-check-label text-secondary small'],
-            ]) ?>
+                'labelOptions' => ['class' => 'form-check-label text-secondary small'],
+            ])->label(Yii::t('app', 'Remember me')) ?>
         </div>
 
         <?= Html::submitButton(Yii::t('app', 'Login'), ['class' => 'btn-auth', 'name' => 'login-button']) ?>
