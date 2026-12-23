@@ -1,7 +1,11 @@
 (function () {
     "use strict";
 
-    var cfg = window.GM_HEADER_NOTIFICATIONS || null;
+    var cfg = null;
+    var cfgEl = document.getElementById("gm-header-notifications-config");
+    if (cfgEl) {
+        try { cfg = JSON.parse(cfgEl.textContent || "null"); } catch (e) { cfg = null; }
+    }
     if (!cfg || !cfg.enabled) return;
 
     var bell = document.getElementById("gm-news-bell");

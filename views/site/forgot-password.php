@@ -6,27 +6,13 @@
 /** @var string $error */
 
 use yii\helpers\Html;
-use yii\helpers\Json;
 
 $this->title = Yii::t('app', 'Forgot password');
 ?>
 
-<?php if ($sent): ?>
-    <?php
-    $this->registerJs(
-        "Swal.fire({icon:'success',toast:true,position:'top-end',showConfirmButton:false,timer:4500,timerProgressBar:true,background:'var(--card-bg)',color:'#fff',text:" . Json::htmlEncode(Yii::t('app', 'If an account exists for that email, a reset link has been sent.')) . "});"
-    );
-    ?>
-<?php elseif ($error): ?>
-    <?php
-    $this->registerJs(
-        "Swal.fire({icon:'error',toast:true,position:'top-end',showConfirmButton:false,timer:4500,timerProgressBar:true,background:'var(--card-bg)',color:'#fff',text:" . Json::htmlEncode($error) . "});"
-    );
-    ?>
-<?php endif; ?>
-
 <div class="auth-page">
     <div class="auth-card">
+        <h1 class="visually-hidden"><?= Html::encode($this->title) ?></h1>
 
         <a href="<?= Yii::$app->homeUrl ?>" class="auth-logo">
             GOLD <span>MANAGER</span>
@@ -44,10 +30,17 @@ $this->title = Yii::t('app', 'Forgot password');
                 <?= Html::a('← ' . Yii::t('app', 'Back to login'), ['/site/login']) ?>
             </div>
         <?php else: ?>
+            <?php if ($error !== ''): ?>
+                <div class="auth-alert" role="alert">
+                    <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                    <?= Html::encode($error) ?>
+                </div>
+            <?php endif; ?>
+
             <?= Html::beginForm(['/site/forgot-password'], 'post') ?>
             <div class="auth-input-group">
-                <label class="form-label small text-secondary"><?= Yii::t('app', 'Email') ?></label>
-                <input type="email" name="email" value="<?= Html::encode($email) ?>"
+                <label for="forgot-email" class="form-label small text-secondary"><?= Yii::t('app', 'Email') ?></label>
+                <input type="email" id="forgot-email" name="email" value="<?= Html::encode($email) ?>" autocomplete="email"
                        class="form-control" placeholder="<?= Html::encode(Yii::t('app', 'your@email.com')) ?>" required autofocus>
             </div>
             <button type="submit" class="btn-auth"><?= Yii::t('app', 'Send reset link') ?></button>

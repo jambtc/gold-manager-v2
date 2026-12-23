@@ -102,7 +102,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
         </div>
 
         <!-- Live stats bar -->
-        <div id="landing-stats" class="guest-hero__stats" aria-label="<?= Html::encode(Yii::t('app', 'Live statistics')) ?>">
+        <div id="landing-stats" class="guest-hero__stats" data-stats-url="<?= Html::encode($statsUrl) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Live statistics')) ?>">
             <div class="guest-hero__stat">
                 <strong id="stat-managers">—</strong>
                 <span><?= Yii::t('app', 'Managers') ?></span>
@@ -189,7 +189,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
             foreach ($features as $i => [$icon, $color, $title, $desc]):
             ?>
                 <div class="col-sm-6 col-lg-3">
-                    <div class="gm-card h-100 p-3" style="transition:transform .15s,border-color .15s" onmouseover="this.style.transform='translateY(-3px)';this.style.borderColor='rgba(245,158,11,.35)'" onmouseout="this.style.transform='';this.style.borderColor=''">
+                    <div class="gm-card guest-feature-card h-100 p-3" style="transition:transform .15s,border-color .15s">
                         <div style="width:40px;height:40px;background:<?= $color ?>1a;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:.85rem">
                             <i class="bi <?= $icon ?>" style="color:<?= $color ?>;font-size:1.1rem"></i>
                         </div>
@@ -238,7 +238,6 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
     </div>
 
     <?php
-    $this->registerJs('window.gmStatsUrl=' . \yii\helpers\Json::htmlEncode($statsUrl) . ';', \yii\web\View::POS_HEAD);
     DashboardAsset::register($this);
     ?>
 
@@ -355,9 +354,9 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
     <?php if ($timeTravelEnabled): ?>
         <div class="d-flex gap-2 mb-4 flex-wrap">
             <?= Html::beginForm(['/test-time/advance-day'], 'post', ['class' => 'd-inline']) ?>
-            <button type="button"
+            <button type="submit"
                 class="btn btn-outline-warning btn-sm"
-                onclick="window.gmConfirm('<?= Yii::t('app', 'Test operation: advance by 1 day?') ?>').then(function(ok){if(ok)this.closest('form').submit();}.bind(this))">
+                data-gm-confirm="<?= Html::encode(Yii::t('app', 'Test operation: advance by 1 day?')) ?>">
                 <i class="bi bi-fast-forward"></i> <?= Yii::t('app', '+1 day (test)') ?>
             </button>
             <?= Html::endForm() ?>

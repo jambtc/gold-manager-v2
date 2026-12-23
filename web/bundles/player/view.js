@@ -52,8 +52,6 @@
         window.gmConfirm(message).then(function (ok) {
           if (ok) submit();
         });
-      } else if (window.confirm(message)) {
-        submit();
       }
       return;
     }
@@ -109,7 +107,10 @@
     if (dismissButton) {
       event.preventDefault();
       hideModal(document.getElementById(dismissButton.dataset.gmDismissModal || ''));
+      return;
     }
+    // The promote modal (data-bs-toggle="modal"/data-bs-dismiss="modal") and the seasonal
+    // forecast collapse are handled globally by web/js/bootstrap-shim.js.
   });
 
   document.addEventListener('click', function (event) {

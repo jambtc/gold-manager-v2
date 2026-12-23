@@ -1,0 +1,4 @@
+/* Loaded only inside <noscript>: without JS the 3D views stay hidden, so the
+   text fallbacks of the pitch and formation partials are shown instead. */
+#pitch-lineups[hidden], #pitch-3d-unavailable[hidden],
+#formation-text-controls[hidden], #formation-scene-unavailable[hidden] { display: block !important; }

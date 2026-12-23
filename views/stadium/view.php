@@ -83,13 +83,12 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                         'maxLevel' => ClubInfrastructure::getMaxLevel((string) $building->type),
                     ];
                 }
-                $this->registerJs(
-                    'window.GM_STADIUM_LEVEL = ' . (int) $stadium->level . ';'
-                    . 'window.GM_STADIUM_AMENITIES = ' . Json::htmlEncode($amenityLevels) . ';'
-                    . 'window.GM_STADIUM_INFRASTRUCTURE = ' . Json::htmlEncode($infrastructureLevels) . ';',
-                    \yii\web\View::POS_HEAD
-                );
                 ?>
+                <script type="application/json" id="stadium-3d-data"><?= Json::htmlEncode([
+                    'level' => (int) $stadium->level,
+                    'amenities' => $amenityLevels,
+                    'infrastructure' => $infrastructureLevels,
+                ]) ?></script>
                 <div class="row g-3">
                     <div class="col-7">
                         <?= $stat(Yii::t('app', 'Capacity'), number_format($stadium->capacity, 0, ',', '.'), 'var(--text-primary)') ?>
@@ -114,8 +113,7 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                     </div>
                     <input type="range" name="ticket_price" id="comp-slider"
                            min="5" max="200" step="1" value="<?= $stadium->ticket_price ?>"
-                           style="width:100%;accent-color:var(--gold);margin-bottom:.3rem"
-                           oninput="window.updateComp(this.value)">
+                           style="width:100%;accent-color:var(--gold);margin-bottom:.3rem">
                     <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text-secondary);margin-bottom:.5rem">
                         <span><?= Yii::t('app', '€5 max attendance') ?></span><span><?= Yii::t('app', '€200 max revenue/ticket') ?></span>
                     </div>
@@ -130,8 +128,7 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                     </div>
                     <input type="range" name="friendly_ticket_price" id="friendly-slider"
                            min="0" max="100" step="1" value="<?= $stadium->friendly_ticket_price ?>"
-                           style="width:100%;accent-color:var(--accent-blue);margin-bottom:.3rem"
-                           oninput="window.updateFriendly(this.value)">
+                           style="width:100%;accent-color:var(--accent-blue);margin-bottom:.3rem">
                     <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text-secondary);margin-bottom:.5rem">
                         <span><?= Yii::t('app', '€0 free (more spectators)') ?></span><span><?= Yii::t('app', '€100 premium') ?></span>
                     </div>
@@ -228,17 +225,15 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                 <?= Html::hiddenInput('size', (string) Stadium::EXPANSION_SIZE_LARGE) ?>
                 <?= Html::endForm() ?>
                 <div class="d-flex flex-column gap-2 mb-3">
-                    <button type="button"
-                            class="btn <?= $expansionSize === Stadium::EXPANSION_SIZE_STANDARD ? 'btn-gold' : 'btn-outline-secondary' ?> w-100 fw-bold py-2 px-3"
-                            onclick="document.getElementById('frmExpansionStandard').submit()">
+                    <button type="submit" form="frmExpansionStandard"
+                            class="btn <?= $expansionSize === Stadium::EXPANSION_SIZE_STANDARD ? 'btn-gold' : 'btn-outline-secondary' ?> w-100 fw-bold py-2 px-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <span>+<?= number_format(Stadium::EXPANSION_SIZE_STANDARD, 0, ',', '.') ?> <?= Yii::t('app', 'seats') ?></span>
                             <span>€<?= number_format($stadium->upgrade_cost, 0, ',', '.') ?></span>
                         </div>
                     </button>
-                    <button type="button"
-                            class="btn <?= $expansionSize === Stadium::EXPANSION_SIZE_LARGE ? 'btn-gold' : 'btn-outline-secondary' ?> w-100 fw-bold py-2 px-3"
-                            onclick="document.getElementById('frmExpansionLarge').submit()">
+                    <button type="submit" form="frmExpansionLarge"
+                            class="btn <?= $expansionSize === Stadium::EXPANSION_SIZE_LARGE ? 'btn-gold' : 'btn-outline-secondary' ?> w-100 fw-bold py-2 px-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <span>+<?= number_format(Stadium::EXPANSION_SIZE_LARGE, 0, ',', '.') ?> <?= Yii::t('app', 'seats') ?></span>
                             <span>
@@ -271,8 +266,8 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                     <?php elseif ($team->budget >= $expansionCost): ?>
                         <?= Html::beginForm(['stadium/upgrade'], 'post', ['id' => 'frmStadiumUpgrade']) ?>
                         <?= Html::endForm() ?>
-                <button type="button" class="btn btn-gold w-100 fw-bold py-2"
-                        onclick="window.gmConfirm('<?= Yii::t('app', 'Spend €') . number_format($expansionCost, 0, ',', '.') . Yii::t('app', ' to start construction? Capacity grows in ') . (max(3, $stadium->level) * 3) . Yii::t('app', ' days.') ?>').then(function(ok){if(ok)document.getElementById('frmStadiumUpgrade').submit();})">
+                <button type="submit" form="frmStadiumUpgrade" class="btn btn-gold w-100 fw-bold py-2"
+                        data-gm-confirm="<?= Html::encode(Yii::t('app', 'Spend €{amount} to start construction? Capacity grows in {days} days.', ['amount' => number_format($expansionCost, 0, ',', '.'), 'days' => max(3, $stadium->level) * 3])) ?>">
                     <i class="bi bi-arrow-up-circle me-1"></i> <?= Yii::t('app', 'Start construction') ?>
                 </button>
                     <?php else: ?>
@@ -306,8 +301,8 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                 <?= Html::endForm() ?>
 
                 <?php if ($stadium->canRename()): ?>
-                <button type="button" class="btn btn-gold w-100 fw-bold py-2"
-                        onclick="window.gmConfirm('<?= Yii::t('app', 'Rename for €{amount}', ['amount' => number_format($stadium->renameCost(), 0, ',', '.')]) ?>?').then(function(ok){if(ok)document.getElementById('frmStadiumRename').submit();})">
+                <button type="submit" form="frmStadiumRename" formnovalidate class="btn btn-gold w-100 fw-bold py-2"
+                        data-gm-confirm="<?= Html::encode(Yii::t('app', 'Rename for €{amount}', ['amount' => number_format($stadium->renameCost(), 0, ',', '.')]) . '?') ?>">
                     <i class="bi bi-tag me-1"></i> <?= Yii::t('app', 'Rename for €{amount}', ['amount' => number_format($stadium->renameCost(), 0, ',', '.')]) ?>
                 </button>
                 <?php else: ?>
@@ -344,8 +339,8 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                     <?= Html::beginForm(['stadium/repair'], 'post', ['id' => 'frmStadiumRepair']) ?>
                     <?= Html::endForm() ?>
                     <?php if ($team->budget >= $stadium->repairCost()): ?>
-                <button type="button" class="btn btn-gold w-100 fw-bold py-2"
-                        onclick="window.gmConfirm('<?= Yii::t('app', 'Repair for €{amount}', ['amount' => number_format($stadium->repairCost(), 0, ',', '.')]) ?>?').then(function(ok){if(ok)document.getElementById('frmStadiumRepair').submit();})">
+                <button type="submit" form="frmStadiumRepair" class="btn btn-gold w-100 fw-bold py-2"
+                        data-gm-confirm="<?= Html::encode(Yii::t('app', 'Repair for €{amount}', ['amount' => number_format($stadium->repairCost(), 0, ',', '.')]) . '?') ?>">
                     <i class="bi bi-wrench-adjustable me-1"></i> <?= Yii::t('app', 'Repair for €{amount}', ['amount' => number_format($stadium->repairCost(), 0, ',', '.')]) ?>
                 </button>
                     <?php else: ?>
@@ -386,9 +381,11 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                     <div class="d-flex flex-column gap-2">
                         <?php foreach (StadiumDamageIncident::REPAIR_MODES as $mode):
                             $quote = StadiumDamageService::quoteRepair($incident, $mode); ?>
-                        <button type="button" class="btn <?= $team->budget >= $quote['cost'] ? 'btn-gold' : 'btn-outline-secondary' ?> w-100 fw-bold py-2"
+                        <button type="submit" form="frmStadiumDamageRepair<?= (int) $incident->id ?>" class="btn <?= $team->budget >= $quote['cost'] ? 'btn-gold' : 'btn-outline-secondary' ?> w-100 fw-bold py-2"
                                 <?= $team->budget >= $quote['cost'] ? '' : 'disabled' ?>
-                                onclick="window.gmConfirm('<?= Yii::t('app', 'Repair for €{amount}, back in {days} days?', ['amount' => number_format($quote['cost'], 0, ',', '.'), 'days' => $quote['days']]) ?>').then(function(ok){if(ok){document.getElementById('stadium-damage-mode-<?= $incident->id ?>').value='<?= $mode ?>';document.getElementById('frmStadiumDamageRepair<?= $incident->id ?>').submit();}})">
+                                data-repair-mode-input="stadium-damage-mode-<?= (int) $incident->id ?>"
+                                data-repair-mode="<?= Html::encode($mode) ?>"
+                                data-gm-confirm="<?= Html::encode(Yii::t('app', 'Repair for €{amount}, back in {days} days?', ['amount' => number_format($quote['cost'], 0, ',', '.'), 'days' => $quote['days']])) ?>">
                             <?= StadiumDamageIncident::getRepairModeLabel($mode) ?>
                             — €<?= number_format($quote['cost'], 0, ',', '.') ?>
                             (<?= Yii::t('app', '{days} days', ['days' => $quote['days']]) ?>)
@@ -434,9 +431,11 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                     <div class="d-flex flex-column gap-2">
                         <?php foreach (ClubInfrastructureIncident::REPAIR_MODES as $mode):
                             $quote = ClubInfrastructureIncidentService::quoteRepair($incident, $mode); ?>
-                        <button type="button" class="btn <?= $team->budget >= $quote['cost'] ? 'btn-gold' : 'btn-outline-secondary' ?> w-100 fw-bold py-2"
+                        <button type="submit" form="frmBuildingRepair<?= (int) $incident->id ?>" class="btn <?= $team->budget >= $quote['cost'] ? 'btn-gold' : 'btn-outline-secondary' ?> w-100 fw-bold py-2"
                                 <?= $team->budget >= $quote['cost'] ? '' : 'disabled' ?>
-                                onclick="window.gmConfirm('<?= Yii::t('app', 'Repair for €{amount}, back in {days} days?', ['amount' => number_format($quote['cost'], 0, ',', '.'), 'days' => $quote['days']]) ?>').then(function(ok){if(ok){document.getElementById('building-repair-mode-<?= $incident->id ?>').value='<?= $mode ?>';document.getElementById('frmBuildingRepair<?= $incident->id ?>').submit();}})">
+                                data-repair-mode-input="building-repair-mode-<?= (int) $incident->id ?>"
+                                data-repair-mode="<?= Html::encode($mode) ?>"
+                                data-gm-confirm="<?= Html::encode(Yii::t('app', 'Repair for €{amount}, back in {days} days?', ['amount' => number_format($quote['cost'], 0, ',', '.'), 'days' => $quote['days']])) ?>">
                             <?= ClubInfrastructureIncident::getRepairModeLabel($mode) ?>
                             — €<?= number_format($quote['cost'], 0, ',', '.') ?>
                             (<?= Yii::t('app', '{days} days', ['days' => $quote['days']]) ?>)

@@ -11,6 +11,7 @@ $this->title = Yii::t('app', 'Create account');
 
 <div class="auth-page">
     <div class="auth-card auth-card--wide">
+        <h1 class="visually-hidden"><?= Html::encode($this->title) ?></h1>
 
         <a href="<?= Yii::$app->homeUrl ?>" class="auth-logo">
             GOLD <span>MANAGER</span>

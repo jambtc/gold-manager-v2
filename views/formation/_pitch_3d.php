@@ -13,7 +13,7 @@ foreach (range(1, 64) as $zone) {
 }
 ?>
 <div id="formation-scene" class="formation-scene" hidden></div>
-<noscript><style>#formation-text-controls[hidden], #formation-scene-unavailable[hidden] { display: block !important; }</style></noscript>
+<noscript><link rel="stylesheet" href="<?= Html::encode(Yii::getAlias('@web/css/noscript-fallback.css')) ?>"></noscript>
 <p id="formation-scene-unavailable" class="text-muted-gm small" role="status" hidden><?= Yii::t('app', '3D view unavailable. Data remains available below.') ?></p>
 <p id="formation-zone-detail" class="text-muted-gm small mb-2" role="status" aria-live="polite">-</p>
 <div id="formation-text-controls" hidden>

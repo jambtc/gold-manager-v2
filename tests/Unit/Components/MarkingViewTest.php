@@ -51,8 +51,9 @@ final class MarkingViewTest extends \Codeception\Test\Unit
         $this->assertStringContainsString('method="post"', $html);
         $this->assertStringNotContainsString('id="marking-quick-assignment"', $html);
         $this->assertStringContainsString('class="marking-number text-gold">4</span>', $html);
-        $this->assertStringContainsString(UiIconHelper::renderPositionBadge('DF'), $html);
-        $this->assertStringContainsString(UiIconHelper::renderPositionBadge('FW'), $html);
+        // SIP-0307 lot 12: role badges at .72rem, above the 11px legibility floor.
+        $this->assertStringContainsString(UiIconHelper::renderPositionBadge('DF', true, 12, 'font-size:.72rem;'), $html);
+        $this->assertStringContainsString(UiIconHelper::renderPositionBadge('FW', true, 12, 'font-size:.72rem;'), $html);
         $this->assertStringContainsString('bi-arrow-left', $html);
         preg_match('/<script type="application\/json" id="marking-config">(.*?)<\/script>/s', $html, $matches);
         $data = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);

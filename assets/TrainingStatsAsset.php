@@ -17,5 +17,7 @@ class TrainingStatsAsset extends AssetBundle
     public $jsOptions = ['appendTimestamp' => true];
     public $depends = [
         AppAsset::class,
+        // The GM_TRAINING_*_CFG globals come from the view JSON data blocks.
+        JsonGlobalsAsset::class,
     ];
 }

@@ -100,7 +100,7 @@ $renderIncoming = static function (FriendlyChallenge $row): string {
     data-mode-regular="<?= Html::encode(Yii::t('app', 'Regular: ends after 90 minutes')) ?>"
     data-mode-decisive="<?= Html::encode(Yii::t('app', 'Decisive: extra time and penalties if tied')) ?>"
     data-mode-required="<?= Html::encode(Yii::t('app', 'Choose a match format.')) ?>"
-    data-confirm="<?= Html::encode(Yii::t('app', 'Send challenge')) ?>"
+    data-send-label="<?= Html::encode(Yii::t('app', 'Send challenge')) ?>"
     data-cancel="<?= Html::encode(Yii::t('app', 'Cancel')) ?>"
 >
     <div class="col-lg-4">
@@ -143,7 +143,7 @@ $renderIncoming = static function (FriendlyChallenge $row): string {
     </div>
 
     <div class="col-lg-8">
-        <ul class="nav nav-tabs mb-4">
+        <ul class="nav nav-tabs friendly-tabs mb-4">
             <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-challenge" type="button"><?= Yii::t('app', 'Challenge') ?></button></li>
             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-incoming" type="button"><?= Yii::t('app', 'Received invites') ?><?= count($incomingChallenges) ? ' (' . count($incomingChallenges) . ')' : '' ?></button></li>
             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-outgoing" type="button"><?= Yii::t('app', 'My challenges') ?><?= count($outgoingChallenges) ? ' (' . count($outgoingChallenges) . ')' : '' ?></button></li>
@@ -153,8 +153,11 @@ $renderIncoming = static function (FriendlyChallenge $row): string {
         <div class="tab-content">
             <div class="tab-pane fade show active" id="tab-challenge">
                 <?php $selStyle = 'background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.35rem .65rem;font-size:.8rem'; $baseUrl = Url::to(['/friendly/index']); ?>
-                <div class="d-flex gap-2 align-items-center flex-wrap mb-3">
-                    <select onchange="window.location.href='<?= $baseUrl ?>?country='+this.value+'&tier=<?= $filterTier ?>'" style="<?= $selStyle ?>">
+                <div class="d-flex gap-2 align-items-center flex-wrap mb-3" id="friendly-filters"
+                     data-base-url="<?= Html::encode($baseUrl) ?>"
+                     data-country="<?= Html::encode($filterCountry) ?>"
+                     data-tier="<?= (int) $filterTier ?>">
+                    <select class="js-friendly-filter" data-filter="country" style="<?= $selStyle ?>">
                         <?php foreach ($countries as $cc):
                             $meta = CountryContext::catalog()[$cc] ?? null;
                             $label = $meta ? $meta['label'] : strtoupper($cc);
@@ -162,7 +165,7 @@ $renderIncoming = static function (FriendlyChallenge $row): string {
                             <option value="<?= Html::encode($cc) ?>" <?= $filterCountry === $cc ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <select onchange="window.location.href='<?= $baseUrl ?>?country=<?= Html::encode($filterCountry) ?>&tier='+this.value" style="<?= $selStyle ?>">
+                    <select class="js-friendly-filter" data-filter="tier" style="<?= $selStyle ?>">
                         <?php foreach ($tierOptions as $k => $label): ?>
                             <option value="<?= $k ?>" <?= $filterTier === (int) $k ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
                         <?php endforeach; ?>

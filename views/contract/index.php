@@ -11,7 +11,6 @@ use app\assets\ContractIndexAsset;
 use app\components\SeasonHelper;
 use app\components\UiIconHelper;
 use yii\helpers\Html;
-use yii\helpers\Json;
 
 $this->title = Yii::t('app', 'Contracts');
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Squad'), 'url' => ['/team/view']];
@@ -175,8 +174,8 @@ $averageMonthly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeason
                                     </select>
                                     <input type="number" name="new_salary" value="<?= $suggested ?>" min="<?= $minSalary ?>" step="500"
                                         class="form-control form-control-sm bg-dark text-white border-secondary contract-mini-input">
-                                    <button type="button" class="btn btn-gold btn-sm px-2 contract-mini-btn"
-                                        onclick="window.gmConfirm(<?= Html::encode(Json::htmlEncode(Yii::t('app', 'Renew contract for') . ' ' . $player->name . '?')) ?>).then(function(ok){if(ok)document.getElementById('<?= $formId ?>').submit();})">
+                                    <button type="submit" formnovalidate class="btn btn-gold btn-sm px-2 contract-mini-btn"
+                                        data-gm-confirm="<?= Html::encode(Yii::t('app', 'Renew contract for') . ' ' . $player->name . '?') ?>">
                                         <?= Yii::t('app', 'Renew') ?>
                                     </button>
                                     <?= Html::endForm() ?>
@@ -185,13 +184,13 @@ $averageMonthly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeason
                                 <!-- Terminate button (icon only) -->
                                 <td class="text-center">
                                     <?= Html::beginForm(['/contract/terminate', 'player_id' => $player->id], 'post', ['id' => $termId]) ?>
-                                    <button type="button"
+                                    <button type="submit"
                                         class="btn btn-sm btn-outline-danger px-1 py-0 contract-term-btn"
                                         title="<?= Html::encode(Yii::t('app', 'Terminate') . ($termFee > 0 ? ' · €' . number_format($termFee, 0, ',', '.') : '')) ?>"
-                                        onclick="window.gmConfirm(<?= Html::encode(Json::htmlEncode(Yii::t('app', 'Terminate contract for {name}? Termination fee: €{amount}.', [
-                                                                        'name'   => $player->name,
-                                                                        'amount' => number_format($termFee, 0, ',', '.'),
-                                                                    ]))) ?>).then(function(ok){if(ok)document.getElementById('<?= $termId ?>').submit();})">
+                                        data-gm-confirm="<?= Html::encode(Yii::t('app', 'Terminate contract for {name}? Termination fee: €{amount}.', [
+                                            'name'   => $player->name,
+                                            'amount' => number_format($termFee, 0, ',', '.'),
+                                        ])) ?>">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
                                     <?= Html::endForm() ?>

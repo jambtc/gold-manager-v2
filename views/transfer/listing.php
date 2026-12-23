@@ -168,13 +168,9 @@ $statusMap = [
                                     <?= Html::beginForm(
                                         ['/transfer/accept-offer', 'id' => (int) $offer->id],
                                         'post',
-                                        [
-                                            'class' => 'd-inline',
-                                            'data-market-confirm-form' => '1',
-                                            'data-confirm-message' => $confirm,
-                                        ]
+                                        ['class' => 'd-inline']
                                     ) ?>
-                                    <button type="submit" class="btn btn-gold btn-sm">
+                                    <button type="submit" class="btn btn-gold btn-sm" data-gm-confirm="<?= Html::encode($confirm) ?>">
                                         <i class="bi bi-check2-circle"></i>
                                         <?= $isLoan ? Yii::t('app', 'Accept loan now') : Yii::t('app', 'Sell now') ?>
                                     </button>
@@ -197,13 +193,10 @@ $statusMap = [
         <div class="d-flex justify-content-end mt-3">
             <?= Html::beginForm(
                 ['/transfer/delist', 'id' => (int) $transfer->id],
-                'post',
-                [
-                    'data-market-confirm-form' => '1',
-                    'data-confirm-message' => Yii::t('app', 'Withdraw this listing? Pending offers will be cancelled.'),
-                ]
+                'post'
             ) ?>
-            <button type="submit" class="btn btn-outline-danger btn-sm">
+            <button type="submit" class="btn btn-outline-danger btn-sm"
+                    data-gm-confirm="<?= Html::encode(Yii::t('app', 'Withdraw this listing? Pending offers will be cancelled.')) ?>">
                 <i class="bi bi-x-circle"></i> <?= Yii::t('app', 'Withdraw listing') ?>
             </button>
             <?= Html::endForm() ?>

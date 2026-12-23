@@ -11,7 +11,21 @@
         var assignedOwn = config.markings.map(function (m) { return m.markerId; });
         var assignedOpponent = config.markings.map(function (m) { return m.targetId; });
         function message(text) { status.textContent = text || ''; }
+        function showPitches(on) {
+            page.querySelectorAll('.marking-pitch').forEach(function (pitch) { pitch.hidden = !on; });
+        }
+        // SIP-0307 lot 12: the next free slot says who is about to mark.
+        function hintNextSlot() {
+            var slot = d.getElementById('marking-next-slot');
+            if (!slot) { return; }
+            var marker = selected ? config.ownSlots.filter(function (p) { return p.player_id === selected; })[0] : null;
+            slot.textContent = marker
+                ? String(config.messages.chooseTarget || '').replace('{name}', marker.name)
+                : (config.messages.freeSlot || '');
+            if (slot.classList) { slot.classList.toggle('next', !!marker); }
+        }
         function update() {
+            hintNextSlot();
             if (ownScene) { ownScene.highlight(selected, assignedOwn); }
             if (opponentScene) { opponentScene.highlight(selectedTarget, assignedOpponent); }
             page.querySelectorAll('.marking-player').forEach(function (button) {
@@ -75,7 +89,7 @@
             releaseDrag(); releaseDrag = function () {};
             if (ownScene) { ownScene.dispose(); ownScene = null; }
             if (opponentScene) { opponentScene.dispose(); opponentScene = null; }
-            d.getElementById('marking-pitches').hidden = true;
+            showPitches(false);
             d.getElementById('marking-unavailable').hidden = false;
         }
         function activate() {
@@ -84,7 +98,7 @@
             var current = ++generation;
             renderer.load(function () {
                 if (current !== generation) { return; }
-                d.getElementById('marking-pitches').hidden = false;
+                showPitches(true);
                 try {
                     ownScene = renderer.create(d.getElementById('marking-own-canvas'), config.ownSlots, config.gkZone,
                         { side: config.ownSide, reverse: true, onUnavailable: unavailable });

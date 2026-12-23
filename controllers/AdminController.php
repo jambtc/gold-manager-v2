@@ -156,14 +156,24 @@ class AdminController extends Controller
             ->orderBy(['created_at' => SORT_ASC])
             ->all();
 
-        $teamsByUser = [];
-        foreach ($managers as $manager) {
-            $teamsByUser[$manager->id] = Team::findOne(['user_id' => $manager->id]);
+        // Two queries for the whole list instead of two per manager (the view used to load each standing).
+        $managerIds = array_map(static fn (User $u): int => (int) $u->id, $managers);
+        $teamsByUser = $managerIds === [] ? [] : Team::find()
+            ->where(['user_id' => $managerIds])
+            ->indexBy('user_id')
+            ->all();
+        $teamIds = array_map(static fn (Team $t): int => (int) $t->id, array_values($teamsByUser));
+        $leagueByTeam = [];
+        if ($teamIds !== []) {
+            foreach (Standing::find()->with('competition')->where(['team_id' => $teamIds])->orderBy(['id' => SORT_ASC])->all() as $standing) {
+                $leagueByTeam[(int) $standing->team_id] ??= $standing->competition?->getLabel();
+            }
         }
 
         return $this->render('users', [
-            'managers'    => $managers,
-            'teamsByUser' => $teamsByUser,
+            'managers'     => $managers,
+            'teamsByUser'  => $teamsByUser,
+            'leagueByTeam' => $leagueByTeam,
         ]);
     }
 
@@ -544,6 +554,7 @@ class AdminController extends Controller
             'countries_total'       => count(CountryContext::catalog()),
             'countries_initialized' => (int) Team::find()->select('country_code')->distinct()->count('country_code'),
             'flagged_messages'      => (int) ManagerMessage::find()->where(['is_flagged' => 1])->count(),
+            'moderation_pending'    => (int) ModerationEvent::find()->where(['status' => ModerationEvent::STATUS_PENDING])->count(),
         ];
     }
 

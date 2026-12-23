@@ -6,77 +6,70 @@ declare(strict_types=1);
 /** @var app\models\LeaguePrizeSettingsForm $model */
 
 use yii\helpers\Html;
+use yii\helpers\Url;
 
 $this->title = Yii::t('app', 'League prizes');
+
+$amount = static fn (string $attribute, string $style = 'width:9.5rem;text-align:right'): string => Html::activeInput('number', $model, $attribute, [
+    'min' => 0,
+    'max' => $model::MAX_AMOUNT,
+    'step' => 1000,
+    'inputmode' => 'numeric',
+    'class' => 'ad-ctl',
+    'style' => $style,
+]) . Html::error($model, $attribute, ['class' => 'ad-hint', 'style' => 'color:#fca5a5;margin-top:.25rem']);
 ?>
-<div class="container" style="max-width:760px">
-    <h1 class="h4 fw-bold text-white mb-1"><i class="bi bi-cash-coin text-gold me-2"></i><?= Html::encode($this->title) ?></h1>
-    <p class="text-muted-gm small mb-4">
-        <?= Yii::t('app', 'End-of-season amounts by position and division, plus the reward for each achievement.') ?>
-        <strong><?= Yii::t('app', 'When a value changes, every manager receives League news.') ?></strong>
-    </p>
-
-    <?= Html::beginForm(['/admin/prizes-save'], 'post') ?>
-
-    <div class="gm-card mb-3">
-        <h2 class="h6 fw-bold text-white mb-3"><?= Yii::t('app', 'Position prizes by division') ?></h2>
-        <div class="table-responsive">
-            <table class="table table-dark table-sm align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th><?= Yii::t('app', 'Division') ?></th>
-                        <th class="text-end"><?= Yii::t('app', '1st place (€)') ?></th>
-                        <th class="text-end"><?= Yii::t('app', '2nd place (€)') ?></th>
-                        <th class="text-end"><?= Yii::t('app', '3rd place (€)') ?></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ([1, 2, 3] as $tier): ?>
-                        <tr>
-                            <td class="fw-bold text-gold"><?= Yii::t('app', 'Division {tier}', ['tier' => $tier]) ?></td>
-                            <?php foreach ([1, 2, 3] as $pos): ?>
-                                <td>
-                                    <?php $attribute = "t{$tier}p{$pos}"; ?>
-                                    <?= Html::activeInput('number', $model, $attribute, [
-                                        'min' => 0,
-                                        'max' => $model::MAX_AMOUNT,
-                                        'step' => 1000,
-                                        'inputmode' => 'numeric',
-                                        'class' => 'form-control form-control-sm text-end',
-                                    ]) ?>
-                                    <?= Html::error($model, $attribute, ['class' => 'text-danger small mt-1']) ?>
-                                </td>
-                            <?php endforeach; ?>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
+<div class="ad-head">
+    <div>
+        <h1><i class="bi bi-cash-coin" aria-hidden="true"></i><?= Html::encode(Yii::t('app', 'League prizes')) ?></h1>
+        <p><?= Html::encode(Yii::t('app', 'End-of-season amounts by position and division, plus the reward for each achievement.')) ?></p>
     </div>
-
-    <div class="gm-card mb-3">
-        <h2 class="h6 fw-bold text-white mb-3"><?= Yii::t('app', 'Achievement reward') ?></h2>
-        <div class="row align-items-center g-2">
-            <div class="col-auto text-muted-gm small"><?= Yii::t('app', 'Cash credited when each achievement is unlocked:') ?></div>
-            <div class="col-auto">
-                <?= Html::activeInput('number', $model, 'achievement_reward', [
-                    'min' => 0,
-                    'max' => $model::MAX_AMOUNT,
-                    'step' => 1000,
-                    'inputmode' => 'numeric',
-                    'class' => 'form-control form-control-sm text-end',
-                    'style' => 'max-width:180px',
-                ]) ?>
-                <?= Html::error($model, 'achievement_reward', ['class' => 'text-danger small mt-1']) ?>
-            </div>
-            <div class="col-auto text-muted-gm small">€</div>
-        </div>
-    </div>
-
-    <div class="d-flex gap-2">
-        <?= Html::submitButton('<i class="bi bi-save me-1"></i>' . Yii::t('app', 'Save and notify the League'), ['class' => 'btn btn-gold', 'encode' => false]) ?>
-        <?= Html::a(Yii::t('app', 'Cancel'), ['/admin/index'], ['class' => 'btn btn-outline-secondary']) ?>
-    </div>
-
-    <?= Html::endForm() ?>
 </div>
+
+<?= Html::beginForm(['/admin/prizes-save'], 'post', ['style' => 'max-width:820px', 'data-track-changes' => '1']) ?>
+
+<section class="ad-card">
+    <h2><i class="bi bi-list-ol" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Position prizes by division')) ?></h2>
+    <div style="overflow-x:auto">
+        <table class="ad-tbl">
+            <thead>
+                <tr>
+                    <th><?= Html::encode(Yii::t('app', 'Division')) ?></th>
+                    <th class="r"><?= Html::encode(Yii::t('app', '1st place (€)')) ?></th>
+                    <th class="r"><?= Html::encode(Yii::t('app', '2nd place (€)')) ?></th>
+                    <th class="r"><?= Html::encode(Yii::t('app', '3rd place (€)')) ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ([1, 2, 3] as $tier): ?>
+                <tr>
+                    <td class="strong" style="color:var(--gold)"><?= Html::encode(Yii::t('app', 'Division {tier}', ['tier' => $tier])) ?></td>
+                    <?php foreach ([1, 2, 3] as $pos): ?>
+                    <td class="r"><?= $amount("t{$tier}p{$pos}") ?></td>
+                    <?php endforeach; ?>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="ad-card" style="margin-top:1rem">
+    <h2><i class="bi bi-award" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Achievement reward')) ?></h2>
+    <label class="ad-fld ad-prize-row">
+        <span><?= Html::encode(Yii::t('app', 'Cash credited when each achievement is unlocked:')) ?></span>
+        <?= $amount('achievement_reward', 'width:10rem;text-align:right') ?>
+        <span>€</span>
+    </label>
+</section>
+
+<?php // SIP-0307 lot 13: the warning sits next to the button where the decision is taken. ?>
+<div class="ad-save-bar">
+    <p><i class="bi bi-megaphone" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'When a value changes, every manager receives League news.')) ?></p>
+    <div class="ad-btn-row">
+        <a class="ad-btn-ghost" href="<?= Url::to(['/admin/index']) ?>"><?= Html::encode(Yii::t('app', 'Cancel')) ?></a>
+        <button type="submit" class="ad-btn-gold"><i class="bi bi-save" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Save and notify the League')) ?></button>
+    </div>
+</div>
+
+<?= Html::endForm() ?>

@@ -62,20 +62,20 @@ $selStyle = 'background:rgba(255,255,255,.05);border:1px solid var(--border);col
             <p class="text-muted-gm mb-0"><?= Yii::t('app', 'Season') ?> <?= $season ?></p>
         </div>
         <div class="d-flex gap-2 align-items-center">
-            <select onchange="window.location.href='<?= $baseUrl ?>?season='+this.value+'&tier=<?= $tier === null ? '' : (int)$tier ?>'"
+            <select data-gm-nav-param="season" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['tier' => $tier === null ? '' : (int) $tier])) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Season')) ?>"
                 style="background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.4rem .75rem;font-size:.82rem">
                 <?php foreach ($allSeasons as $s): ?>
                     <option value="<?= $s ?>" <?= $s === $season ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'Season') ?> <?= $s ?></option>
                 <?php endforeach; ?>
             </select>
-            <select onchange="window.location.href='<?= $baseUrl ?>?season=<?= $season ?>&tier='+this.value"
+            <select data-gm-nav-param="tier" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season])) ?>"
                 style="background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.4rem .75rem;font-size:.82rem">
                 <option value="" <?= $tier === null ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'All divisions') ?></option>
                 <?php foreach ($tierOptions as $k => $label): ?>
                     <option value="<?= $k ?>" <?= $tier === (int) $k ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
                 <?php endforeach; ?>
             </select>
-            <select onchange="window.location.href='<?= $baseUrl ?>?season=<?= $season ?>&tier=<?= $tier === null ? '' : (int)$tier ?>&country='+this.value" style="<?= $selStyle ?>">
+            <select data-gm-nav-param="country" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season, 'tier' => $tier === null ? '' : (int) $tier])) ?>" style="<?= $selStyle ?>">
                 <option value="ALL" <?= $country === 'ALL' ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'All countries') ?></option>
                 <?php foreach (CountryContext::catalog() as $cc => $meta): ?>
                     <option value="<?= $cc ?>" <?= $country === $cc ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($meta['label']) ?></option>

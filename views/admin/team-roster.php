@@ -1,6 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 use yii\helpers\Html;
+use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 /** @var app\models\Team $team */
@@ -11,33 +14,33 @@ use yii\helpers\Html;
 /** @var int $season */
 /** @var array<int,array<string,int>> $skillPreviousMap */
 
-$this->title = Html::encode($team->name) . ' — ' . Yii::t('app', 'Roster (admin)');
+// The layout encodes the title: encoding it here too showed entities literally.
+$this->title = $team->name . ' — ' . Yii::t('app', 'Roster (admin)');
 ?>
-
-<div class="container-xxl py-4">
-    <div class="d-flex align-items-center gap-3 mb-4">
-        <div>
-            <h1 class="h3 fw-black mb-0"><?= Html::encode($team->name) ?></h1>
-            <p class="text-muted-gm mb-0"><?= Yii::t('app', 'Read-only roster (admin) — SIP-0231') ?></p>
-        </div>
-        <?= Html::a('<i class="bi bi-arrow-left"></i> ' . Yii::t('app', 'Back to club'), ['/team/profile', 'id' => (int) $team->id], ['class' => 'btn btn-sm btn-outline-light ms-auto', 'encode' => false]) ?>
+<div class="ad-head">
+    <div>
+        <h1><i class="bi bi-shield" aria-hidden="true"></i><?= Html::encode($team->name) ?> <span class="ad-st off" style="font-size:.74rem"><?= Html::encode(Yii::t('app', 'Read only')) ?></span></h1>
+        <p><?= Html::encode(Yii::t('app', 'First team and youth roster, without actions.')) ?></p>
     </div>
+    <div class="ad-acts">
+        <a class="ad-btn-ghost" href="<?= Url::to(['/team/profile', 'id' => (int) $team->id]) ?>"><i class="bi bi-arrow-left" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Back to club')) ?></a>
+    </div>
+</div>
 
-    <?= $this->render('@app/views/team/view', [
-        'team'             => $team,
-        'players'          => $players,
-        'valuator'         => $valuator,
-        'seasonStatsMap'   => $seasonStatsMap,
-        'season'           => $season,
-        'skillPreviousMap' => $skillPreviousMap,
-        'showActions'      => false,
+<?= $this->render('@app/views/team/view', [
+    'team'             => $team,
+    'players'          => $players,
+    'valuator'         => $valuator,
+    'seasonStatsMap'   => $seasonStatsMap,
+    'season'           => $season,
+    'skillPreviousMap' => $skillPreviousMap,
+    'showActions'      => false,
+]) ?>
+
+<div class="mt-4">
+    <?= $this->render('@app/views/academy/roster', [
+        'team'        => $team,
+        'youths'      => $youths,
+        'showActions' => false,
     ]) ?>
-
-    <div class="mt-4">
-        <?= $this->render('@app/views/academy/roster', [
-            'team'        => $team,
-            'youths'      => $youths,
-            'showActions' => false,
-        ]) ?>
-    </div>
 </div>

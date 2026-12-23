@@ -26,9 +26,17 @@ $categoryLabels = [
     'system' => Yii::t('app', 'System'),
 ];
 
+// SIP-0307 lot 13: severity is a readable label, not a coloured dot without text.
+$severityLabels = [
+    'info' => Yii::t('app', 'Info'),
+    'success' => Yii::t('app', 'Success'),
+    'warning' => Yii::t('app', 'Warning'),
+    'error' => Yii::t('app', 'Error'),
+];
+
 $rootOptions = [
     'id' => 'admin-activity',
-    'class' => 'admin-activity py-4',
+    'class' => 'admin-activity',
     'data-feed-url' => Url::to(['/admin/activity-feed']),
     'data-cursor' => (string) ($feed['cursor'] ?? 0),
     'data-has-more' => $feed['has_more'] ? '1' : '0',
@@ -40,10 +48,11 @@ $rootOptions = [
     'data-label-resume' => Yii::t('app', 'Resume'),
     'data-label-open' => Yii::t('app', 'Open'),
     'data-category-labels' => json_encode($categoryLabels, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    'data-severity-labels' => json_encode($severityLabels, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
 ];
 ?>
 
-<?= Html::beginTag('main', $rootOptions) ?>
+<?= Html::beginTag('div', $rootOptions) ?>
     <header class="activity-head">
         <div>
             <h1><i class="bi bi-activity"></i> <?= Yii::t('app', 'Activity monitor') ?></h1>
@@ -58,10 +67,6 @@ $rootOptions = [
                 <i class="bi bi-pause-fill"></i>
                 <span><?= Yii::t('app', 'Pause') ?></span>
             </button>
-            <?= Html::a('<i class="bi bi-arrow-left"></i> ' . Yii::t('app', 'Admin'), ['/admin/index'], [
-                'class' => 'btn btn-outline-secondary btn-sm',
-                'encode' => false,
-            ]) ?>
         </div>
     </header>
 
@@ -83,7 +88,7 @@ $rootOptions = [
                 <option value=""><?= Yii::t('app', 'All severities') ?></option>
                 <?php foreach (['info', 'success', 'warning', 'error'] as $severity): ?>
                     <option value="<?= $severity ?>" <?= $filters['severity'] === $severity ? 'selected' : '' ?>>
-                        <?= Yii::t('app', ucfirst($severity)) ?>
+                        <?= Html::encode($severityLabels[$severity]) ?>
                     </option>
                 <?php endforeach; ?>
             </select>
@@ -140,7 +145,7 @@ $rootOptions = [
                                 <?= Html::encode((string) $item['icon']) ?>
                                 <?= Html::encode($categoryLabels[$item['category']] ?? (string) $item['category']) ?>
                             </span>
-                            <span class="activity-severity severity-<?= Html::encode((string) $item['severity']) ?>"></span>
+                            <span class="activity-severity severity-<?= Html::encode((string) $item['severity']) ?>"><?= Html::encode($severityLabels[$item['severity']] ?? (string) $item['severity']) ?></span>
                         </td>
                         <td class="activity-copy">
                             <strong><?= Html::encode((string) $item['title']) ?></strong>
@@ -173,4 +178,4 @@ $rootOptions = [
             <i class="bi bi-clock-history"></i> <?= Yii::t('app', 'Load older') ?>
         </button>
     </div>
-<?= Html::endTag('main') ?>
+<?= Html::endTag('div') ?>

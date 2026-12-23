@@ -204,7 +204,16 @@ $renderTie = static function (?CupTie $tie) use ($myTeamId, $renderTeam): string
                     ?>
                         <section class="cup-round">
                             <div class="cup-round-title"><?= Html::encode($roundLabel($round, (int) $cup->total_rounds)) ?></div>
-                            <?php for ($i = 0; $i < $sideCount; $i++): ?><?= $renderTie($ties[$i] ?? null) ?><?php endfor; ?>
+                            <?php if ($sideCount > 1): ?>
+                                <?php for ($i = 0; $i < $sideCount; $i += 2): ?>
+                                    <div class="cup-pair">
+                                        <?= $renderTie($ties[$i] ?? null) ?>
+                                        <?= $renderTie($ties[$i + 1] ?? null) ?>
+                                    </div>
+                                <?php endfor; ?>
+                            <?php else: ?>
+                                <?= $renderTie($ties[0] ?? null) ?>
+                            <?php endif; ?>
                         </section>
                     <?php endfor; ?>
                 </div>
@@ -224,7 +233,16 @@ $renderTie = static function (?CupTie $tie) use ($myTeamId, $renderTeam): string
                     ?>
                         <section class="cup-round">
                             <div class="cup-round-title"><?= Html::encode($roundLabel($round, (int) $cup->total_rounds)) ?></div>
-                            <?php for ($i = 0; $i < $sideCount; $i++): ?><?= $renderTie($ties[$start + $i] ?? null) ?><?php endfor; ?>
+                            <?php if ($sideCount > 1): ?>
+                                <?php for ($i = 0; $i < $sideCount; $i += 2): ?>
+                                    <div class="cup-pair">
+                                        <?= $renderTie($ties[$start + $i] ?? null) ?>
+                                        <?= $renderTie($ties[$start + $i + 1] ?? null) ?>
+                                    </div>
+                                <?php endfor; ?>
+                            <?php else: ?>
+                                <?= $renderTie($ties[$start] ?? null) ?>
+                            <?php endif; ?>
                         </section>
                     <?php endfor; ?>
                 </div>

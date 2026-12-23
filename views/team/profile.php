@@ -97,7 +97,7 @@ $crest = function (\app\models\Team $club, int $width = 48, int $height = 54): s
                     <p class="text-muted-gm mb-0"><?= Yii::t('app', 'No standings available yet.') ?></p>
                 <?php else: ?>
                     <div class="table-responsive">
-                        <table class="table table-sm mb-0 team-table" style="font-size:.85rem">
+                        <table class="table-gm table-gm-sm mb-0 team-table" style="font-size:.85rem">
                             <thead>
                                 <tr class="text-muted-gm">
                                     <th><?= Yii::t('app', 'Competition') ?></th>

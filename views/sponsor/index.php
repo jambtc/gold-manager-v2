@@ -9,8 +9,11 @@ declare(strict_types=1);
 /** @var app\models\TeamSponsor[] $history */
 /** @var int $prestige */
 
+use app\assets\SponsorIndexAsset;
 use app\models\TeamSponsor;
 use yii\helpers\Html;
+
+SponsorIndexAsset::register($this);
 
 $this->title = Yii::t('app', 'Commercial Office: Sponsors');
 $this->params['breadcrumbs'][] = $this->title;
@@ -65,8 +68,8 @@ $this->params['breadcrumbs'][] = $this->title;
                     </div>
                     <?= Html::beginForm(['sponsor/terminate'], 'post', ['id' => 'frmSponsorTerminate']) ?>
                     <?= Html::endForm() ?>
-                    <button type="button" class="btn btn-outline-danger btn-sm w-100"
-                            onclick="window.gmConfirm(<?= Html::encode(json_encode(Yii::t('app', 'Confirm termination? A penalty will be applied.'))) ?>).then(function(ok){if(ok)document.getElementById('frmSponsorTerminate').submit();})">
+                    <button type="submit" form="frmSponsorTerminate" class="btn btn-outline-danger btn-sm w-100"
+                            data-gm-confirm="<?= Html::encode(Yii::t('app', 'Confirm termination? A penalty will be applied.')) ?>">
                         <?= Yii::t('app', 'TERMINATE') ?>
                     </button>
                 </div>
@@ -106,8 +109,8 @@ $this->params['breadcrumbs'][] = $this->title;
                         <div class="mt-auto">
                             <?= Html::beginForm(['sponsor/accept', 'id' => (int) $offer->id], 'post') ?>
                                 <input type="hidden" name="<?= Yii::$app->request->csrfParam ?>" value="<?= Yii::$app->request->getCsrfToken() ?>">
-                                <button type="button" class="btn btn-gold btn-sm w-100 fw-bold"
-                                        onclick="window.gmConfirm(<?= Html::encode(json_encode(Yii::t('app', 'Accept sponsorship from') . ' ' . $offer->sponsor->name . '?')) ?>).then(function(ok){if(ok)this.closest('form').submit();}.bind(this))">
+                                <button type="submit" class="btn btn-gold btn-sm w-100 fw-bold"
+                                        data-gm-confirm="<?= Html::encode(Yii::t('app', 'Accept sponsorship from') . ' ' . $offer->sponsor->name . '?') ?>">
                                     <i class="bi bi-check-circle me-1"></i><?= Yii::t('app', 'ACCEPT') ?>
                                 </button>
                             <?= Html::endForm() ?>
@@ -130,7 +133,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="gm-card">
         <h5 class="text-white fw-bold mb-3"><i class="bi bi-clock-history text-muted-gm me-2"></i><?= Yii::t('app', 'Contract History') ?></h5>
         <div class="table-responsive">
-            <table class="table table-dark table-hover align-middle mb-0">
+            <table class="table-gm align-middle mb-0">
                 <thead>
                 <tr>
                     <th><?= Yii::t('app', 'Sponsor') ?></th>
@@ -157,25 +160,3 @@ $this->params['breadcrumbs'][] = $this->title;
     </div>
     <?php endif; ?>
 </div>
-
-<?php
-$this->registerJs(<<<JS
-(function() {
-    function pad(n) { return String(n).padStart(2, '0'); }
-    function tick() {
-        document.querySelectorAll('.js-sponsor-countdown').forEach(function(el) {
-            var endsAt = parseInt(el.getAttribute('data-ends-at') || '0', 10);
-            if (!endsAt) return;
-            var remaining = Math.max(0, endsAt - Math.floor(Date.now() / 1000));
-            var h = Math.floor(remaining / 3600);
-            var m = Math.floor((remaining % 3600) / 60);
-            var s = remaining % 60;
-            el.innerHTML = '<i class="bi bi-clock"></i> ' + h + 'h ' + pad(m) + 'm ' + pad(s) + 's';
-        });
-    }
-    tick();
-    setInterval(tick, 1000);
-})();
-JS
-);
-?>

@@ -1,6 +1,17 @@
 (function () {
     'use strict';
 
+    // data-bs-toggle="tab" è gestito globalmente da web/js/bootstrap-shim.js.
+
+    // Country / tier filters: reload the page with the chosen value, keeping the other one.
+    document.addEventListener('change', function (event) {
+        var select = event.target.closest ? event.target.closest('.js-friendly-filter') : null;
+        var box = document.getElementById('friendly-filters');
+        if (!select || !box) return;
+        var country = select.dataset.filter === 'country' ? select.value : box.dataset.country;
+        var tier = select.dataset.filter === 'tier' ? select.value : box.dataset.tier;
+        window.location.href = box.dataset.baseUrl + '?country=' + encodeURIComponent(country) + '&tier=' + encodeURIComponent(tier);
+    });
     document.addEventListener('click', function (event) {
         var button = event.target.closest('.js-friendly-challenge');
         if (!button) return;
@@ -25,7 +36,7 @@
             },
             inputValue: '0',
             showCancelButton: true,
-            confirmButtonText: root.dataset.confirm,
+            confirmButtonText: root.dataset.sendLabel,
             cancelButtonText: root.dataset.cancel,
             confirmButtonColor: '#f59e0b',
             background: '#172033',

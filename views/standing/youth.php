@@ -52,7 +52,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
         <div class="d-flex gap-2 align-items-center flex-wrap">
                 <a href="<?= Url::to(['/academy/index']) ?>" class="btn btn-sm btn-outline-secondary">← <?= Yii::t('app', 'Academy') ?></a>
                 <!-- Competition switcher -->
-                <select class="sy-comp-select" aria-label="<?= Yii::t('app', 'Competition') ?>" onchange="window.location.href='<?= Url::to(['/standing/youth']) ?>?competitionId='+this.value">
+                <select class="sy-comp-select" aria-label="<?= Yii::t('app', 'Competition') ?>" data-gm-nav-param="competitionId" data-gm-nav-url="<?= Html::encode(Url::to(['/standing/youth'])) ?>">
                     <?php foreach ($allComps as $c): ?>
                         <option value="<?= $c->id ?>" <?= $c->id === $competition->id ? 'selected' : '' ?>>
                             <?= Html::encode($c->name) ?>

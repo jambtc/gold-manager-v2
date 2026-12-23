@@ -1,4 +1,23 @@
 (function () {
+    // 3D scene data (stadium-3d.js reads these globals): from the page's JSON block, not inline JS.
+    var sceneData = document.getElementById('stadium-3d-data');
+    if (sceneData) {
+        try {
+            var scene = JSON.parse(sceneData.textContent || '{}') || {};
+            window.GM_STADIUM_LEVEL = typeof scene.level === 'number' ? scene.level : parseInt(scene.level, 10);
+            window.GM_STADIUM_AMENITIES = scene.amenities;
+            window.GM_STADIUM_INFRASTRUCTURE = scene.infrastructure;
+        } catch (e) { /* no scene data: stadium-3d.js shows nothing */ }
+    }
+
+    // Repair mode buttons: the chosen mode goes into the form's hidden field (after the confirm modal).
+    document.querySelectorAll('[data-repair-mode-input]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var input = document.getElementById(btn.dataset.repairModeInput);
+            if (input) input.value = btn.dataset.repairMode || '';
+        });
+    });
+
     var root = document.getElementById('stadium-root');
     if (!root) return;
 
@@ -42,6 +61,11 @@
             revenue: '<strong style="color:var(--accent-blue)">€' + numberFormat.format(rev) + '</strong>'
         }) + (effect ? ' · ' + effect : '');
     };
+
+    var compSlider = document.getElementById('comp-slider');
+    if (compSlider) compSlider.addEventListener('input', function () { window.updateComp(this.value); });
+    var friendlySlider = document.getElementById('friendly-slider');
+    if (friendlySlider) friendlySlider.addEventListener('input', function () { window.updateFriendly(this.value); });
 
     updateComp(COMP_PRICE);
     updateFriendly(FRIEND_PRICE);

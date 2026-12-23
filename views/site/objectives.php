@@ -14,8 +14,12 @@ declare(strict_types=1);
 /** @var array<int,int> $streakRewards */
 /** @var \app\models\ManagerAchievement[] $recentAchievements */
 /** @var \app\models\ManagerReputation|null $reputation */
+/** @var \app\models\BoardMandate|null $activeMandate */
+/** @var int|null $mandatePos */
+/** @var int $mandateTotal */
 
 use app\assets\SiteObjectivesAsset;
+use app\models\ManagerReputation;
 use yii\helpers\Html;
 
 SiteObjectivesAsset::register($this);
@@ -24,8 +28,20 @@ $this->title = Yii::t('app', 'Objectives & Missions');
 $this->params['breadcrumbs'][] = $this->title;
 
 $tierColors = ['easy' => '#4ade80', 'medium' => '#facc15', 'hard' => '#f87171'];
-$repColors  = ['bronze' => '#cd7f32', 'silver' => '#94a3b8', 'gold' => '#f59e0b', 'platinum' => '#67e8f9', 'legend' => '#a855f7'];
-$repLabels  = ['bronze' => 'Bronze', 'silver' => 'Silver', 'gold' => 'Gold', 'platinum' => 'Platinum', 'legend' => 'Legend'];
+$repColors  = [
+    ManagerReputation::TIER_UNKNOWN   => '#94a3b8',
+    ManagerReputation::TIER_RISING    => '#60a5fa',
+    ManagerReputation::TIER_RELIABLE  => '#4ade80',
+    ManagerReputation::TIER_RESPECTED => '#fd7e14',
+    ManagerReputation::TIER_ELITE     => '#f59e0b',
+];
+$repLabels  = [
+    ManagerReputation::TIER_UNKNOWN   => Yii::t('app', 'Unknown'),
+    ManagerReputation::TIER_RISING    => Yii::t('app', 'Rising'),
+    ManagerReputation::TIER_RELIABLE  => Yii::t('app', 'Reliable'),
+    ManagerReputation::TIER_RESPECTED => Yii::t('app', 'Respected'),
+    ManagerReputation::TIER_ELITE     => Yii::t('app', 'Elite'),
+];
 $catalogue  = \app\components\AchievementService::catalogue();
 // Valori sicuri per la custom property CSS --ob-c (colori da allowlist interna).
 $cssColor = static fn (string $c): string => Html::encode('--ob-c:' . $c);
@@ -36,10 +52,13 @@ $cssColor = static fn (string $c): string => Html::encode('--ob-c:' . $c);
     <div class="ob-head">
         <h1><i class="bi bi-target"></i><?= Yii::t('app', 'Objectives & Missions') ?></h1>
         <?php if ($reputation): ?>
-        <?php $repColor = $repColors[$reputation->tier] ?? '#94a3b8'; ?>
+        <?php
+        $repColor = $repColors[$reputation->tier] ?? '#94a3b8';
+        $repLabel = $repLabels[(string) $reputation->tier] ?? Yii::t('app', 'Unknown');
+        ?>
         <span class="ob-rep-badge" style="<?= $cssColor($repColor) ?>">
-            <i class="bi bi-award-fill"></i>
-            <?= Html::encode($repLabels[$reputation->tier] ?? ucfirst($reputation->tier)) ?> Manager &middot; <?= (int)$reputation->score ?>/100
+            <i class="bi bi-award-fill" aria-hidden="true"></i>
+            <?= Html::encode(Yii::t('app', '{tier} Manager', ['tier' => $repLabel])) ?> &middot; <?= (int)$reputation->score ?>/100
         </span>
         <?php endif; ?>
     </div>
@@ -56,7 +75,8 @@ $cssColor = static fn (string $c): string => Html::encode('--ob-c:' . $c);
                         <?= Yii::t('app', 'Board mandate') ?> · <?= Yii::t('app', 'Season') ?> <?= (int) $activeMandate->season ?>
                     </div>
                     <div class="fw-bold text-white">
-                        <?= $mandateAchieved ? '✅' : '📋' ?> <?= Html::encode($activeMandate->objectiveLabel()) ?>
+                        <i class="bi <?= $mandateAchieved ? 'bi-check-circle-fill ob-mandate-ok' : 'bi-clipboard-check' ?>" aria-hidden="true"></i>
+                        <?= Html::encode($activeMandate->objectiveLabel()) ?>
                     </div>
                     <?php if ($mandatePos !== null): ?>
                         <div class="ob-mandate-pos">
@@ -66,8 +86,8 @@ $cssColor = static fn (string $c): string => Html::encode('--ob-c:' . $c);
                     <?php endif; ?>
                 </div>
                 <div class="text-end small text-secondary">
-                    <div>🏅 +€<?= number_format($activeMandate->budget_bonus, 0, ',', '.') ?></div>
-                    <div>❌ -<?= Html::encode((string) $activeMandate->penalty_pct) ?>% <?= Yii::t('app', 'on failure') ?></div>
+                    <div><i class="bi bi-award" aria-hidden="true"></i> +€<?= number_format($activeMandate->budget_bonus, 0, ',', '.') ?></div>
+                    <div><i class="bi bi-x-circle" aria-hidden="true"></i> -<?= Html::encode((string) $activeMandate->penalty_pct) ?>% <?= Yii::t('app', 'on failure') ?></div>
                 </div>
             </div>
         </div>
@@ -152,7 +172,7 @@ $cssColor = static fn (string $c): string => Html::encode('--ob-c:' . $c);
                     <i class="bi bi-calendar-week-fill"></i><?= Yii::t('app', 'Weekly Missions') ?>
                     <span class="ob-count"><?= $weekDone ?>/<?= count($weeklyMissions) ?></span>
                 </h2>
-                <span class="ob-week-range"><?= Html::encode($weekStart) ?> – <?= Html::encode($weekEnd) ?></span>
+                <span class="ob-week-range"><?= Html::encode(Yii::$app->formatter->asDate($weekStart, 'd MMM')) ?> – <?= Html::encode(Yii::$app->formatter->asDate($weekEnd, 'd MMM')) ?></span>
             </div>
 
             <div class="ob-weekly-summary">
@@ -179,7 +199,7 @@ $cssColor = static fn (string $c): string => Html::encode('--ob-c:' . $c);
             <div class="ob-mission<?= $m['completed'] ? ' done' : '' ?>" style="<?= $cssColor($color) ?>">
                 <div class="ob-mission-head">
                     <div class="ob-mission-title">
-                        <span class="ob-mission-icon"><?= $m['icon'] ?></span>
+                        <span class="ob-mission-icon" aria-hidden="true"><?= Html::encode($m['icon']) ?></span>
                         <div>
                             <span class="ob-mission-name"><?= Html::encode($m['title']) ?></span>
                             <div class="ob-mission-desc"><?= Html::encode($m['desc'] ?? '') ?></div>
@@ -218,12 +238,12 @@ $cssColor = static fn (string $c): string => Html::encode('--ob-c:' . $c);
                 $done  = $ach !== null;
             ?>
             <div class="ob-ach<?= $done ? ' done' : '' ?>">
-                <span class="ob-ic"><?= $def['icon'] ?></span>
+                <span class="ob-ic" aria-hidden="true"><?= Html::encode($def['icon']) ?></span>
                 <div>
                     <div class="ob-t"><?= Html::encode($def['title']) ?></div>
                     <div class="ob-d"><?= Html::encode($def['desc']) ?></div>
-                    <?php if ($done && $ach): ?>
-                    <div class="ob-date"><?= date('d M Y', $ach->unlocked_at) ?></div>
+                    <?php if ($ach !== null): ?>
+                    <div class="ob-date"><?= Html::encode(Yii::$app->formatter->asDate($ach->unlocked_at, 'medium')) ?></div>
                     <?php endif; ?>
                 </div>
             </div>
@@ -241,7 +261,7 @@ $cssColor = static fn (string $c): string => Html::encode('--ob-c:' . $c);
             <div class="v"><?= (int)$reputation->score ?></div>
             <div>
                 <div class="lbl"><?= Yii::t('app', 'Score') ?></div>
-                <div class="tier"><?= Html::encode($repLabels[$reputation->tier] ?? ucfirst($reputation->tier)) ?></div>
+                <div class="tier"><?= Html::encode($repLabel) ?></div>
             </div>
         </div>
         <div class="pr-stats">

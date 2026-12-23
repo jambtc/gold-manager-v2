@@ -105,7 +105,7 @@ $this->title = Html::encode($user->username) . ' — ' . Yii::t('app', 'Manager 
                     <p class="text-muted-gm small mb-0"><?= Yii::t('app', 'No archived seasons yet.') ?></p>
                 <?php else: ?>
                     <div class="table-responsive">
-                        <table class="table table-sm mb-0" style="color:#fff;font-size:.8rem">
+                        <table class="table-gm table-gm-sm mb-0" style="font-size:.8rem">
                             <thead>
                                 <tr class="text-muted-gm">
                                     <th><?= Yii::t('app', 'S') ?></th>

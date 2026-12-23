@@ -35,7 +35,7 @@
             }
             return;
         }
-        var message = form.dataset.confirmPrefix + ' €' + amount.toLocaleString(document.documentElement.lang || 'it-IT') + ' ' + form.dataset.confirmSuffix;
+        var message = form.dataset.fundConfirmPrefix + ' €' + amount.toLocaleString(document.documentElement.lang || 'it-IT') + ' ' + form.dataset.fundConfirmSuffix;
         if (typeof window.gmConfirm === 'function') {
             window.gmConfirm(message).then(function (confirmed) { if (confirmed) form.submit(); });
         }

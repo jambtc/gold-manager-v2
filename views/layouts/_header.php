@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /** @var yii\web\View $this */
 
+use app\models\Competition;
 use app\models\ManagerMessage;
 use app\models\Team;
 use app\models\TransferOffer;
@@ -11,12 +12,10 @@ use app\models\User;
 use app\assets\HeaderNotificationsAsset;
 use app\assets\IconNavAsset;
 use app\components\NewsService;
-use yii\bootstrap5\Nav;
 use yii\bootstrap5\NavBar;
 use yii\helpers\Html;
 use yii\helpers\Json;
 use yii\helpers\Url;
-use yii\web\View;
 
 /** @var User|null $identity */
 $identity = Yii::$app->user->identity;
@@ -28,14 +27,28 @@ if ($identity && !$isAdmin) {
     IconNavAsset::register($this);
 }
 
-$adminItems = [
-    ['label' => '<i class="bi bi-sliders"></i> ' . Yii::t('app', 'Admin Panel'),    'url' => ['/admin/index']],
-    ['label' => '<i class="bi bi-activity"></i> ' . Yii::t('app', 'Activity monitor'), 'url' => ['/admin/activity']],
-    ['label' => '<i class="bi bi-play-circle"></i> ' . Yii::t('app', 'Friendly'),    'url' => ['/admin/friendly']],
-    ['label' => '<i class="bi bi-cpu"></i> Queue Jobs',            'url' => ['/admin/jobs']],
-];
-
-if ($isAdmin || Yii::$app->user->isGuest): ?>
+if ($isAdmin):
+    // SIP-0307 lot 13: admin bar. The sections moved to the grouped side menu (_admin_side.php).
+    $adminSeason = (int) Competition::find()->min('season');
+?>
+<header class="ad-top">
+    <button class="ad-menu-btn" type="button" aria-label="<?= Html::encode(Yii::t('app', 'Admin menu')) ?>" aria-expanded="false" aria-controls="ad-side"><i class="bi bi-list"></i></button>
+    <a class="gm-brand" href="<?= Url::to(['/admin/index']) ?>"><img src="<?= Yii::getAlias('@web/img/favicon.svg') ?>" alt=""><span class="ad-brand-text">GOLD <span>MANAGER</span></span></a>
+    <span class="ad-badge">ADMIN</span>
+    <span class="ad-season"><?= Html::encode(Yii::t('app', 'Season {n}', ['n' => $adminSeason])) ?> · <?= Html::encode(Yii::$app->formatter->asDate(time(), 'medium')) ?></span>
+    <div class="ad-who">
+        <i class="bi bi-person-circle" aria-hidden="true"></i><strong><?= Html::encode($identity->username) ?></strong>
+        <a class="ad-icon-link" href="<?= Url::to(['/user/profile']) ?>" title="<?= Html::encode(Yii::t('app', 'Profile')) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Profile')) ?>"><i class="bi bi-person-badge"></i></a>
+        <a class="ad-icon-link" href="<?= Url::to(['/user/settings']) ?>" title="<?= Html::encode(Yii::t('app', 'Settings')) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Settings')) ?>"><i class="bi bi-gear"></i></a>
+        <?= Html::beginForm(['/site/logout'], 'post', ['class' => 'ad-logout'])
+            . Html::submitButton('<i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="visually-hidden">' . Html::encode(Yii::t('app', 'Logout')) . '</span>', [
+                'class' => 'ad-icon-link',
+                'title' => Yii::t('app', 'Logout'),
+            ])
+            . Html::endForm() ?>
+    </div>
+</header>
+<?php elseif (Yii::$app->user->isGuest): ?>
 <header id="header">
     <?php NavBar::begin([
         'brandLabel' => 'GOLD <span class="text-white">MANAGER</span>',
@@ -43,42 +56,9 @@ if ($isAdmin || Yii::$app->user->isGuest): ?>
         'options'    => ['class' => 'navbar-expand-md navbar-dark fixed-top'],
     ]) ?>
 
-    <?= Nav::widget([
-        'options'      => ['class' => 'navbar-nav me-auto mb-2 mb-md-0'],
-        'encodeLabels' => false,
-        'items'        => Yii::$app->user->isGuest ? [] : $adminItems,
-    ]) ?>
-
     <div class="navbar-nav ms-auto align-items-center">
-        <?php if (Yii::$app->user->isGuest): ?>
-            <?= Html::a(Yii::t('app', 'Login'), ['/site/login'], ['class' => 'nav-link']) ?>
-            <?= Html::a(Yii::t('app', 'Register'), ['/site/register'], ['class' => 'btn btn-gold ms-lg-3']) ?>
-        <?php else: ?>
-            <div class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle fw-bold text-danger"
-                   href="#" id="userDropdown" role="button"
-                   data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-person-circle"></i>
-                    <?= Html::encode($identity->username) ?>
-                    <span class="nav-admin-badge">ADMIN</span>
-                </a>
-                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark gm-card" aria-labelledby="userDropdown">
-                    <li><?= Html::a('<i class="bi bi-person-badge"></i> ' . Yii::t('app', 'Profile'), ['/user/profile'], ['class' => 'dropdown-item']) ?></li>
-                    <li><?= Html::a('<i class="bi bi-gear"></i> ' . Yii::t('app', 'Settings'), ['/user/settings'], ['class' => 'dropdown-item']) ?></li>
-                    <li><?= Html::a('<i class="bi bi-sliders"></i> ' . Yii::t('app', 'Admin Panel'), ['/admin/index'], ['class' => 'dropdown-item']) ?></li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li>
-                        <?= Html::beginForm(['/site/logout'])
-                            . Html::submitButton(
-                                '<i class="bi bi-box-arrow-right"></i> ' . Yii::t('app', 'Logout'),
-                                ['class' => 'dropdown-item logout text-danger']
-                            )
-                            . Html::endForm()
-                        ?>
-                    </li>
-                </ul>
-            </div>
-        <?php endif; ?>
+        <?= Html::a(Yii::t('app', 'Login'), ['/site/login'], ['class' => 'nav-link']) ?>
+        <?= Html::a(Yii::t('app', 'Register'), ['/site/register'], ['class' => 'btn btn-gold ms-lg-3']) ?>
     </div>
 
     <?php NavBar::end() ?>
@@ -120,23 +100,91 @@ if ($isAdmin || Yii::$app->user->isGuest): ?>
         return $currentRoute === $route ? ' class="current"' : '';
     };
 
+    // SIP-0312: stessa navigazione del desktop, letta come struttura dati per
+    // alimentare la bottom nav mobile (drill-down a 2 livelli). Nessun nuovo
+    // link/etichetta/badge: solo riuso di quanto calcolato sopra.
+    $mobileNav = [
+        ['type' => 'group', 'key' => 'team', 'icon' => 'bi-people', 'label' => Yii::t('app', 'Team'), 'children' => [
+            ['route' => 'team/view', 'url' => ['/team/view'], 'icon' => 'bi-people-fill', 'label' => Yii::t('app', 'Squad')],
+            ['route' => 'training/index', 'url' => ['/training/index'], 'icon' => 'bi-lightning-charge', 'label' => Yii::t('app', 'Training')],
+            ['route' => 'formation/view', 'url' => ['/formation/view'], 'icon' => 'bi-grid-3x3', 'label' => Yii::t('app', 'Tactic')],
+            ['route' => 'contract/index', 'url' => ['/contract/index'], 'icon' => 'bi-file-earmark-text', 'label' => Yii::t('app', 'Contracts')],
+        ]],
+        ['type' => 'group', 'key' => 'scouting', 'icon' => 'bi-binoculars', 'label' => Yii::t('app', 'Scouting'), 'children' => [
+            ['route' => 'scouting/index', 'url' => ['/scouting/index'], 'icon' => 'bi-person-badge', 'label' => Yii::t('app', 'First team')],
+            ['route' => 'academy/scouting', 'url' => ['/academy/scouting'], 'icon' => 'bi-mortarboard', 'label' => Yii::t('app', 'Youth')],
+        ]],
+        ['type' => 'group', 'key' => 'league', 'icon' => 'bi-calendar-event', 'label' => Yii::t('app', 'League'), 'children' => [
+            ['route' => 'fixture/index', 'url' => ['/fixture/index'], 'icon' => 'bi-list-ul', 'label' => Yii::t('app', 'Calendar')],
+            ['route' => 'standing/index', 'url' => ['/standing/index'], 'icon' => 'bi-bar-chart', 'label' => Yii::t('app', 'Standings')],
+            ['route' => 'stats/scorers', 'url' => ['/stats/scorers'], 'icon' => 'bi-graph-up-arrow', 'label' => Yii::t('app', 'Statistics')],
+        ]],
+        ['type' => 'group', 'key' => 'cups', 'icon' => 'bi-trophy', 'label' => Yii::t('app', 'Cups'), 'children' => [
+            ['route' => 'cup/national', 'url' => ['/cup/national'], 'icon' => 'bi-award', 'label' => Yii::t('app', 'National Cup')],
+            ['route' => 'cup/champions', 'url' => ['/cup/champions'], 'icon' => 'bi-globe2', 'label' => Yii::t('app', 'Champions Cup')],
+            ['route' => 'hall-of-fame/index', 'url' => ['/hall-of-fame/index'], 'icon' => 'bi-stars', 'label' => Yii::t('app', 'Hall of Fame')],
+            ['route' => 'friendly/index', 'url' => ['/friendly/index'], 'icon' => 'bi-play-circle', 'label' => Yii::t('app', 'Friendlies')],
+        ]],
+        ['type' => 'group', 'key' => 'academy', 'icon' => 'bi-mortarboard', 'label' => Yii::t('app', 'Youth Academy'), 'children' => [
+            ['route' => 'academy/index', 'url' => ['/academy/index'], 'icon' => 'bi-house-door', 'label' => Yii::t('app', 'Overview')],
+            ['route' => 'academy/roster', 'url' => ['/academy/roster'], 'icon' => 'bi-people', 'label' => Yii::t('app', 'Youth Roster')],
+            ['route' => 'academy/matches', 'url' => ['/academy/matches'], 'icon' => 'bi-trophy', 'label' => Yii::t('app', 'Primavera League')],
+            ['route' => 'standing/youth', 'url' => ['/standing/youth'], 'icon' => 'bi-list-ol', 'label' => Yii::t('app', 'Primavera Standings')],
+        ]],
+        ['type' => 'group', 'key' => 'finance', 'icon' => 'bi-graph-up', 'label' => Yii::t('app', 'Finance'), 'children' => [
+            ['route' => 'economy/index', 'url' => ['/economy/index'], 'icon' => 'bi-cash-stack', 'label' => Yii::t('app', 'Economy')],
+            ['route' => 'economy/movements', 'url' => ['/economy/movements'], 'icon' => 'bi-receipt', 'label' => Yii::t('app', 'Movements')],
+            ['route' => 'bank/index', 'url' => ['/bank/index'], 'icon' => 'bi-bank', 'label' => Yii::t('app', 'Bank')],
+        ]],
+        ['type' => 'group', 'key' => 'club', 'icon' => 'bi-building-gear', 'label' => Yii::t('app', 'Club'), 'children' => array_values(array_filter([
+            ['route' => 'staff/view', 'url' => ['/staff/view'], 'icon' => 'bi-person-badge', 'label' => Yii::t('app', 'Staff')],
+            ['route' => 'sponsor/index', 'url' => ['/sponsor/index'], 'icon' => 'bi-briefcase', 'label' => Yii::t('app', 'Sponsor')],
+            $identityTeam ? ['route' => 'team/profile', 'url' => ['/team/profile', 'id' => $identityTeam->id], 'icon' => 'bi-person-vcard', 'label' => Yii::t('app', 'Public profile')] : null,
+        ]))],
+        ['type' => 'direct', 'key' => 'infra', 'controller' => 'stadium', 'url' => ['/stadium/view'], 'icon' => 'bi-buildings', 'label' => Yii::t('app', 'Infrastructure')],
+        ['type' => 'group', 'key' => 'market', 'icon' => 'bi-shop', 'label' => Yii::t('app', 'Market'), 'badge' => $pending, 'children' => [
+            ['route' => 'transfer/market', 'url' => ['/transfer/market'], 'icon' => 'bi-shop', 'label' => Yii::t('app', 'Market')],
+            ['route' => 'transfer/loans', 'url' => ['/transfer/loans'], 'icon' => 'bi-arrow-left-right', 'label' => Yii::t('app', 'Loans')],
+        ]],
+        ['type' => 'group', 'key' => 'messages', 'icon' => 'bi-envelope', 'label' => Yii::t('app', 'Messages'), 'badge' => $unreadMessages, 'children' => [
+            ['route' => 'message/inbox', 'url' => ['/message/inbox'], 'icon' => 'bi-inbox', 'label' => Yii::t('app', 'Inbox')],
+            ['route' => 'message/sent', 'url' => ['/message/sent'], 'icon' => 'bi-send', 'label' => Yii::t('app', 'Sent')],
+        ]],
+        ['type' => 'direct', 'key' => 'news', 'controller' => 'news', 'url' => ['/news/index'], 'icon' => 'bi-bell', 'label' => Yii::t('app', 'News'), 'badge' => $unreadNews],
+    ];
+
+    // Stato "inattivo" della bottom bar: icona/etichetta della sezione corrente.
+    $mobileIdle = ['icon' => 'bi-speedometer2', 'label' => Yii::t('app', 'Dashboard')];
+    if ($activeGroup !== null) {
+        foreach ($mobileNav as $item) {
+            if ($item['type'] === 'group' && $item['key'] === $activeGroup) {
+                $mobileIdle = ['icon' => $item['icon'], 'label' => $item['label']];
+                break;
+            }
+        }
+    } elseif ($currentController === 'stadium') {
+        $mobileIdle = ['icon' => 'bi-buildings', 'label' => Yii::t('app', 'Infrastructure')];
+    } elseif ($currentController === 'news') {
+        $mobileIdle = ['icon' => 'bi-bell', 'label' => Yii::t('app', 'News')];
+    }
+    $mobileHasBadge = $pending > 0 || $unreadMessages > 0 || $unreadNews > 0;
+
     // SIP-0291: Go hub route behind a toggle so rollout can revert to
     // the PHP-FPM stream immediately, without a new deploy.
     $notificationsStreamUrl = getenv('GM_NOTIFICATIONS_STREAM_URL') === '1'
         ? '/notifications-stream/'
         : Url::to(['/notification/stream']);
-    $this->registerJs(
-        'window.GM_HEADER_NOTIFICATIONS = ' . Json::htmlEncode([
-            'enabled' => true,
-            'initialUnread' => $unreadNews,
-            'lastEventId' => 0,
-            'streamUrl' => $notificationsStreamUrl,
-            'pollUrl' => Url::to(['/notification/poll']),
-            'pollMs' => 12000,
-        ]) . ';',
-        View::POS_HEAD
-    );
+    // Config read by web/bundles/layout/header-notifications.js (non-executable JSON block).
+    $headerNotificationsConfig = Json::htmlEncode([
+        'enabled' => true,
+        'initialUnread' => $unreadNews,
+        'lastEventId' => 0,
+        'streamUrl' => $notificationsStreamUrl,
+        'pollUrl' => Url::to(['/notification/poll']),
+        'pollMs' => 12000,
+    ]);
 ?>
+<script type="application/json" id="gm-header-notifications-config"><?= $headerNotificationsConfig ?></script>
 <header class="gm-topbar">
     <a class="gm-brand" href="<?= Yii::$app->homeUrl ?>"><img src="<?= Yii::getAlias('@web/img/favicon.svg') ?>" alt=""> GOLD <span>MANAGER</span></a>
     <nav class="gm-icon-nav">
@@ -251,4 +299,51 @@ if ($isAdmin || Yii::$app->user->isGuest): ?>
         ?>
     </div>
 </header>
+
+<nav class="gm-bottom-nav is-idle" id="gmBottomNav">
+    <button type="button" class="gbn-main" id="gbnMain"
+            data-label-idle="<?= Html::encode(Yii::t('app', 'Menu')) ?>"
+            data-label-open="<?= Html::encode(Yii::t('app', 'Close')) ?>"
+            data-label-back="<?= Html::encode(Yii::t('app', 'Back')) ?>"
+            aria-label="<?= Html::encode(Yii::t('app', 'Menu')) ?>">
+        <i class="bi bi-grid-1x2-fill" id="gbnMainIcon"></i>
+        <small id="gbnMainLabel"><?= Html::encode(Yii::t('app', 'Menu')) ?></small>
+        <?php if ($mobileHasBadge): ?><span class="gbn-dot" title="<?= Html::encode(Yii::t('app', 'Unread notifications')) ?>"></span><?php endif; ?>
+    </button>
+    <div class="gbn-divider"></div>
+    <div class="gbn-rail">
+        <div class="gbn-idle-label" id="gbnIdleLabel">
+            <i class="bi <?= $mobileIdle['icon'] ?>"></i> <span><?= Html::encode($mobileIdle['label']) ?></span>
+        </div>
+        <div class="gbn-categories" id="gbnCategories">
+            <?php foreach ($mobileNav as $item): ?>
+                <?php if ($item['type'] === 'direct'): ?>
+                    <a class="gbn-cat-btn<?= $currentController === $item['controller'] ? ' current' : '' ?>" href="<?= Url::to($item['url']) ?>">
+                        <i class="bi <?= $item['icon'] ?>"></i>
+                        <small><?= Html::encode($item['label']) ?></small>
+                        <?php if (!empty($item['badge'])): ?><span class="gbn-badge"><?= min((int) $item['badge'], 99) ?></span><?php endif; ?>
+                    </a>
+                <?php else: ?>
+                    <button type="button" class="gbn-cat-btn<?= $activeGroup === $item['key'] ? ' current' : '' ?>" data-mobile-group="<?= $item['key'] ?>">
+                        <i class="bi <?= $item['icon'] ?>"></i>
+                        <small><?= Html::encode($item['label']) ?></small>
+                        <?php if (!empty($item['badge'])): ?><span class="gbn-badge"><?= min((int) $item['badge'], 99) ?></span><?php endif; ?>
+                    </button>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+        <?php foreach ($mobileNav as $item): ?>
+            <?php if ($item['type'] === 'group'): ?>
+                <div class="gbn-children" data-mobile-children="<?= $item['key'] ?>">
+                    <?php foreach ($item['children'] as $child): ?>
+                        <a class="gbn-child-btn<?= $currentRoute === $child['route'] ? ' current' : '' ?>" href="<?= Url::to($child['url']) ?>">
+                            <i class="bi <?= $child['icon'] ?>"></i>
+                            <small><?= Html::encode($child['label']) ?></small>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </div>
+</nav>
 <?php endif; ?>

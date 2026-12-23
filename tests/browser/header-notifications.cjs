@@ -25,7 +25,7 @@ async function clientContract(browser, width) {
         await page.route(new URL('/notification-test', base).href, route => route.fulfill({
             contentType: 'text/html',
             body: `<!doctype html><html><body><a id="gm-news-bell"><i id="gm-news-bell-icon"></i><span id="gm-news-bell-badge"></span></a>
-            <script>window.GM_HEADER_NOTIFICATIONS={enabled:true,streamUrl:'/notification/stream',pollUrl:'/notification/poll',initialUnread:2,lastEventId:10,pollMs:5000};</script>
+            <script type="application/json" id="gm-header-notifications-config">{"enabled":true,"streamUrl":"/notification/stream","pollUrl":"/notification/poll","initialUnread":2,"lastEventId":10,"pollMs":5000}</script>
             <script>${script}</script></body></html>`,
         }));
         let polls = 0, fail = false, payload = { unread_count: 2, latest_id: 10 };

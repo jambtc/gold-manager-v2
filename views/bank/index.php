@@ -377,68 +377,20 @@ if (!empty($pendingOffers)) {
 </div>
 
 <?php
-$assetData = json_encode(array_values($assets), JSON_UNESCAPED_UNICODE);
-$planUrl   = \yii\helpers\Url::to(['/bank/plan']);
-$bankI18n = \yii\helpers\Json::htmlEncode([
-    'locale' => Yii::$app->language,
-    'selectAsset' => Yii::t('app', 'Select an asset to see details.'),
-    'market' => Yii::t('app', 'Market'),
-    'bankValue' => Yii::t('app', 'Bank value'),
-    'weeklyPayment' => Yii::t('app', 'Weekly payment'),
-    'payment' => Yii::t('app', 'Payment'),
-    'interest' => Yii::t('app', 'Interest'),
-    'principal' => Yii::t('app', 'Principal'),
-    'remaining' => Yii::t('app', 'Remaining'),
-]);
-$js = <<<JS
-const bankI18n = {$bankI18n};
-const bankLocale = bankI18n.locale || document.documentElement.lang || 'en';
-// Asset selector
-document.getElementById('asset-sel')?.addEventListener('change', function () {
-    const val = this.value;
-    const parts = val.split(':');
-    const assets = $assetData;
-    document.getElementById('hidden-asset-type').value = '';
-    document.getElementById('hidden-asset-id').value   = '';
-    document.getElementById('collateral-info').textContent = bankI18n.selectAsset;
-    if (parts.length === 2) {
-        const [type, id] = parts;
-        const a = assets.find(x => x.type === type && String(x.id) === id);
-        if (a) {
-            document.getElementById('hidden-asset-type').value = a.type;
-            document.getElementById('hidden-asset-id').value   = a.id;
-            document.getElementById('collateral-info').innerHTML =
-                '<b>' + a.label + '</b> — ' + bankI18n.market + ': €' + a.market_value.toLocaleString(bankLocale) +
-                ' | ' + bankI18n.bankValue + ': €' + a.bank_value.toLocaleString(bankLocale);
-        }
-    }
-});
-
-// Amortization calculator
-document.getElementById('calc-btn')?.addEventListener('click', function () {
-    const amount = parseInt(document.getElementById('calc-amount').value);
-    const rate   = parseFloat(document.getElementById('calc-rate').value) / 100;
-    const weeks  = parseInt(document.getElementById('calc-weeks').value);
-    if (!amount || !rate || !weeks) return;
-    fetch('$planUrl?amount=' + amount + '&rate=' + rate + '&weeks=' + weeks)
-        .then(r => r.json())
-        .then(data => {
-            if (data.error) { document.getElementById('calc-result').innerHTML = '<p class="text-danger">' + data.error + '</p>'; return; }
-            let html = '<p class="text-gold">' + bankI18n.weeklyPayment + ': <b>€' + data.weekly_payment.toLocaleString(bankLocale) + '</b></p>';
-            html += '<div class="table-responsive" style="max-height:320px;overflow-y:auto"><table class="table table-dark table-sm small"><thead><tr><th>#</th><th>' + bankI18n.payment + '</th><th>' + bankI18n.interest + '</th><th>' + bankI18n.principal + '</th><th>' + bankI18n.remaining + '</th></tr></thead><tbody>';
-            for (const r of data.rows) {
-                html += '<tr><td>' + r.n + '</td><td>€' + r.payment.toLocaleString(bankLocale) + '</td><td>€' + r.interest.toLocaleString(bankLocale) + '</td><td>€' + r.principal.toLocaleString(bankLocale) + '</td><td>€' + r.remaining.toLocaleString(bankLocale) + '</td></tr>';
-            }
-            html += '</tbody></table></div>';
-            document.getElementById('calc-result').innerHTML = html;
-        });
-});
-
-// Auto-open offers tab if redirected with #offers anchor
-if (window.location.hash === '#offers') {
-    const tab = document.getElementById('offersTab');
-    if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
-}
-JS;
-$this->registerJs($js);
+$bankConfig = [
+    'assets' => array_values($assets),
+    'planUrl' => \yii\helpers\Url::to(['/bank/plan']),
+    'i18n' => [
+        'locale' => Yii::$app->language,
+        'selectAsset' => Yii::t('app', 'Select an asset to see details.'),
+        'market' => Yii::t('app', 'Market'),
+        'bankValue' => Yii::t('app', 'Bank value'),
+        'weeklyPayment' => Yii::t('app', 'Weekly payment'),
+        'payment' => Yii::t('app', 'Payment'),
+        'interest' => Yii::t('app', 'Interest'),
+        'principal' => Yii::t('app', 'Principal'),
+        'remaining' => Yii::t('app', 'Remaining'),
+    ],
+];
 ?>
+<script type="application/json" id="bank-config"><?= \yii\helpers\Json::htmlEncode($bankConfig) ?></script>

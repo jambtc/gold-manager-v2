@@ -16,7 +16,6 @@ declare(strict_types=1);
 use app\models\ClubInfrastructure;
 use app\models\Team;
 use yii\helpers\Html;
-use yii\helpers\Json;
 
 $type     = (string) $building->type;
 $label    = ClubInfrastructure::getLabel($type);
@@ -136,8 +135,8 @@ $demolishConfirm = Yii::t('app', 'Demolish {name} from level {old} to {new}? Dem
         <?= Html::beginForm(['club-infrastructure/repair', 'id' => $building->id], 'post', ['id' => $repairFormId]) ?>
         <?= Html::endForm() ?>
         <?php if ($team->budget >= $building->repairCost()): ?>
-        <button type="button" class="btn btn-gold w-100 btn-sm fw-bold mb-3"
-                onclick="window.gmConfirm('<?= Yii::t('app', 'Repair for €{amount}', ['amount' => number_format($building->repairCost(), 0, ',', '.')]) ?>?').then(function(ok){if(ok)document.getElementById('<?= $repairFormId ?>').submit();})">
+        <button type="submit" form="<?= Html::encode($repairFormId) ?>" class="btn btn-gold w-100 btn-sm fw-bold mb-3"
+                data-gm-confirm="<?= Html::encode(Yii::t('app', 'Repair for €{amount}', ['amount' => number_format($building->repairCost(), 0, ',', '.')]) . '?') ?>">
             <i class="bi bi-wrench-adjustable me-1"></i><?= Yii::t('app', 'Repair for €{amount}', ['amount' => number_format($building->repairCost(), 0, ',', '.')]) ?>
         </button>
         <?php else: ?>
@@ -173,8 +172,13 @@ $demolishConfirm = Yii::t('app', 'Demolish {name} from level {old} to {new}? Dem
             <?php if ($team->budget >= $nextCost): ?>
             <?= Html::beginForm(['club-infrastructure/build', 'type' => $type], 'post', ['id' => $formId]) ?>
             <?= Html::endForm() ?>
-            <button type="button" class="btn btn-gold w-100 btn-sm fw-bold"
-                    onclick="window.gmConfirm('Spendere €<?= number_format($nextCost, 0, ',', '.') ?> per costruire <?= Html::encode($label) ?> Lv <?= $nextLvl ?>? Completa in <?= $nextDays ?> giorni.').then(function(ok){if(ok)document.getElementById('<?= $formId ?>').submit();})">
+            <button type="submit" form="<?= Html::encode($formId) ?>" class="btn btn-gold w-100 btn-sm fw-bold"
+                    data-gm-confirm="<?= Html::encode(Yii::t('app', 'Spend €{amount} to build {name} Lv {level}? Completes in {days} days.', [
+                        'amount' => number_format($nextCost, 0, ',', '.'),
+                        'name' => $label,
+                        'level' => $nextLvl,
+                        'days' => $nextDays,
+                    ])) ?>">
                 <i class="bi bi-hammer me-1"></i><?= Yii::t('app', 'Start construction') ?>
             </button>
             <?php else: ?>
@@ -193,8 +197,7 @@ $demolishConfirm = Yii::t('app', 'Demolish {name} from level {old} to {new}? Dem
                     <?php $completeDemolFormId = 'frmCompleteDemol_' . $building->id; ?>
                     <?= Html::beginForm(['club-infrastructure/complete-demolition', 'id' => $building->id], 'post', ['id' => $completeDemolFormId]) ?>
                     <?= Html::endForm() ?>
-                    <button type="button" class="btn btn-success w-100 btn-sm fw-bold"
-                            onclick="document.getElementById('<?= Html::encode($completeDemolFormId) ?>').submit()">
+                    <button type="submit" form="<?= Html::encode($completeDemolFormId) ?>" class="btn btn-success w-100 btn-sm fw-bold">
                         <i class="bi bi-cash-coin me-1"></i><?= Yii::t('app', 'Collect refund') ?> · €<?= number_format($refund, 0, ',', '.') ?>
                     </button>
                 <?php elseif ($isDemolishing): ?>
@@ -211,8 +214,8 @@ $demolishConfirm = Yii::t('app', 'Demolish {name} from level {old} to {new}? Dem
                         <i class="bi bi-lock me-1"></i><?= Yii::t('app', 'Demolition blocked by mortgage') ?>
                     </button>
                 <?php else: ?>
-                    <button type="button" class="btn btn-outline-danger w-100 btn-sm fw-bold"
-                            onclick="window.gmConfirm(<?= Html::encode(Json::htmlEncode($demolishConfirm)) ?>).then(function(ok){if(ok)document.getElementById('<?= Html::encode($demolishFormId) ?>').submit();})">
+                    <button type="submit" form="<?= Html::encode($demolishFormId) ?>" class="btn btn-outline-danger w-100 btn-sm fw-bold"
+                            data-gm-confirm="<?= Html::encode($demolishConfirm) ?>">
                         <i class="bi bi-trash3 me-1"></i><?= Yii::t('app', 'Demolish') ?> · €<?= number_format($refund, 0, ',', '.') ?>
                     </button>
                 <?php endif; ?>

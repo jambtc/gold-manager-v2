@@ -8,6 +8,7 @@ declare(strict_types=1);
 use app\models\Competition;
 use app\models\Fixture;
 use yii\helpers\Html;
+use yii\helpers\Url;
 
 $this->title = Yii::t('app', 'Platform stats');
 
@@ -29,206 +30,164 @@ $number = static fn(int|float $value): string => is_float($value)
     ? number_format($value, 1, ',', '.')
     : number_format($value, 0, ',', '.');
 
-$cards = [
-    [Yii::t('app', 'Users'), $stats['users']['total'] ?? 0, 'bi-people-fill'],
-    [Yii::t('app', 'Managers'), $stats['users']['managers'] ?? 0, 'bi-person-badge'],
-    [Yii::t('app', 'Teams'), $stats['teams']['total'] ?? 0, 'bi-shield-fill'],
-    [Yii::t('app', 'Players'), $stats['players']['total'] ?? 0, 'bi-person-lines-fill'],
-    [Yii::t('app', 'Competitions'), $stats['competitions']['total'] ?? 0, 'bi-trophy-fill'],
-    [Yii::t('app', 'Scheduled fixtures'), $stats['fixtures']['scheduled'] ?? 0, 'bi-calendar2-check'],
-    [Yii::t('app', 'Live fixtures'), $stats['fixtures']['playing'] ?? 0, 'bi-broadcast'],
-    [Yii::t('app', 'Queue failed'), $stats['queue']['failed'] ?? 0, 'bi-exclamation-triangle'],
+// A value that asks for an intervention takes colour only when it is above zero.
+$alarm = static function (int $value) use ($number): string {
+    return $value > 0
+        ? '<span class="ad-st bad">' . Html::encode($number($value)) . '</span>'
+        : Html::encode($number($value));
+};
+
+$kvRows = static function (array $rows): string {
+    $html = '';
+    foreach ($rows as [$label, $value]) {
+        $html .= '<tr><td>' . Html::encode($label) . '</td><td>' . $value . '</td></tr>';
+    }
+    return $html;
+};
+
+$failed = (int) ($stats['queue']['failed'] ?? 0);
+$typeLabels = [
+    'league'   => Yii::t('app', 'Leagues'),
+    'cup'      => Yii::t('app', 'Cups'),
+    'youth'    => Yii::t('app', 'Youth'),
+    'friendly' => Yii::t('app', 'Friendlies'),
+    'playoff'  => Yii::t('app', 'Playoffs'),
 ];
 ?>
-
-<div class="py-4">
-    <div class="d-flex align-items-center justify-content-between mb-4">
-        <div>
-            <h1 class="h3 fw-black mb-1">
-                <i class="bi bi-bar-chart-fill text-gold me-2"></i><?= Yii::t('app', 'Platform stats') ?>
-            </h1>
-            <div class="text-muted-gm small"><?= Yii::t('app', 'Read-only platform metrics for admin audit and governance.') ?></div>
-        </div>
-        <?= Html::a('<i class="bi bi-arrow-left"></i> ' . Yii::t('app', 'Admin'), ['/admin/index'], ['class' => 'btn btn-outline-gold btn-sm', 'encode' => false]) ?>
+<div class="ad-head">
+    <div>
+        <h1><i class="bi bi-bar-chart" aria-hidden="true"></i><?= Html::encode(Yii::t('app', 'Platform stats')) ?></h1>
+        <p><?= Html::encode(Yii::t('app', 'Read-only platform metrics for admin audit and governance.')) ?></p>
     </div>
+</div>
 
-    <div class="row g-3 mb-4">
-        <?php foreach ($cards as [$label, $value, $icon]): ?>
-            <div class="col-6 col-md-3 col-xl">
-                <div class="gm-card h-100 py-3 px-3">
-                    <i class="bi <?= Html::encode($icon) ?> d-block mb-2 fs-5 text-gold"></i>
-                    <div class="fw-black fs-4 text-white"><?= Html::encode($number((int) $value)) ?></div>
-                    <div class="text-muted-gm" style="font-size:.72rem;letter-spacing:.04em"><?= Html::encode($label) ?></div>
-                </div>
-            </div>
+<div class="ad-kpis" role="list">
+    <?php foreach ([
+        [Yii::t('app', 'Users'), $stats['users']['total'] ?? 0],
+        [Yii::t('app', 'Managers'), $stats['users']['managers'] ?? 0],
+        [Yii::t('app', 'Teams'), $stats['teams']['total'] ?? 0],
+        [Yii::t('app', 'Players'), $stats['players']['total'] ?? 0],
+        [Yii::t('app', 'Competitions'), $stats['competitions']['total'] ?? 0],
+        [Yii::t('app', 'Scheduled fixtures'), $stats['fixtures']['scheduled'] ?? 0],
+        [Yii::t('app', 'Live fixtures'), $stats['fixtures']['playing'] ?? 0],
+    ] as [$label, $value]): ?>
+    <div role="listitem"><b><?= Html::encode($number((int) $value)) ?></b><span><?= Html::encode($label) ?></span></div>
+    <?php endforeach; ?>
+    <a role="listitem" href="<?= Url::to(['/admin/jobs']) ?>"><b<?= $failed > 0 ? ' class="bad"' : '' ?>><?= Html::encode($number($failed)) ?></b><span><?= Html::encode(Yii::t('app', 'Queue failed')) ?></span></a>
+</div>
+
+<div class="ad-grid-3">
+    <section class="ad-card">
+        <h2><i class="bi bi-people-fill" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Users')) ?></h2>
+        <table class="ad-kv"><tbody><?= $kvRows([
+            [Yii::t('app', 'Admins'), Html::encode($number((int) $stats['users']['admins']))],
+            [Yii::t('app', 'Managers'), Html::encode($number((int) $stats['users']['managers']))],
+            [Yii::t('app', 'Active'), Html::encode($number((int) $stats['users']['active']))],
+            [Yii::t('app', 'Pending'), Html::encode($number((int) $stats['users']['pending']))],
+            [Yii::t('app', 'Error'), $alarm((int) $stats['users']['error'])],
+            [Yii::t('app', 'Retention exempt'), Html::encode($number((int) $stats['users']['retention_exempt']))],
+            [Yii::t('app', 'Scheduled deletion'), Html::encode($number((int) $stats['users']['scheduled_deletion']))],
+        ]) ?></tbody></table>
+    </section>
+
+    <section class="ad-card">
+        <h2><i class="bi bi-shield-fill" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Teams')) ?></h2>
+        <table class="ad-kv"><tbody><?= $kvRows([
+            [Yii::t('app', 'Manager controlled'), Html::encode($number((int) $stats['teams']['manager_controlled']))],
+            [Yii::t('app', 'CPU / free'), Html::encode($number((int) $stats['teams']['cpu']))],
+            [Yii::t('app', 'Countries initialized'), Html::encode($number((int) $stats['teams']['countries_initialized']))],
+            [Yii::t('app', 'Total budget'), Html::encode($money((int) $stats['teams']['total_budget']))],
+            [Yii::t('app', 'Academy budget'), Html::encode($money((int) $stats['teams']['academy_budget']))],
+        ]) ?></tbody></table>
+    </section>
+
+    <section class="ad-card">
+        <h2><i class="bi bi-person-lines-fill" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Players')) ?></h2>
+        <table class="ad-kv"><tbody><?= $kvRows([
+            [Yii::t('app', 'First team'), Html::encode($number((int) $stats['players']['first_team']))],
+            [Yii::t('app', 'Youth'), Html::encode($number((int) $stats['players']['youth']))],
+            [Yii::t('app', 'Free agents'), Html::encode($number((int) $stats['players']['free_agents']))],
+            [Yii::t('app', 'Injured'), Html::encode($number((int) $stats['players']['injured']))],
+            [Yii::t('app', 'Suspended'), Html::encode($number((int) $stats['players']['suspended']))],
+            [Yii::t('app', 'Average age'), Html::encode($number((float) $stats['players']['avg_age']))],
+            [Yii::t('app', 'Average OVR'), Html::encode($number((float) $stats['players']['avg_ovr']))],
+            [Yii::t('app', 'Average form'), Html::encode($number((float) $stats['players']['avg_form']))],
+            [Yii::t('app', 'Average freshness'), Html::encode($number((float) $stats['players']['avg_freshness']))],
+            [Yii::t('app', 'Average condition'), Html::encode($number((float) $stats['players']['avg_condition']))],
+        ]) ?></tbody></table>
+    </section>
+
+    <section class="ad-card">
+        <h2><i class="bi bi-calendar2-check" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Fixtures')) ?></h2>
+        <table class="ad-kv"><tbody><?= $kvRows([
+            [Yii::t('app', 'Scheduled'), Html::encode($number((int) $stats['fixtures']['scheduled']))],
+            [Yii::t('app', 'In progress'), Html::encode($number((int) $stats['fixtures']['playing']))],
+            [Yii::t('app', 'Played'), Html::encode($number((int) $stats['fixtures']['finished']))],
+            [Yii::t('app', 'Overdue scheduled'), $alarm((int) $stats['fixtures']['overdue'])],
+            [Yii::t('app', 'Next 24h'), Html::encode($number((int) $stats['fixtures']['next_24h']))],
+        ]) ?>
+            <tr class="head"><td colspan="2"><?= Html::encode(Yii::t('app', 'By competition type')) ?></td></tr>
+            <?php foreach (($stats['fixtures']['by_competition_type'] ?? []) as $row): ?>
+            <tr class="sub"><td><?= Html::encode((string) $row['type']) ?></td><td><?= Html::encode($number((int) $row['total'])) ?></td></tr>
+            <?php endforeach; ?>
+        </tbody></table>
+    </section>
+
+    <section class="ad-card">
+        <h2><i class="bi bi-trophy-fill" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Competitions')) ?> <span class="ad-meta">admin_test <?= Html::encode(Yii::t('app', 'excluded')) ?></span></h2>
+        <table class="ad-kv"><tbody>
+            <tr class="head"><td colspan="2"><?= Html::encode(Yii::t('app', 'By type')) ?></td></tr>
+            <?php foreach (($stats['competitions']['by_type'] ?? []) as $row): ?>
+            <tr><td><?= Html::encode($typeLabels[$row['type']] ?? ucfirst((string) $row['type'])) ?></td><td><?= Html::encode($number((int) $row['total'])) ?></td></tr>
+            <?php endforeach; ?>
+            <tr class="head"><td colspan="2"><?= Html::encode(Yii::t('app', 'By tier')) ?></td></tr>
+            <?php foreach (($stats['competitions']['by_tier'] ?? []) as $row): ?>
+            <tr><td><?= Html::encode($tierLabel((int) $row['tier'])) ?></td><td><?= Html::encode($number((int) $row['total'])) ?></td></tr>
+            <?php endforeach; ?>
+            <tr class="head"><td colspan="2"><?= Html::encode(Yii::t('app', 'Free CPU slots by tier')) ?></td></tr>
+            <?php foreach (($stats['competitions']['free_slots_by_tier'] ?? []) as $row): ?>
+            <tr><td><?= Html::encode($tierLabel((int) $row['tier'])) ?></td><td><?= Html::encode($number((int) $row['total'])) ?></td></tr>
+            <?php endforeach; ?>
+        </tbody></table>
+    </section>
+
+    <section class="ad-card">
+        <h2><i class="bi bi-list-task" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Queue')) ?></h2>
+        <?php if (!($stats['queue']['available'] ?? false)): ?>
+            <p class="ad-st warn" style="margin:0 0 .8rem"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Queue backend not available.')) ?></p>
+        <?php endif; ?>
+        <table class="ad-kv"><tbody><?= $kvRows([
+            [Yii::t('app', 'Waiting'), Html::encode($number((int) $stats['queue']['waiting']))],
+            [Yii::t('app', 'Reserved'), Html::encode($number((int) $stats['queue']['reserved']))],
+            [Yii::t('app', 'Failed'), $alarm($failed)],
+        ]) ?></tbody></table>
+        <p class="ad-hint" style="margin:.8rem 0 0"><a href="<?= Url::to(['/admin/jobs']) ?>" style="color:var(--gold)"><?= Html::encode(Yii::t('app', 'Open the queued jobs')) ?></a></p>
+    </section>
+</div>
+
+<h2 class="ad-sec-title"><i class="bi bi-clock-history" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Recent fixtures')) ?>
+    <span class="ad-meta"><?= Html::encode(Yii::t('app', 'times shown in your timezone ({tz})', ['tz' => date_default_timezone_get()])) ?></span></h2>
+<div class="ad-tbl-wrap">
+    <table class="ad-tbl">
+        <thead>
+        <tr>
+            <th><?= Html::encode(Yii::t('app', 'Date')) ?></th>
+            <th><?= Html::encode(Yii::t('app', 'Competition')) ?></th>
+            <th><?= Html::encode(Yii::t('app', 'Match')) ?></th>
+            <th><?= Html::encode(Yii::t('app', 'Status')) ?></th>
+            <th class="r"><?= Html::encode(Yii::t('app', 'Score')) ?></th>
+        </tr>
+        </thead>
+        <tbody>
+        <?php foreach (($stats['fixtures']['recent'] ?? []) as $fixture): ?>
+            <tr>
+                <td class="muted"><?= date('d/m/Y H:i', (int) $fixture->match_date) ?></td>
+                <td class="muted"><?= Html::encode($fixture->competition?->getLabel() ?? '—') ?></td>
+                <td class="strong"><?= Html::encode(($fixture->homeTeam?->name ?? '—') . ' - ' . ($fixture->awayTeam?->name ?? '—')) ?></td>
+                <td class="muted"><?= Html::encode($statusLabel((int) $fixture->status)) ?></td>
+                <td class="r strong"><?= (int) $fixture->home_score ?> - <?= (int) $fixture->away_score ?></td>
+            </tr>
         <?php endforeach; ?>
-    </div>
-
-    <div class="row g-4">
-        <div class="col-lg-6">
-            <div class="gm-card p-3 h-100">
-                <h2 class="h6 fw-black text-white mb-3"><i class="bi bi-people-fill text-gold me-2"></i><?= Yii::t('app', 'Users') ?></h2>
-                <table class="table-gm w-100 mb-0">
-                    <tbody>
-                    <tr><td><?= Yii::t('app', 'Admins') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['users']['admins']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Managers') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['users']['managers']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Active') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['users']['active']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Pending') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['users']['pending']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Error') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['users']['error']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Retention exempt') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['users']['retention_exempt']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Scheduled deletion') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['users']['scheduled_deletion']) ?></td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="col-lg-6">
-            <div class="gm-card p-3 h-100">
-                <h2 class="h6 fw-black text-white mb-3"><i class="bi bi-shield-fill text-gold me-2"></i><?= Yii::t('app', 'Teams') ?></h2>
-                <table class="table-gm w-100 mb-0">
-                    <tbody>
-                    <tr><td><?= Yii::t('app', 'Manager controlled') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['teams']['manager_controlled']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'CPU / free') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['teams']['cpu']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Countries initialized') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['teams']['countries_initialized']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Total budget') ?></td><td class="text-end fw-semibold text-white"><?= Html::encode($money((int) $stats['teams']['total_budget'])) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Academy budget') ?></td><td class="text-end fw-semibold text-white"><?= Html::encode($money((int) $stats['teams']['academy_budget'])) ?></td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="col-lg-6">
-            <div class="gm-card p-3 h-100">
-                <h2 class="h6 fw-black text-white mb-3"><i class="bi bi-person-lines-fill text-gold me-2"></i><?= Yii::t('app', 'Players') ?></h2>
-                <table class="table-gm w-100 mb-0">
-                    <tbody>
-                    <tr><td><?= Yii::t('app', 'First team') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['players']['first_team']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Youth') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['players']['youth']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Free agents') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['players']['free_agents']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Injured') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['players']['injured']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Suspended') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['players']['suspended']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Average age') ?></td><td class="text-end fw-semibold text-white"><?= $number((float) $stats['players']['avg_age']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Average OVR') ?></td><td class="text-end fw-semibold text-white"><?= $number((float) $stats['players']['avg_ovr']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Average form') ?></td><td class="text-end fw-semibold text-white"><?= $number((float) $stats['players']['avg_form']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Average freshness') ?></td><td class="text-end fw-semibold text-white"><?= $number((float) $stats['players']['avg_freshness']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Average condition') ?></td><td class="text-end fw-semibold text-white"><?= $number((float) $stats['players']['avg_condition']) ?></td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="col-lg-6">
-            <div class="gm-card p-3 h-100">
-                <h2 class="h6 fw-black text-white mb-3"><i class="bi bi-calendar2-check text-gold me-2"></i><?= Yii::t('app', 'Fixtures') ?></h2>
-                <table class="table-gm w-100 mb-0">
-                    <tbody>
-                    <tr><td><?= Yii::t('app', 'Scheduled') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['fixtures']['scheduled']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'In progress') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['fixtures']['playing']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Played') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['fixtures']['finished']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Overdue scheduled') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['fixtures']['overdue']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Next 24h') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['fixtures']['next_24h']) ?></td></tr>
-                    </tbody>
-                </table>
-
-                <h3 class="h6 fw-black text-white mt-4 mb-2"><?= Yii::t('app', 'By competition type') ?></h3>
-                <table class="table-gm w-100 mb-0">
-                    <tbody>
-                    <?php foreach (($stats['fixtures']['by_competition_type'] ?? []) as $row): ?>
-                        <tr><td><?= Html::encode((string) $row['type']) ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $row['total']) ?></td></tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="col-lg-6">
-            <div class="gm-card p-3 h-100">
-                <h2 class="h6 fw-black text-white mb-3"><i class="bi bi-trophy-fill text-gold me-2"></i><?= Yii::t('app', 'Competitions') ?></h2>
-
-                <?php
-                $typeLabels = [
-                    'league'   => Yii::t('app', 'Leagues'),
-                    'cup'      => Yii::t('app', 'Cups'),
-                    'youth'    => Yii::t('app', 'Youth'),
-                    'friendly' => Yii::t('app', 'Friendlies'),
-                    'playoff'  => Yii::t('app', 'Playoffs'),
-                ];
-                ?>
-                <h3 class="h6 text-muted-gm mb-2"><?= Yii::t('app', 'By type') ?> <span class="text-muted-gm">(admin_test <?= Yii::t('app', 'excluded') ?>)</span></h3>
-                <table class="table-gm w-100 mb-3">
-                    <tbody>
-                    <?php foreach (($stats['competitions']['by_type'] ?? []) as $row): ?>
-                        <tr><td><?= Html::encode($typeLabels[$row['type']] ?? ucfirst((string) $row['type'])) ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $row['total']) ?></td></tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-
-                <h3 class="h6 text-muted-gm mb-2"><?= Yii::t('app', 'By tier') ?></h3>
-                <table class="table-gm w-100 mb-3">
-                    <tbody>
-                    <?php foreach (($stats['competitions']['by_tier'] ?? []) as $row): ?>
-                        <tr><td><?= Html::encode($tierLabel((int) $row['tier'])) ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $row['total']) ?></td></tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-
-                <h3 class="h6 text-muted-gm mb-2"><?= Yii::t('app', 'Free CPU slots by tier') ?></h3>
-                <table class="table-gm w-100 mb-0">
-                    <tbody>
-                    <?php foreach (($stats['competitions']['free_slots_by_tier'] ?? []) as $row): ?>
-                        <tr><td><?= Html::encode($tierLabel((int) $row['tier'])) ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $row['total']) ?></td></tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="col-lg-6">
-            <div class="gm-card p-3 h-100">
-                <h2 class="h6 fw-black text-white mb-3"><i class="bi bi-list-task text-gold me-2"></i><?= Yii::t('app', 'Queue') ?></h2>
-                <?php if (!($stats['queue']['available'] ?? false)): ?>
-                    <div class="alert alert-warning py-2 small mb-3"><?= Yii::t('app', 'Queue backend not available.') ?></div>
-                <?php endif; ?>
-                <table class="table-gm w-100 mb-0">
-                    <tbody>
-                    <tr><td><?= Yii::t('app', 'Waiting') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['queue']['waiting']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Reserved') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['queue']['reserved']) ?></td></tr>
-                    <tr><td><?= Yii::t('app', 'Failed') ?></td><td class="text-end fw-semibold text-white"><?= $number((int) $stats['queue']['failed']) ?></td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="col-12">
-            <div class="gm-card p-3">
-                <h2 class="h6 fw-black text-white mb-3"><i class="bi bi-clock-history text-gold me-2"></i><?= Yii::t('app', 'Recent fixtures') ?>
-                    <small class="text-muted-gm fw-normal"><?= Yii::t('app', 'times shown in your timezone ({tz})', ['tz' => date_default_timezone_get()]) ?></small>
-                </h2>
-                <div class="table-responsive">
-                    <table class="table-gm w-100 mb-0">
-                        <thead>
-                        <tr>
-                            <th><?= Yii::t('app', 'Date') ?></th>
-                            <th><?= Yii::t('app', 'Competition') ?></th>
-                            <th><?= Yii::t('app', 'Match') ?></th>
-                            <th><?= Yii::t('app', 'Status') ?></th>
-                            <th class="text-end"><?= Yii::t('app', 'Score') ?></th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <?php foreach (($stats['fixtures']['recent'] ?? []) as $fixture): ?>
-                            <tr>
-                                <td class="text-muted-gm small"><?= date('d/m/Y H:i', (int) $fixture->match_date) ?></td>
-                                <td class="text-muted-gm small"><?= Html::encode($fixture->competition?->getLabel() ?? '—') ?></td>
-                                <td class="text-white"><?= Html::encode(($fixture->homeTeam?->name ?? '—') . ' - ' . ($fixture->awayTeam?->name ?? '—')) ?></td>
-                                <td class="text-muted-gm small"><?= Html::encode($statusLabel((int) $fixture->status)) ?></td>
-                                <td class="text-end fw-semibold text-white"><?= (int) $fixture->home_score ?> - <?= (int) $fixture->away_score ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
+        </tbody>
+    </table>
 </div>

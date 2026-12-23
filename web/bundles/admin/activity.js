@@ -19,6 +19,7 @@
         search: document.getElementById('activity-search')
     };
     const categoryLabels = JSON.parse(root.dataset.categoryLabels || '{}');
+    const severityLabels = JSON.parse(root.dataset.severityLabels || '{}');
 
     let cursor = Number(root.dataset.cursor || 0);
     let hasMoreOlder = root.dataset.hasMore === '1';
@@ -68,6 +69,7 @@
         type.textContent = item.icon + ' ' + (categoryLabels[item.category] || item.category);
         const severity = document.createElement('span');
         severity.className = 'activity-severity severity-' + item.severity;
+        severity.textContent = severityLabels[item.severity] || item.severity;
         typeCell.append(type, severity);
 
         const copy = document.createElement('td');

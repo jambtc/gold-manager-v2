@@ -109,3 +109,67 @@
         padding: .55rem .6rem;
     }
 }
+
+/* Player fit card (moved from the inline <style> of views/formation/view.php). */
+.formation-player-fit-card {
+    margin: -.15rem 0 .45rem;
+    padding: .5rem .65rem;
+    background: rgba(15, 23, 42, .82);
+    border: 1px solid rgba(56, 189, 248, .25);
+    border-radius: .55rem;
+    font-size: .68rem;
+    color: var(--text-secondary);
+    display: block;
+    /* Sized for the tallest state (player on the pitch: 6 engine rows + note).
+       5.35rem was the old 3-row card, so the box swung ~6.8rem as the mouse crossed
+       between a starter and a bench player, which reads as flicker. */
+    min-height: 12.1rem;
+}
+
+.formation-player-fit-card .fit-title {
+    display: flex;
+    justify-content: space-between;
+    gap: .5rem;
+    color: #fff;
+    font-weight: 800;
+    margin-bottom: .25rem;
+}
+
+.formation-player-fit-card .fit-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .45rem;
+    line-height: 1.35;
+}
+
+.formation-player-fit-card .fit-row strong {
+    color: #fff;
+}
+
+.formation-player-fit-card .fit-muted {
+    color: rgba(148, 163, 184, .88);
+}
+
+.formation-player-fit-card .fit-dot {
+    width: .5rem;
+    height: .5rem;
+    border-radius: 999px;
+    display: inline-block;
+    flex: 0 0 auto;
+}
+
+.formation-player-fit-card .fit-dot.gold {
+    background: var(--gold);
+    box-shadow: 0 0 8px rgba(245, 158, 11, .45);
+}
+
+.formation-player-fit-card .fit-dot.blue {
+    background: #38bdf8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, .45);
+}
+
+.formation-player-fit-card .fit-dot.current {
+    background: rgba(148, 163, 184, .95);
+    box-shadow: 0 0 8px rgba(148, 163, 184, .32);
+}

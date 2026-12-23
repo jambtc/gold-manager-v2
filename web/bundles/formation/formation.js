@@ -1,5 +1,5 @@
 // SIP-0242: extracted from the inline registerJs of views/formation/view.php.
-// Data is provided by the view via window.GM_FORMATION (registered in POS_HEAD).
+// Data is provided by the view via window.GM_FORMATION (JSON data block read by JsonGlobalsAsset).
 window._gm = Object.assign({ tapSelection: null, drag: null, activeRole: null }, window.GM_FORMATION || {});
 window._gm.slotByZone = {};
 window._gm.readResponse = async function(response) {
@@ -28,7 +28,7 @@ window._gm.readResponse = async function(response) {
             document.querySelectorAll('[data-module-action]').forEach(function (button) {
                 button.disabled = sending || (button.dataset.moduleAction !== 'save' && !current());
             });
-            var auto = document.querySelector('[onclick="window.autoAssignFormation()"]');
+            var auto = document.getElementById('auto-lineup-btn');
             if (auto) { auto.disabled = sending || select.value === 'current'; }
         }
         function refresh(module, deleted) {
@@ -104,10 +104,10 @@ window.saveSlot = function(zoneId, playerId, cb) {
         if (data.success) {
             if (cb) cb(data); else window.location.reload();
         } else {
-            alert(data.message || gm.i18n.saveError);
+            showBestLineupError(data.message || gm.i18n.saveError);
         }
     })
-    .catch(function() { gm.saving = false; alert(gm.i18n.networkError); });
+    .catch(function() { gm.saving = false; showBestLineupError(gm.i18n.networkError); });
 };
 
 /* ── Modalità assegnazione ruolo ─────────────────────────────── */
@@ -346,7 +346,7 @@ window.autoAssignFormation = function() {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (!data.success) {
-            alert(data.message || 'Errore auto formazione');
+            showBestLineupError(data.message || gm.i18n.autoError);
             gm.saving = false;
             return;
         }
@@ -354,7 +354,7 @@ window.autoAssignFormation = function() {
     })
     .catch(function() {
         gm.saving = false;
-        alert('Errore di rete. Riprova.');
+        showBestLineupError(gm.i18n.networkError);
     });
 };
 
@@ -611,7 +611,7 @@ window.saveFormationSettings = function(reload) {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (!data.success) {
-            alert(data.message || 'Errore salvataggio impostazioni');
+            showBestLineupError(data.message || gm.i18n.settingsError);
             return false;
         }
         // SIP-0215: the match style trades one department for another inside the profile,
@@ -622,7 +622,7 @@ window.saveFormationSettings = function(reload) {
         return true;
     })
     .catch(function() {
-        alert('Errore di rete. Riprova.');
+        showBestLineupError(gm.i18n.networkError);
         return false;
     });
     return gm.settingsPromise;
@@ -710,7 +710,7 @@ window.setRole = function(role, playerId) {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (!data.success) {
-            alert(data.message || 'Errore salvataggio ruolo');
+            showBestLineupError(data.message || gm.i18n.roleError);
             gm.saving = false;
             return;
         }
@@ -718,7 +718,7 @@ window.setRole = function(role, playerId) {
     })
     .catch(function() {
         gm.saving = false;
-        alert('Errore di rete. Riprova.');
+        showBestLineupError(gm.i18n.networkError);
     });
 };
 

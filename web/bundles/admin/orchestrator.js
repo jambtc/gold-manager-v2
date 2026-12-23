@@ -1,50 +1,35 @@
+// SIP-0307 lot 13: each job is edited inside its own row (was a Bootstrap modal fed by JSON).
 (function () {
     'use strict';
 
-    document.addEventListener('DOMContentLoaded', function () {
-        var dataNode = document.getElementById('orchestrator-schedule-data');
-        var rows = dataNode ? JSON.parse(dataNode.textContent || '[]') : [];
-        var index = {};
-        rows.forEach(function (row) {
-            index[String(row.id)] = row;
+    function updateType(form) {
+        var select = form.querySelector('[data-orch-type]');
+        var type = select ? select.value : 'interval';
+        form.querySelectorAll('[data-orch-show]').forEach(function (field) {
+            field.hidden = field.getAttribute('data-orch-show').split(/\s+/).indexOf(type) === -1;
         });
+    }
 
-        var typeSelect = document.getElementById('orch_schedule_type');
-
-        function updateType(type) {
-            var isInterval = type === 'interval';
-            var isFixed = type === 'daily_at' || type === 'weekly_at';
-            var isWeekly = type === 'weekly_at';
-            document.getElementById('orch_row_interval').hidden = !isInterval;
-            document.getElementById('orch_row_weekday').hidden = !isWeekly;
-            document.getElementById('orch_row_hour').hidden = !isFixed;
-            document.getElementById('orch_row_minute').hidden = !isFixed;
+    document.querySelectorAll('form[data-orch-form]').forEach(function (form) {
+        updateType(form);
+        var select = form.querySelector('[data-orch-type]');
+        if (select) {
+            select.addEventListener('change', function () { updateType(form); });
         }
+    });
 
-        if (typeSelect) {
-            typeSelect.addEventListener('change', function () {
-                updateType(typeSelect.value);
-            });
-        }
-
-        document.querySelectorAll('[data-orchestrator-edit]').forEach(function (button) {
-            button.addEventListener('click', function () {
-                var row = index[String(button.dataset.orchestratorEdit)];
-                if (!row) {
-                    return;
-                }
-                document.getElementById('orchModalTitle').textContent = row.job_name;
-                document.getElementById('orch_id').value = row.id;
-                document.getElementById('orch_enabled').checked = String(row.enabled) === '1';
-                typeSelect.value = row.schedule_type || 'interval';
-                document.getElementById('orch_interval_seconds').value = row.interval_seconds || 300;
-                document.getElementById('orch_run_weekday').value = row.run_weekday || 1;
-                document.getElementById('orch_run_hour').value = row.run_hour || 0;
-                document.getElementById('orch_run_minute').value = row.run_minute || 0;
-                document.getElementById('orch_timezone').value = row.timezone || 'Europe/Rome';
-                updateType(typeSelect.value);
-                bootstrap.Modal.getOrCreateInstance(document.getElementById('orchModal')).show();
-            });
+    document.addEventListener('click', function (e) {
+        var button = e.target.closest('[data-orchestrator-edit]');
+        if (!button) return;
+        var row = document.getElementById(button.getAttribute('data-orchestrator-edit'));
+        if (!row) return;
+        row.hidden = !row.hidden;
+        document.querySelectorAll('[data-orchestrator-edit="' + row.id + '"][aria-expanded]').forEach(function (b) {
+            b.setAttribute('aria-expanded', row.hidden ? 'false' : 'true');
         });
+        if (!row.hidden) {
+            var first = row.querySelector('input[type="checkbox"], select, input:not([type="hidden"])');
+            if (first) first.focus();
+        }
     });
 }());
