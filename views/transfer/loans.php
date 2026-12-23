@@ -18,6 +18,7 @@ declare(strict_types=1);
 /** @var int $loanTotal */
 /** @var int $pendingCount */
 
+use app\assets\TransferMarketAsset;
 use app\components\FixtureViewHelper;
 use app\components\PlayerAttributeHelper;
 use app\components\UiIconHelper;
@@ -27,6 +28,15 @@ use yii\helpers\Url;
 
 $this->title = Yii::t('app', 'Loan Market');
 $this->params['breadcrumbs'][] = $this->title;
+TransferMarketAsset::register($this);
+
+$loanOfferNow = time();
+$loanOfferUrgencyWindow = 6 * 3600;
+// Offerte di prestito ricevute che scadono entro la finestra di urgenza.
+$urgentLoanOffers = array_values(array_filter($incomingLoanOffers, static function ($offer) use ($loanOfferNow, $loanOfferUrgencyWindow): bool {
+    $remaining = (int) $offer->expires_at - $loanOfferNow;
+    return $offer->player !== null && $remaining > 0 && $remaining <= $loanOfferUrgencyWindow;
+}));
 
 $backUrl = Url::to([
     '/transfer/loans',
@@ -48,7 +58,7 @@ $footLbl = static fn(string $f): string => match ($f) {
 <div class="transfer-market">
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <div>
-            <h1 class="mb-0 fw-black"><?= Yii::t('app', 'Loan Market') ?></h1>
+            <h1 class="h3 fw-black mb-0"><?= Yii::t('app', 'Loan Market') ?></h1>
             <p class="text-muted-gm mb-0">
                 <?= (int) $loanTotal ?> <?= Yii::t('app', 'loan listings') ?>
                 · <?= (int) $pendingCount ?> <?= Yii::t('app', 'pending offers') ?>
@@ -61,6 +71,48 @@ $footLbl = static fn(string $f): string => match ($f) {
             </div>
         <?php endif; ?>
     </div>
+
+    <?php if ($urgentLoanOffers !== []): ?>
+    <section class="gm-card market-urgent mb-4" aria-labelledby="loan-urgent-title">
+        <h2 class="market-urgent-title" id="loan-urgent-title">
+            <i class="bi bi-lightning-fill" aria-hidden="true"></i> <?= Yii::t('app', 'An incoming loan offer is about to expire') ?>
+        </h2>
+        <?php foreach ($urgentLoanOffers as $urgentOffer):
+            $uoPlayer = $urgentOffer->player;
+            $uoTeamName = $urgentOffer->fromTeam?->name ?? Yii::t('app', 'Unknown club');
+            $uoAmount = number_format((int) $urgentOffer->offered_fee, 0, ',', '.');
+        ?>
+        <div class="market-urgent-row">
+            <div class="market-urgent-who">
+                <?= UiIconHelper::renderPositionBadge((string) $uoPlayer->position, true, 10, 'font-size:.72rem;padding:.1rem .36rem') ?>
+                <div>
+                    <div class="market-urgent-name"><?= Html::encode($uoPlayer->name) ?></div>
+                    <div class="market-urgent-meta">
+                        <?= Html::encode($uoTeamName) ?> · €<?= $uoAmount ?>
+                        · <span class="auction-countdown market-urgent-countdown" data-expires="<?= (int) $urgentOffer->expires_at ?>" data-prefix="<?= Html::encode(Yii::t('app', 'expires in')) ?> ">--</span>
+                    </div>
+                </div>
+            </div>
+            <?= Html::beginForm(
+                ['/transfer/accept-offer', 'id' => (int) $urgentOffer->id],
+                'post',
+                [
+                    'class' => 'd-inline',
+                    'data-market-confirm-form' => '1',
+                    'data-confirm-message' => Yii::t('app', 'Accept the loan offer from {team} for €{amount}? The player will move immediately.', [
+                        'team' => $uoTeamName,
+                        'amount' => $uoAmount,
+                    ]),
+                ]
+            ) ?>
+                <button type="submit" class="btn btn-gold btn-sm">
+                    <i class="bi bi-check2-circle" aria-hidden="true"></i> <?= Yii::t('app', 'Accept loan now') ?>
+                </button>
+            <?= Html::endForm() ?>
+        </div>
+        <?php endforeach; ?>
+    </section>
+    <?php endif; ?>
 
     <form method="get" action="<?= Html::encode(Url::to(['/transfer/loans'])) ?>" class="gm-card py-3 px-4 mb-4 d-flex align-items-center gap-3 flex-wrap">
         <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width:220px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:.6rem;padding:.5rem 1rem">
@@ -131,7 +183,7 @@ $footLbl = static fn(string $f): string => match ($f) {
                             $talents = PlayerAttributeHelper::talents($p, 2);
                             ?>
                             <tr<?= $expiresAt > 0 ? ' data-expire-lock="order"' : '' ?>>
-                                <td><?= UiIconHelper::renderPositionBadge((string) $p->position, true, 10, 'font-size:.62rem;padding:.14rem .34rem') ?></td>
+                                <td><?= UiIconHelper::renderPositionBadge((string) $p->position, true, 10, 'font-size:.72rem;padding:.1rem .36rem') ?></td>
                                 <td>
                                     <div class="fw-semibold text-white" style="font-size:.85rem"><?= Html::encode($p->name) ?></div>
                                     <div class="text-muted-gm" style="font-size:.7rem">
@@ -169,9 +221,9 @@ $footLbl = static fn(string $f): string => match ($f) {
                                     <?php endif; ?>
                                 </td>
                                 <td>
-                                    <span class="badge" style="background:rgba(59,130,246,.25);color:#93c5fd;font-size:.65rem"><?= Yii::t('app', 'Loan') ?></span>
+                                    <span class="badge" style="background:rgba(59,130,246,.25);color:#93c5fd;font-size:.74rem"><?= Yii::t('app', 'Loan') ?></span>
                                     <?php if ($salaryAsk > 0): ?>
-                                        <div style="font-size:.63rem;color:var(--text-secondary);margin-top:.2rem">
+                                        <div style="font-size:.74rem;color:var(--text-secondary);margin-top:.2rem">
                                             <?= Yii::t('app', 'Salary ask') ?>: €<?= number_format($salaryAsk, 0, ',', '.') ?>/<?= Yii::t('app', 'yr') ?>
                                         </div>
                                     <?php endif; ?>
@@ -224,7 +276,7 @@ $footLbl = static fn(string $f): string => match ($f) {
                     <div class="d-flex justify-content-between align-items-start py-2 border-bottom" style="border-color:var(--border)!important">
                         <div>
                             <div class="d-flex align-items-center gap-2">
-                                <?= UiIconHelper::renderPositionBadge((string) $p->position, true, 9, 'font-size:.6rem;padding:.1rem .3rem') ?>
+                                <?= UiIconHelper::renderPositionBadge((string) $p->position, true, 9, 'font-size:.72rem;padding:.1rem .36rem') ?>
                                 <span class="text-white small fw-bold"><?= Html::encode($p->name) ?></span>
                             </div>
                             <div class="text-muted-gm" style="font-size:.72rem">
@@ -259,7 +311,7 @@ $footLbl = static fn(string $f): string => match ($f) {
                             <div class="d-flex justify-content-between align-items-start py-2 border-bottom" style="border-color:var(--border)!important">
                                 <div>
                                     <div class="d-flex align-items-center gap-2">
-                                        <?= UiIconHelper::renderPositionBadge((string) $p->position, true, 9, 'font-size:.6rem;padding:.1rem .3rem') ?>
+                                        <?= UiIconHelper::renderPositionBadge((string) $p->position, true, 9, 'font-size:.72rem;padding:.1rem .36rem') ?>
                                         <span class="text-white small fw-bold"><?= Html::encode($p->name) ?></span>
                                     </div>
                                     <div class="text-muted-gm" style="font-size:.72rem">
@@ -281,7 +333,7 @@ $footLbl = static fn(string $f): string => match ($f) {
                         <div class="d-flex justify-content-between align-items-start py-2 border-bottom" style="border-color:var(--border)!important">
                             <div>
                                 <div class="d-flex align-items-center gap-2">
-                                    <?= UiIconHelper::renderPositionBadge((string) $p->position, true, 9, 'font-size:.6rem;padding:.1rem .3rem') ?>
+                                    <?= UiIconHelper::renderPositionBadge((string) $p->position, true, 9, 'font-size:.72rem;padding:.1rem .36rem') ?>
                                     <span class="text-white small fw-bold"><?= Html::encode($p->name) ?></span>
                                 </div>
                                 <div class="text-muted-gm" style="font-size:.72rem">

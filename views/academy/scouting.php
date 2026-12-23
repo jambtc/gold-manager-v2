@@ -56,7 +56,8 @@ $defaultFundAmount = max(1, min(10000, (int) $team->budget));
         </div>
     </header>
 
-    <section class="academy-scouting-tools gm-card mb-4">
+    <?php // SIP-0307 lotto 3: rarely used tools (fund academy, paid pool generation) become a compact bar. ?>
+    <section class="academy-scouting-tools mb-4">
         <div class="academy-tool-block">
             <h2><i class="bi bi-cash-coin"></i><?= Yii::t('app', 'Fund academy') ?></h2>
             <?= Html::beginForm(['/academy/fund-academy'], 'post', [
@@ -67,7 +68,7 @@ $defaultFundAmount = max(1, min(10000, (int) $team->budget));
                 'data-invalid-amount' => Yii::t('app', 'Invalid amount.'),
             ]) ?>
                 <input type="number" name="amount" min="1" step="1000" max="<?= (int) $team->budget ?>" value="<?= $defaultFundAmount ?>" class="form-control form-control-sm">
-                <button type="button" class="btn btn-outline-gold btn-sm js-academy-fund" <?= (int) $team->budget <= 0 ? 'disabled' : '' ?>><?= Yii::t('app', 'Transfer') ?></button>
+                <button type="button" class="btn btn-outline-secondary btn-sm js-academy-fund" <?= (int) $team->budget <= 0 ? 'disabled' : '' ?>><?= Yii::t('app', 'Transfer') ?></button>
             <?= Html::endForm() ?>
             <small><?= Yii::t('app', 'Club budget') ?>: €<?= number_format((int) $team->budget, 0, ',', '.') ?></small>
         </div>
@@ -88,12 +89,12 @@ $defaultFundAmount = max(1, min(10000, (int) $team->budget));
     </section>
 
     <?php if ($pendingRequests !== []): ?>
-        <section class="gm-card mb-4">
-            <h2 class="h6 text-white fw-bold mb-3"><i class="bi bi-hourglass-split text-warning me-2"></i><?= Yii::t('app', 'Scouting in progress') ?></h2>
+        <section class="academy-pending mb-4">
+            <h2 class="visually-hidden"><?= Yii::t('app', 'Scouting in progress') ?></h2>
             <div class="academy-pending-list">
                 <?php foreach ($pendingRequests as $request): ?>
                     <div>
-                        <strong><?= Yii::t('app', 'Request') ?> #<?= (int) $request->id ?></strong>
+                        <strong><i class="bi bi-hourglass-split text-gold me-2"></i><?= Yii::t('app', 'Request') ?> #<?= (int) $request->id ?></strong>
                         <span><?= Yii::t('app', 'Budget spent') ?> €<?= number_format((int) $request->budget_spent, 0, ',', '.') ?></span>
                         <span><?= Yii::t('app', 'Ready at') ?> <?= Yii::$app->formatter->asDatetime((int) $request->ready_at, 'php:d/m/Y H:i') ?></span>
                     </div>
@@ -102,9 +103,52 @@ $defaultFundAmount = max(1, min(10000, (int) $team->budget));
         </section>
     <?php endif; ?>
 
-    <section class="gm-card academy-youth-filter mb-4">
+    <?php if ($selectedCandidates !== []): ?>
+        <?php // SIP-0307 lotto 3: AI selections expire with their request, so they are the dominant zone. ?>
+        <section class="academy-today mb-4">
+            <h2 class="academy-today-title"><i class="bi bi-stars me-2"></i><?= Yii::t('app', 'Scout selections') ?></h2>
+            <div class="academy-ai-picks">
+                <?php foreach ($selectedCandidates as $row): $candidate = $row['candidate']; $request = $row['request']; ?>
+                    <?php
+                    $aiPros = (array) ($candidate['ai_pros'] ?? []);
+                    $aiCons = (array) ($candidate['ai_cons'] ?? []);
+                    ?>
+                    <article>
+                        <span class="academy-ai-rank">#<?= (int) ($candidate['ai_rank'] ?? 0) ?></span>
+                        <div>
+                            <h3 class="academy-pick-name"><?= Html::encode((string) ($candidate['name'] ?? '')) ?></h3>
+                            <div class="academy-pick-sub"><?= Html::encode((string) ($candidate['position'] ?? '')) ?> · OVR <?= (int) ($candidate['natural_overall'] ?? 0) ?> · POT <?= (int) ($candidate['potential'] ?? 0) ?> · <?= Yii::t('app', 'AI score') ?> <?= (int) ($candidate['ai_score'] ?? 0) ?></div>
+                            <p><?= Html::encode((string) ($candidate['ai_reason'] ?? '')) ?></p>
+                            <?php if ($aiPros !== [] || $aiCons !== []): ?>
+                                <div class="academy-badges">
+                                    <?php foreach ($aiPros as $pro): ?><span class="academy-badge academy-pro"><?= Html::encode((string) $pro) ?></span><?php endforeach; ?>
+                                    <?php foreach ($aiCons as $con): ?><span class="academy-badge academy-con"><?= Html::encode((string) $con) ?></span><?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                            <div class="academy-expiry" title="<?= Html::encode(Yii::$app->formatter->asDatetime((int) $request->expires_at, 'php:d/m/Y H:i')) ?>">
+                                <i class="bi bi-clock"></i>
+                                <span><?= Yii::t('app', 'Expiry') ?>:</span>
+                                <strong class="academy-countdown" data-expires-at="<?= (int) $request->expires_at ?>" data-expired-label="<?= Html::encode(Yii::t('app', 'Expired')) ?>">--</strong>
+                            </div>
+                        </div>
+                        <div class="academy-pick-actions">
+                            <?= Html::beginForm(['/academy/sign-talent', 'requestId' => (int) $request->id, 'index' => (int) $row['index']], 'post') ?>
+                                <button type="submit" class="btn btn-gold btn-sm"><i class="bi bi-check2 me-1"></i><?= Yii::t('app', 'Sign') ?></button>
+                            <?= Html::endForm() ?>
+                            <?= Html::beginForm(['/academy/dismiss-candidate', 'requestId' => (int) $request->id, 'index' => (int) $row['index']], 'post') ?>
+                                <button type="submit" class="btn btn-outline-secondary btn-sm academy-dismiss"><i class="bi bi-x-lg me-1"></i><?= Yii::t('app', 'Dismiss') ?></button>
+                            <?= Html::endForm() ?>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
+
+    <?php // SIP-0307 lotto 3: candidate filters as a compact bar above the consultation table. ?>
+    <section class="academy-youth-filter mb-3">
         <div>
-            <h2 class="h6 text-white fw-bold mb-1"><i class="bi bi-funnel text-gold me-2"></i><?= Yii::t('app', 'Candidate filters') ?></h2>
+            <h2 class="academy-filter-title"><i class="bi bi-funnel text-gold me-2"></i><?= Yii::t('app', 'Candidate filters') ?></h2>
             <p class="text-muted-gm mb-0"><?= Yii::t('app', 'Filter the generated pool before asking the scout for an AI selection.') ?></p>
         </div>
         <form method="get" action="<?= Html::encode(Url::to(['/academy/scouting'])) ?>" class="academy-filter-form">
@@ -124,34 +168,6 @@ $defaultFundAmount = max(1, min(10000, (int) $team->budget));
         <?= Html::endForm() ?>
     </section>
 
-    <?php if ($selectedCandidates !== []): ?>
-        <section class="gm-card mb-4">
-            <h2 class="h6 text-white fw-bold mb-3"><i class="bi bi-stars text-info me-2"></i><?= Yii::t('app', 'Scout selections') ?></h2>
-            <div class="academy-ai-picks">
-                <?php foreach ($selectedCandidates as $row): $candidate = $row['candidate']; $request = $row['request']; ?>
-                    <article>
-                        <span class="academy-ai-rank">#<?= (int) ($candidate['ai_rank'] ?? 0) ?></span>
-                        <div>
-                            <strong><?= Html::encode((string) ($candidate['name'] ?? '')) ?></strong>
-                            <span><?= Html::encode((string) ($candidate['position'] ?? '')) ?> · OVR <?= (int) ($candidate['natural_overall'] ?? 0) ?> · POT <?= (int) ($candidate['potential'] ?? 0) ?> · <?= Yii::t('app', 'AI score') ?> <?= (int) ($candidate['ai_score'] ?? 0) ?></span>
-                            <p><?= Html::encode((string) ($candidate['ai_reason'] ?? '')) ?></p>
-                            <?php foreach ((array) ($candidate['ai_pros'] ?? []) as $pro): ?><span class="badge academy-pro"><?= Html::encode((string) $pro) ?></span><?php endforeach; ?>
-                            <?php foreach ((array) ($candidate['ai_cons'] ?? []) as $con): ?><span class="badge academy-con"><?= Html::encode((string) $con) ?></span><?php endforeach; ?>
-                        </div>
-                        <div class="academy-row-actions">
-                            <?= Html::beginForm(['/academy/sign-talent', 'requestId' => (int) $request->id, 'index' => (int) $row['index']], 'post') ?>
-                                <button type="submit" class="btn btn-outline-gold btn-sm"><?= Yii::t('app', 'Sign') ?></button>
-                            <?= Html::endForm() ?>
-                            <?= Html::beginForm(['/academy/dismiss-candidate', 'requestId' => (int) $request->id, 'index' => (int) $row['index']], 'post') ?>
-                                <button type="submit" class="btn btn-outline-secondary btn-sm"><?= Yii::t('app', 'Dismiss') ?></button>
-                            <?= Html::endForm() ?>
-                        </div>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-        </section>
-    <?php endif; ?>
-
     <section class="gm-card p-0 overflow-hidden mb-4">
         <div class="academy-list-title">
             <div>
@@ -159,27 +175,40 @@ $defaultFundAmount = max(1, min(10000, (int) $team->budget));
                 <span><?= Yii::t('app', '{count} candidates match your filters', ['count' => $candidateTotal]) ?></span>
             </div>
         </div>
+        <?php // SIP-0307 lotto 3: same banded treatment as the Team table (lotto 2) instead of 9 equal-weight columns. ?>
         <div class="table-responsive">
-            <table class="table academy-candidate-table align-middle mb-0">
-                <thead><tr>
-                    <th><?= Yii::t('app', 'Pos') ?></th><th><?= Yii::t('app', 'Player') ?></th><th><?= Yii::t('app', 'Age') ?></th>
-                    <th>OVR</th><th><?= Yii::t('app', 'Potential') ?></th><th><?= Yii::t('app', 'Growth') ?></th>
-                    <th><?= Yii::t('app', 'Cost') ?></th><th><?= Yii::t('app', 'Expiry') ?></th><th class="text-end"><?= Yii::t('app', 'Actions') ?></th>
-                </tr></thead>
+            <table class="academy-candidate-table mb-0">
+                <thead>
+                    <tr class="academy-group-row">
+                        <th class="name-cell" colspan="2"></th>
+                        <th colspan="2"><?= Yii::t('app', 'Identity') ?></th>
+                        <th colspan="2"><?= Yii::t('app', 'Potential') ?></th>
+                        <th colspan="2"><?= Yii::t('app', 'Cost & expiry') ?></th>
+                        <th></th>
+                    </tr>
+                    <tr class="academy-field-row">
+                        <th class="name-cell academy-pos-col"><?= Yii::t('app', 'Pos') ?></th>
+                        <th class="name-cell academy-name-col"><?= Yii::t('app', 'Player') ?></th>
+                        <th><?= Yii::t('app', 'Age') ?></th><th>OVR</th>
+                        <th><?= Yii::t('app', 'Potential') ?></th><th><?= Yii::t('app', 'Growth') ?></th>
+                        <th><?= Yii::t('app', 'Cost') ?></th><th><?= Yii::t('app', 'Expiry') ?></th>
+                        <th class="text-end"><?= Yii::t('app', 'Actions') ?></th>
+                    </tr>
+                </thead>
                 <tbody>
                 <?php foreach ($candidateRows as $row): $candidate = $row['candidate']; $request = $row['request']; ?>
                     <tr>
-                        <td><?= UiIconHelper::renderPositionBadge((string) ($candidate['position'] ?? ''), true, 11) ?></td>
-                        <td><strong><?= Html::encode((string) ($candidate['name'] ?? '')) ?></strong><?php if ((int) ($candidate['ai_rank'] ?? 0) > 0): ?><span class="badge academy-ai-badge">#<?= (int) $candidate['ai_rank'] ?></span><?php endif; ?></td>
-                        <td><?= (int) ($candidate['age'] ?? 0) ?></td>
-                        <td><strong class="text-gold"><?= (int) ($candidate['natural_overall'] ?? 0) ?></strong></td>
-                        <td><?= (int) ($candidate['potential'] ?? 0) ?></td>
-                        <td><?= number_format((float) ($candidate['growth_rate'] ?? 1), 2) ?>x</td>
-                        <td>€<?= number_format((int) ($candidate['cost'] ?? 0), 0, ',', '.') ?></td>
-                        <td><strong class="academy-countdown" data-expires-at="<?= (int) $request->expires_at ?>" data-expired-label="<?= Html::encode(Yii::t('app', 'Expired')) ?>">--</strong><time><?= Yii::$app->formatter->asDatetime((int) $request->expires_at, 'php:d/m/Y H:i') ?></time></td>
+                        <td class="name-cell academy-grp-identity academy-pos-col"><?= UiIconHelper::renderPositionBadge((string) ($candidate['position'] ?? ''), true, 11) ?></td>
+                        <td class="name-cell academy-grp-identity academy-name-col"><strong><?= Html::encode((string) ($candidate['name'] ?? '')) ?></strong><?php if ((int) ($candidate['ai_rank'] ?? 0) > 0): ?><span class="badge academy-ai-badge">#<?= (int) $candidate['ai_rank'] ?> AI</span><?php endif; ?></td>
+                        <td class="academy-grp-identity"><?= (int) ($candidate['age'] ?? 0) ?></td>
+                        <td class="academy-grp-identity"><strong class="text-gold"><?= (int) ($candidate['natural_overall'] ?? 0) ?></strong></td>
+                        <td class="academy-grp-potential academy-potential"><?= (int) ($candidate['potential'] ?? 0) ?></td>
+                        <td class="academy-grp-potential"><?= number_format((float) ($candidate['growth_rate'] ?? 1), 2) ?>x</td>
+                        <td class="academy-grp-cost">€<?= number_format((int) ($candidate['cost'] ?? 0), 0, ',', '.') ?></td>
+                        <td class="academy-grp-cost"><strong class="academy-countdown" data-expires-at="<?= (int) $request->expires_at ?>" data-expired-label="<?= Html::encode(Yii::t('app', 'Expired')) ?>">--</strong><time><?= Yii::$app->formatter->asDatetime((int) $request->expires_at, 'php:d/m/Y H:i') ?></time></td>
                         <td class="text-end"><div class="academy-row-actions">
-                            <?= Html::beginForm(['/academy/sign-talent', 'requestId' => (int) $request->id, 'index' => (int) $row['index']], 'post') ?><button type="submit" class="btn btn-outline-gold btn-sm"><?= Yii::t('app', 'Sign') ?></button><?= Html::endForm() ?>
-                            <?= Html::beginForm(['/academy/dismiss-candidate', 'requestId' => (int) $request->id, 'index' => (int) $row['index']], 'post') ?><button type="submit" class="btn btn-outline-secondary btn-sm"><?= Yii::t('app', 'Dismiss') ?></button><?= Html::endForm() ?>
+                            <?= Html::beginForm(['/academy/sign-talent', 'requestId' => (int) $request->id, 'index' => (int) $row['index']], 'post') ?><button type="submit" class="btn-mini gold"><?= Yii::t('app', 'Sign') ?></button><?= Html::endForm() ?>
+                            <?= Html::beginForm(['/academy/dismiss-candidate', 'requestId' => (int) $request->id, 'index' => (int) $row['index']], 'post') ?><button type="submit" class="btn-mini danger"><?= Yii::t('app', 'Dismiss') ?></button><?= Html::endForm() ?>
                         </div></td>
                     </tr>
                 <?php endforeach; ?>

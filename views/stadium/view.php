@@ -36,19 +36,11 @@ $amenityUpgradesLeft = $team->seasonUpgradesRemaining($season, Team::UPGRADE_GRO
 
 $stat = function (string $label, string $value, string $color = 'var(--text-primary)'): string {
     return '<div class="stadium-stat-box" style="text-align:center;padding:.8rem 1rem;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:.6rem">'
-         . '<div style="font-size:.65rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem">' . $label . '</div>'
+         . '<div style="font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem">' . $label . '</div>'
          . '<div class="stadium-stat-value" style="font-size:1.3rem;font-weight:900;color:' . $color . ';overflow-wrap:anywhere">' . $value . '</div>'
          . '</div>';
 };
 ?>
-
-<style>
-@media (max-width: 576px) {
-    .stadium-stat-box { padding: .6rem .4rem; }
-    .stadium-stat-value { font-size: 1rem; }
-    .stadium-revenue-row { flex-direction: column; align-items: flex-start !important; gap: .2rem; }
-}
-</style>
 
 <div class="py-2" id="stadium-root"
      data-capacity="<?= (int)$stadium->capacity ?>"
@@ -124,7 +116,7 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                            min="5" max="200" step="1" value="<?= $stadium->ticket_price ?>"
                            style="width:100%;accent-color:var(--gold);margin-bottom:.3rem"
                            oninput="window.updateComp(this.value)">
-                    <div style="display:flex;justify-content:space-between;font-size:.63rem;color:var(--text-secondary);margin-bottom:.5rem">
+                    <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text-secondary);margin-bottom:.5rem">
                         <span><?= Yii::t('app', '€5 max attendance') ?></span><span><?= Yii::t('app', '€200 max revenue/ticket') ?></span>
                     </div>
                     <div id="comp-preview" style="font-size:.75rem;color:var(--text-secondary)"></div>
@@ -140,7 +132,7 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                            min="0" max="100" step="1" value="<?= $stadium->friendly_ticket_price ?>"
                            style="width:100%;accent-color:var(--accent-blue);margin-bottom:.3rem"
                            oninput="window.updateFriendly(this.value)">
-                    <div style="display:flex;justify-content:space-between;font-size:.63rem;color:var(--text-secondary);margin-bottom:.5rem">
+                    <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text-secondary);margin-bottom:.5rem">
                         <span><?= Yii::t('app', '€0 free (more spectators)') ?></span><span><?= Yii::t('app', '€100 premium') ?></span>
                     </div>
                     <div id="friendly-preview" style="font-size:.75rem;color:var(--text-secondary)"></div>
@@ -158,7 +150,7 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                 <div class="mb-3">
                     <div class="text-muted-gm small"><?= Yii::t('app', 'Estimated revenue per league match') ?></div>
                     <div class="mt-1">
-                        <div class="text-muted-gm" style="font-size:.65rem"><?= Yii::t('app', 'Seasonal revenue') ?></div>
+                        <div class="text-muted-gm" style="font-size:.72rem"><?= Yii::t('app', 'Seasonal revenue') ?></div>
                         <div class="fw-bold" style="color:var(--accent-green)">€<?= number_format($stadium->season_revenue, 0, ',', '.') ?></div>
                     </div>
                 </div>
@@ -252,7 +244,7 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                             <span>
                                 <?php if ($largeDiscountPct !== null): ?>
                                 €<?= number_format($stadium->pending_expansion_cost, 0, ',', '.') ?>
-                                <span class="text-gold" style="font-size:.68rem">(<?= Yii::t('app', '{percent}% off', ['percent' => $largeDiscountPct]) ?>)</span>
+                                <span class="text-gold" style="font-size:.72rem">(<?= Yii::t('app', '{percent}% off', ['percent' => $largeDiscountPct]) ?>)</span>
                                 <?php else: ?>
                                 <span style="font-size:.7rem"><?= Yii::t('app', 'up to {percent}% off', ['percent' => Stadium::EXPANSION_LARGE_MAX_DISCOUNT_PCT]) ?></span>
                                 <?php endif; ?>

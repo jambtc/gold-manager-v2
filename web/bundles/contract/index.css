@@ -1,0 +1,155 @@
+/* SIP-0307 lotto 2: Contratti — stesso trattamento a bande della Squadra (TeamViewAsset); le righe
+   con scadenza imminente prendono una tinta di sfondo invece del solo testo colorato in una colonna. */
+
+/* Riepilogo monte ingaggi */
+.contract-view .contract-payroll {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+.contract-view .contract-payroll-lbl {
+    font-size: .68rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+.contract-view .contract-payroll-title {
+    font-weight: 700;
+    color: #fff;
+    margin-top: .2rem;
+}
+.contract-view .contract-payroll-note {
+    font-size: .72rem;
+    color: var(--text-secondary);
+    margin-top: .2rem;
+}
+.contract-view .contract-payroll-stats {
+    display: flex;
+    gap: 1.6rem;
+    flex-wrap: wrap;
+}
+.contract-view .contract-payroll-stat {
+    text-align: right;
+}
+.contract-view .contract-payroll-v {
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+.contract-view .contract-payroll-vs {
+    font-size: .72rem;
+    color: var(--text-secondary);
+}
+
+/* Tabella a colonne raggruppate */
+.contract-view .contract-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: .82rem;
+    white-space: nowrap;
+}
+.contract-view .contract-group-row th {
+    padding: .4rem .55rem;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    font-weight: 800;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+}
+.contract-view .contract-field-row th {
+    border-bottom: 1px solid var(--border);
+}
+.contract-view .contract-grp-identity {
+    background: rgba(255, 255, 255, .012);
+}
+.contract-view .contract-grp-salary {
+    background: rgba(56, 189, 248, .03);
+}
+.contract-view .contract-grp-expiry {
+    background: rgba(16, 185, 129, .03);
+}
+.contract-view .contract-grp-renewal {
+    background: rgba(245, 158, 11, .03);
+}
+.contract-view .name-cell {
+    position: sticky;
+    left: 0;
+    background: var(--card-bg);
+    z-index: 1;
+}
+.contract-view thead .name-cell {
+    background: var(--card-bg);
+}
+.contract-view .contract-ovr {
+    font-weight: 800;
+    color: var(--gold);
+}
+.contract-view .contract-unit {
+    font-size: .7rem;
+}
+
+/* Urgenza: tinta su tutta la riga (stesse soglie del colore della colonna "Scad."). */
+.contract-view .contract-urgent-row {
+    background: rgba(239, 68, 68, .06);
+}
+.contract-view .contract-soon-row {
+    background: rgba(249, 115, 22, .05);
+}
+/* Le celle sticky hanno uno sfondo proprio: la tinta va sovrapposta anche a loro. */
+.contract-view .contract-urgent-row .name-cell {
+    background: linear-gradient(rgba(239, 68, 68, .06), rgba(239, 68, 68, .06)), var(--card-bg);
+}
+.contract-view .contract-soon-row .name-cell {
+    background: linear-gradient(rgba(249, 115, 22, .05), rgba(249, 115, 22, .05)), var(--card-bg);
+}
+
+/* Rinnovo inline compatto */
+.contract-view .contract-mini-form {
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+}
+.contract-view .contract-mini-select {
+    width: 58px;
+    padding: .2rem .3rem;
+    font-size: .78rem;
+}
+.contract-view .contract-mini-input {
+    width: 90px;
+    padding: .2rem .4rem;
+    font-size: .78rem;
+}
+.contract-view .contract-mini-btn {
+    font-size: .75rem;
+    white-space: nowrap;
+}
+
+/* Legenda */
+.contract-view .contract-legend {
+    display: flex;
+    gap: 1.1rem;
+    flex-wrap: wrap;
+    margin-top: .9rem;
+    font-size: .68rem;
+    color: var(--text-secondary);
+}
+.contract-view .contract-legend .dot {
+    display: inline-block;
+    width: .6rem;
+    height: .6rem;
+    border-radius: 999px;
+}
+.contract-view .contract-dot-urgent {
+    background: rgba(239, 68, 68, .5);
+}
+.contract-view .contract-dot-soon {
+    background: rgba(249, 115, 22, .5);
+}
+.contract-view .contract-term-btn {
+    font-size: .75rem;
+    line-height: 1.4;
+}

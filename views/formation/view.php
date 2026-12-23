@@ -781,13 +781,11 @@ if ($opponentFlash) {
                             </div>
                         <?php endif; ?>
 
-                        <section class="mb-3" aria-labelledby="formation-presets-title">
-                            <h2 id="formation-presets-title" class="fs-6"><?= Yii::t('app', 'Saved lineups') ?></h2>
-                            <div id="formation-preset-list"></div>
-                            <p id="formation-preset-status" class="small text-danger mb-0" role="status" aria-live="polite"></p>
-                        </section>
-                        <div class="p-3 rounded-3 mb-3" style="background:rgba(255,255,255,.03);border:1px solid var(--border)">
-                            <div class="text-muted-gm mb-2" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.06em"><?= Yii::t('app', 'Tactical settings') ?></div>
+                        <?php /* SIP-0307 lotto 2: controls touched every lineup stay open in a gold-bordered box;
+                                 rarely changed ones (trained tactic, marking, offside, special roles) are collapsed
+                                 into a native <details>. Nothing removed: every id/data-* used by formation.js is kept. */ ?>
+                        <div class="fm-box fm-primary-box p-3 rounded-3 mb-3">
+                            <div class="fm-eyebrow fm-eyebrow-gold"><?= Yii::t('app', 'Every lineup') ?></div>
                             <!-- Formazione -->
                             <div class="mb-2">
                                 <label class="form-label text-muted-gm small mb-1"><?= Yii::t('app', 'Formation') ?></label>
@@ -822,18 +820,6 @@ if ($opponentFlash) {
                                     <?php endforeach; ?>
                                 </div>
                             </div>
-                            <!-- Tattica allenata -->
-                            <div class="mb-2">
-                                <label class="form-label text-muted-gm small mb-1"><?= Yii::t('app', 'Focus trained tactic') ?></label>
-                                <select id="trained-tactic" class="form-select form-select-sm bg-dark text-white border-secondary">
-                                    <?php foreach ($trainedTactics as $key => $info): ?>
-                                        <option value="<?= Html::encode($key) ?>" <?= $currentTrainedTactic === $key ? 'selected' : '' ?>>
-                                            <?= Html::encode($info['label']) ?> (<?= (int) $info['level'] ?>)
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-
                             <!-- Stile gara -->
                             <div class="mb-2">
                                 <label class="form-label text-muted-gm small mb-1">
@@ -866,6 +852,31 @@ if ($opponentFlash) {
                                 <div class="d-flex justify-content-between" style="font-size:.65rem;color:var(--text-secondary);margin-top:.1rem">
                                     <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
                                 </div>
+                            </div>
+                        </div>
+
+                        <section class="fm-box p-3 rounded-3 mb-3" aria-labelledby="formation-presets-title">
+                            <h2 id="formation-presets-title" class="fm-eyebrow"><?= Yii::t('app', 'Saved lineups') ?></h2>
+                            <div id="formation-preset-list"></div>
+                            <p id="formation-preset-status" class="small text-danger mb-0" role="status" aria-live="polite"></p>
+                        </section>
+
+                        <details class="fm-advanced" id="formation-advanced-settings">
+                            <summary>
+                                <?= Yii::t('app', 'Advanced settings') ?>
+                                <span class="fm-advanced-hint"><?= Yii::t('app', 'trained tactic, marking, offside trap, roles') ?></span>
+                            </summary>
+                            <div class="fm-advanced-inner">
+                            <!-- Tattica allenata -->
+                            <div class="mb-2">
+                                <label class="form-label text-muted-gm small mb-1"><?= Yii::t('app', 'Focus trained tactic') ?></label>
+                                <select id="trained-tactic" class="form-select form-select-sm bg-dark text-white border-secondary">
+                                    <?php foreach ($trainedTactics as $key => $info): ?>
+                                        <option value="<?= Html::encode($key) ?>" <?= $currentTrainedTactic === $key ? 'selected' : '' ?>>
+                                            <?= Html::encode($info['label']) ?> (<?= (int) $info['level'] ?>)
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
                             </div>
 
                             <!-- Marking -->
@@ -962,10 +973,8 @@ if ($opponentFlash) {
                                 <?php endif; ?>
                             </div>
 
-                        </div>
-
-                        <div class="p-3 rounded-3" style="background:rgba(255,255,255,.03);border:1px solid var(--border)">
-                            <div class="text-muted-gm mb-2" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.06em"><?= Yii::t('app', 'Special roles') ?></div>
+                            <div class="fm-advanced-roles">
+                            <div class="fm-eyebrow"><?= Yii::t('app', 'Special roles') ?></div>
                             <div id="role-hint" style="display:none;font-size:.68rem;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);border-radius:.4rem;padding:.3rem .5rem;color:var(--gold);margin-bottom:.5rem;text-align:center"></div>
                             <?php foreach (['captain', 'penalty', 'freekick', 'corner'] as $r):
                                 $item = $roleSummary[$r] ?? [];
@@ -987,8 +996,9 @@ if ($opponentFlash) {
                                     </span>
                                 </div>
                             <?php endforeach; ?>
-                        </div>
-
+                            </div>
+                            </div>
+                        </details>
 
                     </div>
                 </div>
@@ -1172,6 +1182,7 @@ $this->registerJs(
     \yii\web\View::POS_HEAD
 );
 \app\assets\FormationViewAsset::register($this);
+\app\assets\FormationControlsAsset::register($this);
 ?>
 <div class="modal fade" id="formation-preset-modal" tabindex="-1" aria-labelledby="formation-preset-title" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content bg-dark text-white">

@@ -15,7 +15,11 @@ declare(strict_types=1);
 /** @var int $actualIncome */
 /** @var int $actualExpenses */
 
+use app\assets\EconomyIndexAsset;
 use yii\helpers\Html;
+use yii\helpers\Url;
+
+EconomyIndexAsset::register($this);
 
 $this->title = Yii::t('app', 'Financial Balance');
 $this->params['breadcrumbs'][] = $this->title;
@@ -50,6 +54,23 @@ $actualNet = $actualIncome - $actualExpenses;
     </div>
 
     <div class="row g-4">
+        <?php if ($debtWarning): ?>
+            <?php /* SIP-0307 lotto 7: with cash below zero the debt warning is the dominant zone (red: a risk to fix, not an opportunity), linking straight to the Bank. */ ?>
+            <div class="col-12">
+                <section class="economy-alert">
+                    <div class="economy-alert-icon" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                    <div class="economy-alert-text">
+                        <h2><?= Yii::t('app', 'Liquidity alert active') ?></h2>
+                        <p><?= Yii::t('app', 'Cash balance is below zero. Fix liquidity before spending more: consider a loan or cut fixed expenses.') ?></p>
+                    </div>
+                    <div class="economy-alert-actions">
+                        <a href="<?= Url::to(['/bank/index']) ?>" class="btn btn-gold"><i class="bi bi-bank me-1"></i><?= Yii::t('app', 'Go to Bank') ?></a>
+                        <a href="<?= Url::to(['/economy/movements']) ?>" class="btn btn-outline-gold"><?= Yii::t('app', 'View movements') ?></a>
+                    </div>
+                </section>
+            </div>
+        <?php endif ?>
+
         <div class="col-12">
             <div class="row g-3">
                 <div class="col-md-4">
@@ -122,7 +143,7 @@ $actualNet = $actualIncome - $actualExpenses;
                             · <span class="text-danger fw-bold"><?= Yii::t('app', 'Expenses') ?> €<?= number_format($actualExpenses, 0, ',', '.') ?></span>
                         </p>
                         <p class="text-muted-gm small mb-0">
-                            <?= Yii::t('app', 'This is the actual cash flow recorded in') ?> <a href="<?= \yii\helpers\Url::to(['/economy/movements']) ?>"><?= Yii::t('app', 'movements') ?></a>,
+                            <?= Yii::t('app', 'This is the actual cash flow recorded in') ?> <a href="<?= Url::to(['/economy/movements']) ?>"><?= Yii::t('app', 'movements') ?></a>,
                             <?= Yii::t('app', 'compare it with the weekly projection above.') ?>
                         </p>
                     </div>

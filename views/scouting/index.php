@@ -39,12 +39,12 @@ $positions = [
             <div class="text-muted-gm scouting-meta">
                 <?= Yii::t('app', 'Scout efficiency') ?>: <strong><?= (int) $scoutEff ?></strong>
                 · <?= Yii::t('app', 'Tier {n}', ['n' => $scoutTier]) ?>
-                · <?= Yii::t('app', 'AI selections') ?>: <?= count($suggestions) ?>
+                · <?= Yii::t('app', 'AI selections') ?>: <strong><?= count($suggestions) ?></strong>
             </div>
         </div>
         <?php if ($hasScout): ?>
             <?= Html::beginForm(['/scouting/refresh-ai-ranking'], 'post') ?>
-                <button type="submit" class="btn btn-outline-info btn-sm">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
                     <i class="bi bi-robot me-1"></i><?= Yii::t('app', 'Select best candidates') ?>
                 </button>
             <?= Html::endForm() ?>
@@ -60,9 +60,10 @@ $positions = [
             <p class="text-muted-gm"><?= Yii::t('app', 'Hire a scout to search players outside your club.') ?></p>
         </section>
     <?php else: ?>
-        <section class="gm-card mb-4 scouting-filter">
+        <?php // SIP-0307 lotto 3: the permanent search request is a compact bar, not a card at the same weight as the picks. ?>
+        <section class="scouting-filter mb-4">
             <div>
-                <h2 class="h6 text-white fw-bold mb-1"><i class="bi bi-funnel text-gold me-2"></i><?= Yii::t('app', 'Persistent search request') ?></h2>
+                <h2 class="scouting-filter-title"><i class="bi bi-funnel text-gold me-2"></i><?= Yii::t('app', 'Persistent search request') ?></h2>
                 <p class="text-muted-gm mb-0"><?= Yii::t('app', 'The scout uses these filters for automatic and AI recommendations.') ?></p>
             </div>
             <?= Html::beginForm(['/scouting/save-needs'], 'post', ['class' => 'scouting-filter-form']) ?>
@@ -83,19 +84,34 @@ $positions = [
         </section>
 
         <?php if ($suggestions !== []): ?>
-            <section class="gm-card mb-4">
-                <h2 class="h6 text-white fw-bold mb-3"><i class="bi bi-stars text-info me-2"></i><?= Yii::t('app', 'Scout selections') ?></h2>
+            <?php // SIP-0307 lotto 3: scout picks carry a real decision deadline, so they are the dominant zone. ?>
+            <section class="scouting-today mb-4">
+                <h2 class="scouting-today-title"><i class="bi bi-stars me-2"></i><?= Yii::t('app', 'Scout selections') ?></h2>
                 <div class="scouting-picks">
                     <?php foreach ($suggestions as $suggestion): ?>
                         <?php if (!$suggestion->player) continue; $payload = json_decode((string) $suggestion->ai_payload_json, true) ?: []; ?>
+                        <?php
+                        $pros = array_slice((array) ($payload['pros'] ?? []), 0, 3);
+                        $cons = array_slice((array) ($payload['cons'] ?? []), 0, 3);
+                        ?>
                         <article class="scouting-pick">
                             <span class="scouting-pick-rank">#<?= (int) ($suggestion->ai_rank ?: 1) ?></span>
                             <div>
-                                <strong><?= Html::encode($suggestion->player->name) ?></strong>
-                                <div class="text-muted-gm"><?= Html::encode($suggestion->player->position) ?> · OVR <?= (int) $suggestion->player->getNaturalOverall() ?> · <?= Yii::t('app', 'AI score') ?> <?= (int) $suggestion->ai_score ?></div>
+                                <h3 class="scouting-pick-name"><?= Html::encode($suggestion->player->name) ?></h3>
+                                <div class="scouting-pick-sub"><?= Html::encode($suggestion->player->position) ?> · OVR <?= (int) $suggestion->player->getNaturalOverall() ?> · <?= Yii::t('app', 'AI score') ?> <?= (int) $suggestion->ai_score ?></div>
                                 <p><?= Html::encode((string) ($suggestion->ai_reason ?: $suggestion->reason_text)) ?></p>
+                                <?php if ($pros !== [] || $cons !== []): ?>
+                                    <div class="scouting-badges">
+                                        <?php foreach ($pros as $pro): ?>
+                                            <span class="scouting-badge scouting-pro"><?= Html::encode((string) $pro) ?></span>
+                                        <?php endforeach; ?>
+                                        <?php foreach ($cons as $con): ?>
+                                            <span class="scouting-badge scouting-con"><?= Html::encode((string) $con) ?></span>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
                                 <?php if ($suggestion->expires_at !== null): ?>
-                                    <div class="scouting-expiry">
+                                    <div class="scouting-expiry" title="<?= Html::encode(Yii::$app->formatter->asDatetime((int) $suggestion->expires_at, 'php:d/m/Y H:i')) ?>">
                                         <i class="bi bi-clock"></i>
                                         <span><?= Yii::t('app', 'Decision deadline') ?>:</span>
                                         <strong class="scouting-countdown"
@@ -105,12 +121,6 @@ $positions = [
                                         </strong>
                                     </div>
                                 <?php endif; ?>
-                                <?php foreach (array_slice((array) ($payload['pros'] ?? []), 0, 3) as $pro): ?>
-                                    <span class="badge scouting-pro"><?= Html::encode((string) $pro) ?></span>
-                                <?php endforeach; ?>
-                                <?php foreach (array_slice((array) ($payload['cons'] ?? []), 0, 3) as $con): ?>
-                                    <span class="badge scouting-con"><?= Html::encode((string) $con) ?></span>
-                                <?php endforeach; ?>
                             </div>
                             <div class="scouting-pick-actions">
                                 <?= Html::a(
@@ -120,10 +130,10 @@ $positions = [
                                 ) ?>
                                 <?= Html::beginForm(['/scouting/scout'], 'post') ?>
                                     <?= Html::hiddenInput('player_id', (string) $suggestion->player_id) ?>
-                                    <button class="btn btn-outline-gold btn-sm" type="submit"><i class="bi bi-binoculars"></i><span><?= Yii::t('app', 'Observe') ?></span></button>
+                                    <button class="btn btn-gold btn-sm" type="submit"><i class="bi bi-binoculars"></i><span><?= Yii::t('app', 'Observe') ?></span></button>
                                 <?= Html::endForm() ?>
                                 <?= Html::beginForm(['/scouting/dismiss-suggestion', 'id' => (int) $suggestion->id], 'post') ?>
-                                    <button class="btn btn-outline-secondary btn-sm" type="submit" title="<?= Html::encode(Yii::t('app', 'Remove')) ?>"><i class="bi bi-x-lg"></i></button>
+                                    <button class="btn btn-outline-secondary btn-sm scouting-dismiss" type="submit"><i class="bi bi-x-lg"></i><span><?= Yii::t('app', 'Remove') ?></span></button>
                                 <?= Html::endForm() ?>
                             </div>
                         </article>
@@ -134,14 +144,19 @@ $positions = [
 
         <?php $activeReports = array_merge($pending, $ready); ?>
         <?php if ($activeReports !== []): ?>
+            <?php // SIP-0307 lotto 3: reports under observation have no deadline: lighter consultation list. ?>
             <section class="gm-card mb-4">
-                <h2 class="h6 text-white fw-bold mb-3"><i class="bi bi-binoculars text-gold me-2"></i><?= Yii::t('app', 'Players under observation') ?></h2>
+                <h2 class="scouting-ref-label"><i class="bi bi-eye me-2"></i><?= Yii::t('app', 'Players under observation') ?></h2>
                 <div class="scouting-simple-list">
                     <?php foreach ($activeReports as $report): ?>
                         <div>
                             <span><?= Html::encode($report->player !== null ? $report->player->name : ('#' . $report->player_id)) ?></span>
-                            <span class="text-muted-gm"><?= $report->status === 'pending' ? Yii::t('app', 'Analyzing') : Yii::t('app', 'Ready') ?></span>
-                            <?php if ($report->status !== 'pending'): ?><?= Html::a(Yii::t('app', 'View'), ['/scouting/report', 'id' => (int) $report->id], ['class' => 'btn btn-outline-secondary btn-sm']) ?><?php endif; ?>
+                            <?php if ($report->status === 'pending'): ?>
+                                <span><span class="scouting-status is-pending"><?= Yii::t('app', 'Analyzing') ?></span></span>
+                            <?php else: ?>
+                                <span><span class="scouting-status is-ready"><?= Yii::t('app', 'Ready') ?></span></span>
+                                <?= Html::a(Yii::t('app', 'View'), ['/scouting/report', 'id' => (int) $report->id], ['class' => 'btn btn-outline-secondary btn-sm']) ?>
+                            <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
                 </div>

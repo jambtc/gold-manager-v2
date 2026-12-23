@@ -1,0 +1,53 @@
+/* SIP-0307 lotto 6: Primavera table — column bands like the senior standings, no form/zones (not computed here). */
+.standing-youth .sy-comp-select {
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid var(--border);
+    color: #fff;
+    border-radius: .6rem;
+    padding: .4rem .75rem;
+    font-size: .82rem;
+}
+.standing-youth .sy-comp-select option {
+    background: #1e293b;
+}
+.standing-youth .sy-table-card {
+    padding: .2rem;
+}
+.standing-youth .sy-table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.standing-youth .sy-group-row th {
+    padding: .4rem .5rem;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    font-weight: 800;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+}
+/* Bands: identity (1-2), results (3-6), goals (7-9), points (10). */
+.standing-youth .sy-table tbody td:nth-child(-n+2) {
+    background: rgba(255, 255, 255, .012);
+}
+.standing-youth .sy-table tbody td:nth-child(n+3):nth-child(-n+6) {
+    background: rgba(56, 189, 248, .03);
+}
+.standing-youth .sy-table tbody td:nth-child(n+7) {
+    background: rgba(245, 158, 11, .03);
+}
+.standing-youth .sy-table tbody tr.my-team > td {
+    background: rgba(245, 158, 11, .1);
+}
+.standing-youth .sy-you {
+    font-size: .72rem;
+    font-weight: 800;
+    background: var(--gold);
+    color: #1c1302;
+    border-radius: .3rem;
+    padding: .05rem .3rem;
+}
+.standing-youth .sy-points {
+    font-size: 1.05rem;
+}

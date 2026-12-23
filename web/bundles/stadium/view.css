@@ -1,0 +1,6 @@
+/* SIP-0307 lotto 8 (Club): regole mobile della pagina Stadio, spostate dal blocco <style> inline di views/stadium/view.php. */
+@media (max-width: 576px) {
+    .stadium-stat-box { padding: .6rem .4rem; }
+    .stadium-stat-value { font-size: 1rem; }
+    .stadium-revenue-row { flex-direction: column; align-items: flex-start !important; gap: .2rem; }
+}

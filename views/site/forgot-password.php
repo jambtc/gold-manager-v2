@@ -34,7 +34,13 @@ $this->title = Yii::t('app', 'Forgot password');
         <p class="auth-subtitle"><?= Yii::t('app', 'Enter your email to receive a reset link') ?></p>
 
         <?php if ($sent): ?>
-            <div class="auth-footer text-center">
+            <div class="auth-badge auth-badge--block" role="status">
+                <i class="bi bi-check-circle" aria-hidden="true"></i>
+                <?= Yii::t('app', 'If an account exists for that email, a reset link has been sent.') ?>
+            </div>
+
+            <hr class="auth-divider">
+            <div class="auth-footer">
                 <?= Html::a('← ' . Yii::t('app', 'Back to login'), ['/site/login']) ?>
             </div>
         <?php else: ?>
@@ -42,7 +48,7 @@ $this->title = Yii::t('app', 'Forgot password');
             <div class="auth-input-group">
                 <label class="form-label small text-secondary"><?= Yii::t('app', 'Email') ?></label>
                 <input type="email" name="email" value="<?= Html::encode($email) ?>"
-                       class="form-control" placeholder="your@email.com" required autofocus>
+                       class="form-control" placeholder="<?= Html::encode(Yii::t('app', 'your@email.com')) ?>" required autofocus>
             </div>
             <button type="submit" class="btn-auth"><?= Yii::t('app', 'Send reset link') ?></button>
             <?= Html::endForm() ?>

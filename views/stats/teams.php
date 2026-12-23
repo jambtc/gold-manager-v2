@@ -18,6 +18,8 @@ use app\components\CountryContext;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
+\app\assets\StatsTeamsAsset::register($this);
+
 $this->title = Yii::t('app', 'Statistics');
 $this->params['breadcrumbs'][] = $this->title;
 
@@ -82,7 +84,7 @@ $selStyle = 'background:rgba(255,255,255,.05);border:1px solid var(--border);col
         </div>
     </div>
 
-    <ul class="nav nav-tabs mb-4">
+    <ul class="nav nav-tabs stats-tabs mb-4">
         <li class="nav-item"><?= Html::a(Yii::t('app', 'Scorers'), ['/stats/scorers'] + $qp, ['class' => 'nav-link']) ?></li>
         <li class="nav-item"><?= Html::a(Yii::t('app', 'Assists'), ['/stats/assists'] + $qp, ['class' => 'nav-link']) ?></li>
         <li class="nav-item"><?= Html::a(Yii::t('app', 'Goalkeepers'), ['/stats/keepers'] + $qp, ['class' => 'nav-link']) ?></li>
@@ -92,21 +94,28 @@ $selStyle = 'background:rgba(255,255,255,.05);border:1px solid var(--border);col
 
     <div class="gm-card p-0 overflow-hidden">
         <div class="table-responsive">
-            <table class="table-gm w-100 mb-0">
+            <table class="table-gm stats-team-table w-100 mb-0">
                 <thead>
-                    <tr>
-                        <th class="text-center" style="width: 60px;"><?= Yii::t('app', 'Pos') ?></th>
-                        <th><?= Yii::t('app', 'Team') ?></th>
-                        <th class="text-center">G</th>
-                        <th class="text-center">V</th>
-                        <th class="text-center">N</th>
-                        <th class="text-center">P</th>
-                        <th class="text-center">GF</th>
-                        <th class="text-center">GS</th>
-                        <th class="text-center"><?= Yii::t('app', 'Penalty goals scored') ?></th>
-                        <th class="text-center"><?= Yii::t('app', 'Penalty goals conceded') ?></th>
-                        <th class="text-center"><?= Yii::t('app', 'Clean sheets') ?></th>
-                        <th class="text-center text-gold">PT</th>
+                    <tr class="stats-group-row">
+                        <th class="name-cell st-grp-identity" colspan="2"></th>
+                        <th class="st-grp-results" colspan="4"><?= Yii::t('app', 'Results') ?></th>
+                        <th class="st-grp-goals" colspan="2"><?= Yii::t('app', 'Goals') ?></th>
+                        <th class="st-grp-penalties" colspan="2"><?= Yii::t('app', 'Penalties') ?></th>
+                        <th class="st-grp-points" colspan="2"><?= Yii::t('app', 'Clean sheets & points') ?></th>
+                    </tr>
+                    <tr class="stats-field-row">
+                        <th class="text-center name-cell st-grp-identity" style="width: 60px;"><?= Yii::t('app', 'Pos') ?></th>
+                        <th class="name-cell st-grp-identity"><?= Yii::t('app', 'Team') ?></th>
+                        <th class="text-center st-grp-results" title="<?= Yii::t('app', 'Played') ?>"><?= Yii::t('app', 'Played abbreviation') ?></th>
+                        <th class="text-center st-grp-results" title="<?= Yii::t('app', 'Won') ?>"><?= Yii::t('app', 'Won abbreviation') ?></th>
+                        <th class="text-center st-grp-results" title="<?= Yii::t('app', 'Drawn') ?>"><?= Yii::t('app', 'Drawn abbreviation') ?></th>
+                        <th class="text-center st-grp-results" title="<?= Yii::t('app', 'Lost') ?>"><?= Yii::t('app', 'Lost abbreviation') ?></th>
+                        <th class="text-center st-grp-goals" title="<?= Yii::t('app', 'Goals for') ?>"><?= Yii::t('app', 'Goals for abbreviation') ?></th>
+                        <th class="text-center st-grp-goals" title="<?= Yii::t('app', 'Goals against') ?>"><?= Yii::t('app', 'Goals against abbreviation') ?></th>
+                        <th class="text-center st-grp-penalties" title="<?= Yii::t('app', 'Penalty goals scored') ?>"><?= Yii::t('app', 'Scored') ?></th>
+                        <th class="text-center st-grp-penalties" title="<?= Yii::t('app', 'Penalty goals conceded') ?>"><?= Yii::t('app', 'Conceded') ?></th>
+                        <th class="text-center st-grp-points" title="<?= Yii::t('app', 'Clean sheets') ?>"><?= Yii::t('app', 'Clean sheets abbreviation') ?></th>
+                        <th class="text-center text-gold st-grp-points" title="<?= Yii::t('app', 'Points') ?>"><?= Yii::t('app', 'Points abbreviation') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -116,44 +125,44 @@ $selStyle = 'background:rgba(255,255,255,.05);border:1px solid var(--border);col
                         </tr>
                     <?php else: ?>
                         <?php foreach ($rows as $index => $r): ?>
-                            <tr>
-                                <?php
+                            <?php
                                 $pos = $index + 1;
                                 $metrics = $teamStatistics[(int) $r->competition_id][(int) $r->team_id] ?? [];
                                 $completeMetrics = (int) ($metrics['played'] ?? 0) === (int) $r->played;
                                 $isUserTeam = ($r->team_id === $myTeamId);
-                                $rowClass = $isUserTeam ? 'style="background: rgba(245, 158, 11, 0.1);"' : '';
+                                $rowClass = $isUserTeam ? 'class="stats-user-row"' : '';
 
                                 // Visual zones (example: 1st place promotion, last 3 relegation)
                                 $posClass = '';
                                 if ($pos === 1) $posClass = 'border-start border-4 border-success';
-                                ?>
-                                <td class="text-center <?= $posClass ?>">
+                            ?>
+                            <tr <?= $rowClass ?>>
+                                <td class="text-center name-cell st-grp-identity <?= $posClass ?>">
                                     <span class="fw-bold <?= $pos <= 3 ? 'text-gold' : 'text-white' ?>">
                                         <?= $pos ?>
                                     </span>
                                 </td>
-                                <td>
+                                <td class="name-cell st-grp-identity">
                                     <div class="d-flex align-items-center">
                                         <span class="me-2" style="line-height:1"><?= $crest($r->team, 22, 25) ?></span>
                                         <span class="<?= $isUserTeam ? 'fw-bold text-gold' : 'text-white' ?>">
                                             <?= Html::a(Html::encode($r->team->name), ['/team/profile', 'id' => $r->team_id], ['class' => 'text-decoration-none', 'style' => 'color:inherit']) ?>
                                         </span>
                                         <?php if ($isUserTeam): ?>
-                                            <span class="badge bg-gold text-dark ms-2 small" style="font-size: 0.6rem;">TU</span>
+                                            <span class="stats-you-badge ms-2"><?= Yii::t('app', 'YOU') ?></span>
                                         <?php endif; ?>
                                     </div>
                                 </td>
-                                <td class="text-center"><?= (int) $r->played ?></td>
-                                <td class="text-center"><?= (int) $r->won ?></td>
-                                <td class="text-center"><?= (int) $r->drawn ?></td>
-                                <td class="text-center"><?= (int) $r->lost ?></td>
-                                <td class="text-center"><?= (int) $r->goals_for ?></td>
-                                <td class="text-center"><?= (int) $r->goals_against ?></td>
-                                <td class="text-center"><?= $completeMetrics ? (int) ($metrics['penalties_for'] ?? 0) : '-' ?></td>
-                                <td class="text-center"><?= $completeMetrics ? (int) ($metrics['penalties_against'] ?? 0) : '-' ?></td>
-                                <td class="text-center text-gold fw-bold"><?= $completeMetrics ? (int) ($metrics['clean_sheets'] ?? 0) : '-' ?></td>
-                                <td class="text-center text-gold fw-bold"><?= (int) $r->points ?></td>
+                                <td class="text-center st-grp-results"><?= (int) $r->played ?></td>
+                                <td class="text-center st-grp-results"><?= (int) $r->won ?></td>
+                                <td class="text-center st-grp-results"><?= (int) $r->drawn ?></td>
+                                <td class="text-center st-grp-results"><?= (int) $r->lost ?></td>
+                                <td class="text-center st-grp-goals"><?= (int) $r->goals_for ?></td>
+                                <td class="text-center st-grp-goals"><?= (int) $r->goals_against ?></td>
+                                <td class="text-center st-grp-penalties"><?= $completeMetrics ? (int) ($metrics['penalties_for'] ?? 0) : '-' ?></td>
+                                <td class="text-center st-grp-penalties"><?= $completeMetrics ? (int) ($metrics['penalties_against'] ?? 0) : '-' ?></td>
+                                <td class="text-center text-gold fw-bold st-grp-points"><?= $completeMetrics ? (int) ($metrics['clean_sheets'] ?? 0) : '-' ?></td>
+                                <td class="text-center text-gold fw-bold st-grp-points"><?= (int) $r->points ?></td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>

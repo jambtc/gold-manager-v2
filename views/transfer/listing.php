@@ -38,7 +38,7 @@ $statusMap = [
 <div class="transfer-listing-detail">
     <div class="d-flex align-items-start justify-content-between gap-3 mb-4 flex-wrap">
         <div class="d-flex align-items-center gap-3">
-            <?= UiIconHelper::renderPositionBadge((string) $player->position, true, 14, 'font-size:.72rem;padding:.25rem .45rem') ?>
+            <?= UiIconHelper::renderPositionBadge((string) $player->position, true, 14, 'font-size:.85rem;padding:.3rem .6rem') ?>
             <div>
                 <h1 class="h3 fw-black mb-1"><?= Html::encode($player->name) ?></h1>
                 <div class="text-muted-gm">
@@ -73,8 +73,7 @@ $statusMap = [
             <div class="listing-summary-value">
                 <?= $transfer->expires_at ? date('d/m/Y H:i', (int) $transfer->expires_at) : '—' ?>
                 <?php if ($isActive): ?>
-                    <div class="listing-countdown text-warning fw-normal"
-                         style="font-size:.72rem"
+                    <div class="listing-countdown listing-countdown-summary text-warning"
                          data-expires="<?= (int) $transfer->expires_at ?>"
                          data-expired="<?= Html::encode(Yii::t('app', 'Expired')) ?>"
                          data-days-unit="<?= Html::encode(Yii::t('app', 'd')) ?>"
@@ -88,7 +87,7 @@ $statusMap = [
 
     <div class="d-flex align-items-center justify-content-between gap-3 mb-3 flex-wrap">
         <div>
-            <h2 class="h5 text-white mb-1"><?= Yii::t('app', 'Offers received') ?></h2>
+            <h2 class="listing-section-title text-white mb-1"><?= Yii::t('app', 'Offers received') ?></h2>
             <p class="text-muted-gm small mb-0">
                 <?= Yii::t('app', 'Interest is an estimate. Only the offers listed below can be accepted.') ?>
             </p>
@@ -150,8 +149,7 @@ $statusMap = [
                             <td>
                                 <div class="text-muted-gm small"><?= date('d/m/Y H:i', (int) $offer->expires_at) ?></div>
                                 <?php if ($offerIsPending): ?>
-                                    <div class="listing-countdown text-warning"
-                                         style="font-size:.7rem"
+                                    <div class="listing-countdown listing-countdown-offer text-warning"
                                          data-expires="<?= (int) $offer->expires_at ?>"
                                          data-expired="<?= Html::encode(Yii::t('app', 'Expired')) ?>"
                                          data-days-unit="<?= Html::encode(Yii::t('app', 'd')) ?>"
@@ -161,7 +159,7 @@ $statusMap = [
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
-                                <span class="badge" style="color:<?= $offerStatus[1] ?>;background:<?= $offerStatus[2] ?>">
+                                <span class="badge listing-status-badge" style="color:<?= $offerStatus[1] ?>;background:<?= $offerStatus[2] ?>">
                                     <?= Html::encode($offerStatus[0]) ?>
                                 </span>
                             </td>

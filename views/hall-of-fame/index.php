@@ -45,6 +45,9 @@ $clubName = static function (array $row): string {
         <label><?= Yii::t('app', 'Group') ?><?= Html::input('number', 'group', $filter->group, ['class' => 'form-control', 'min' => 1, 'max' => 999]) ?></label>
     <?php endif; ?>
     <label><?= Yii::t('app', 'Competition') ?><?= Html::dropDownList('series', $filter->series, $options, ['prompt' => Yii::t('app', 'Choose competition'), 'class' => 'form-select']) ?></label>
+    <label><?= Yii::t('app', 'Season') ?><?= Html::dropDownList('season', $filter->season, array_combine($seasons, $seasons), ['prompt' => Yii::t('app', 'All'), 'class' => 'form-select']) ?></label>
+    <label><?= Yii::t('app', 'Club') ?><?= Html::textInput('q', $filter->q, ['class' => 'form-control', 'maxlength' => 60]) ?></label>
+    <label><?= Yii::t('app', 'Order') ?><?= Html::dropDownList('order', $filter->order, ['desc' => Yii::t('app', 'Newest first'), 'asc' => Yii::t('app', 'Oldest first')], ['class' => 'form-select']) ?></label>
     <?= Html::submitButton('<i class="bi bi-funnel"></i>', ['class' => 'btn btn-outline-gold', 'title' => Yii::t('app', 'Filter'), 'aria-label' => Yii::t('app', 'Filter')]) ?>
     <?= Html::endForm() ?>
     <?php if ($latest): ?>
@@ -66,13 +69,6 @@ $clubName = static function (array $row): string {
     </section>
     <section class="honour-history">
         <h2><?= Yii::t('app', 'Roll of honour') ?></h2>
-        <?= Html::beginForm(['/hall-of-fame/index'], 'get', ['class' => 'honour-filters']) ?>
-        <?php foreach (['kind', 'country', 'tier', 'group', 'series'] as $key): ?><?= Html::hiddenInput($key, $filter->$key) ?><?php endforeach; ?>
-        <label><?= Yii::t('app', 'Season') ?><?= Html::dropDownList('season', $filter->season, array_combine($seasons, $seasons), ['prompt' => Yii::t('app', 'All'), 'class' => 'form-select']) ?></label>
-        <label><?= Yii::t('app', 'Club') ?><?= Html::textInput('q', $filter->q, ['class' => 'form-control', 'maxlength' => 60]) ?></label>
-        <label><?= Yii::t('app', 'Order') ?><?= Html::dropDownList('order', $filter->order, ['desc' => Yii::t('app', 'Newest first'), 'asc' => Yii::t('app', 'Oldest first')], ['class' => 'form-select']) ?></label>
-        <?= Html::submitButton('<i class="bi bi-search"></i>', ['class' => 'btn btn-outline-gold', 'title' => Yii::t('app', 'Search'), 'aria-label' => Yii::t('app', 'Search')]) ?>
-        <?= Html::endForm() ?>
         <div class="table-responsive"><table class="table honour-table"><thead><tr>
             <th><?= Yii::t('app', 'Season') ?></th><th><?= Yii::t('app', 'Winner') ?></th><th><?= Yii::t('app', 'Manager') ?></th><th><?= Yii::t('app', 'Points / final') ?></th>
         </tr></thead><tbody>
