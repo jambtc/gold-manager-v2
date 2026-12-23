@@ -46,9 +46,9 @@ final class LogoutTest extends \Codeception\Test\Unit
 
         $html = $view->render('//layouts/main.php', ['content' => 'Hello World°']);
 
-        // Check for the logout button CSS class (language-neutral, layout-stable)
+        // Check for the logout form (language-neutral; since SIP-0307 lot 13 the admin logs out from the bar)
         self::assertStringContainsString(
-            'class="dropdown-item logout',
+            'class="ad-logout"',
             $html,
             'Failed asserting that the logout button is rendered for a logged-in user.',
         );
@@ -63,7 +63,7 @@ final class LogoutTest extends \Codeception\Test\Unit
         $html = $view->render('//layouts/main.php', ['content' => 'Hello World°']);
 
         self::assertStringNotContainsString(
-            'class="dropdown-item logout',
+            'class="ad-logout"',
             $html,
             'Failed asserting that the logout button is not rendered after logout.',
         );

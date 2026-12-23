@@ -375,7 +375,7 @@ final class ReputationService
                     'matches' => (int) $rivalry->matches_played,
                     'goals' => (int) $rivalry->goals_total,
                 ]),
-                Url::to(['/calendar/index']),
+                Url::to(['/fixture/index']),
                 1
             );
             $created++;

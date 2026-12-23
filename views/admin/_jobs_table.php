@@ -1,56 +1,50 @@
 <?php
 
-/** @var array[] $jobs */
-/** @var string $emptyText */
+declare(strict_types=1);
 
-if (empty($jobs)) {
-    if ($emptyText) echo '<div class="gm-card text-muted-gm small py-3 px-4">' . htmlspecialchars($emptyText) . '</div>';
-    return;
-}
+/** @var array<int,array<string,mixed>> $jobs */
 
-$decode = function (array $job): string {
-    if (empty($job['serialized'])) return '—';
-    $raw = base64_decode($job['serialized'], true);
-    if ($raw === false) return '(non decodificabile)';
-    // yii2-queue serializes as PHP serialize
-    $obj = @unserialize($raw);
-    if ($obj === false) return '(formato sconosciuto)';
-    return get_class($obj);
+use yii\helpers\Html;
+
+// Only the class name is shown: unserialize without building objects, so a payload
+// in Redis can never run code while the admin reads the queue.
+$decode = static function (array $job): string {
+    if (empty($job['serialized'])) {
+        return '—';
+    }
+    $raw = base64_decode((string) $job['serialized'], true);
+    if ($raw === false) {
+        return Yii::t('app', '(not decodable)');
+    }
+    $obj = @unserialize($raw, ['allowed_classes' => false]);
+    if (!is_object($obj)) {
+        return Yii::t('app', '(unknown format)');
+    }
+    $props = (array) $obj;
+    return (string) ($props['__PHP_Incomplete_Class_Name'] ?? get_class($obj));
 };
 ?>
-
-<div class="gm-card p-0 mb-3" style="overflow:hidden">
-    <table class="table-gm w-100 mb-0">
+<div class="ad-tbl-wrap">
+    <table class="ad-tbl">
         <thead>
             <tr>
-                <th style="width:4rem">ID</th>
-                <th><?= Yii::t('app', 'Job type') ?></th>
-                <th class="text-center"><?= Yii::t('app', 'Attempt') ?></th>
-                <th><?= Yii::t('app', 'Added') ?></th>
+                <th>ID</th>
+                <th><?= Html::encode(Yii::t('app', 'Job type')) ?></th>
+                <th class="c"><?= Html::encode(Yii::t('app', 'Attempt')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'Added')) ?></th>
                 <th>TTR</th>
-                <th><?= Yii::t('app', 'Delay') ?></th>
+                <th><?= Html::encode(Yii::t('app', 'Delay')) ?></th>
             </tr>
         </thead>
         <tbody>
-            <?php foreach ($jobs as $job): ?>
+            <?php foreach ($jobs as $job): $attempt = (int) ($job['attempt'] ?? 0); ?>
             <tr>
-                <td class="text-muted-gm"><?= (int)($job['id'] ?? 0) ?></td>
-                <td>
-                    <code style="color:var(--accent-blue);font-size:.8rem">
-                        <?= htmlspecialchars($decode($job)) ?>
-                    </code>
-                </td>
-                <td class="text-center">
-                    <?php $attempt = (int)($job['attempt'] ?? 0); ?>
-                    <span class="<?= $attempt > 0 ? 'text-danger fw-bold' : 'text-muted-gm' ?>">
-                        <?= $attempt ?>
-                    </span>
-                </td>
-                <td class="text-muted-gm small">
-                    <?= isset($job['pushed_at']) ? date('d/m H:i:s', (int)$job['pushed_at']) : '—' ?>
-                </td>
-                <td class="text-muted-gm small"><?= isset($job['ttr']) ? (int)$job['ttr'] . 's' : '—' ?></td>
-                <td class="text-muted-gm small"><?= isset($job['delay']) ? (int)$job['delay'] . 's' : '—' ?></td>
+                <td class="muted"><?= (int) ($job['id'] ?? 0) ?></td>
+                <td><code><?= Html::encode($decode($job)) ?></code></td>
+                <td class="c"<?= $attempt > 0 ? ' style="color:#f87171;font-weight:800"' : '' ?>><?= $attempt ?></td>
+                <td class="muted"><?= isset($job['pushed_at']) ? date('d/m H:i:s', (int) $job['pushed_at']) : '—' ?></td>
+                <td class="muted"><?= isset($job['ttr']) ? (int) $job['ttr'] . 's' : '—' ?></td>
+                <td class="muted"><?= isset($job['delay']) ? (int) $job['delay'] . 's' : '—' ?></td>
             </tr>
             <?php endforeach; ?>
         </tbody>

@@ -14,7 +14,11 @@ use Yii;
  */
 final class OrchestratorScheduleToggleCest
 {
-    private const FORM = '#orchModal form';
+    // SIP-0307 lot 13: each schedule is edited inside its own table row.
+    private function form(): string
+    {
+        return '#orch-edit-' . $this->_scheduleId . ' form';
+    }
 
     private int $_adminId = 0;
     private int $_scheduleId = 0;
@@ -58,13 +62,13 @@ final class OrchestratorScheduleToggleCest
     {
         $I->amLoggedInAs($this->_adminId);
         $I->amOnRoute('admin/orchestrator');
-        $I->seeElement('#orch_enabled');
+        $I->seeElement($this->form() . ' input[type=checkbox][name=enabled]');
 
-        $I->submitForm(self::FORM, ['id' => $this->_scheduleId, 'enabled' => '1', 'schedule_type' => 'interval', 'interval_seconds' => 3600]);
+        $I->submitForm($this->form(), ['id' => $this->_scheduleId, 'enabled' => '1', 'schedule_type' => 'interval', 'interval_seconds' => 3600]);
         $I->assertSame(1, $this->enabled());
 
         $I->amOnRoute('admin/orchestrator');
-        $I->submitForm(self::FORM, ['id' => $this->_scheduleId, 'enabled' => '0', 'schedule_type' => 'interval', 'interval_seconds' => 3600]);
+        $I->submitForm($this->form(), ['id' => $this->_scheduleId, 'enabled' => '0', 'schedule_type' => 'interval', 'interval_seconds' => 3600]);
         $I->assertSame(0, $this->enabled());
     }
 

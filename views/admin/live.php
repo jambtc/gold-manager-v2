@@ -1,81 +1,100 @@
 <?php
 
+declare(strict_types=1);
+
 /** @var yii\web\View $this */
 /** @var app\models\Fixture[] $fixtures */
 /** @var array<int,app\models\MatchState> $states */
 /** @var array<int,array<string,mixed>> $lastEvents */
 /** @var bool $recoveryEnabled */
 
+use app\models\MatchState;
 use yii\helpers\Html;
 
-$this->title = 'Live';
+$this->title = Yii::t('app', 'Matches in progress');
+
+// SIP-0307 lot 13: the only case the admin acts on (finished in the engine, still open in the
+// database) goes to the top with a tinted row; a match silent for over 5 minutes gets its own tint.
+$rows = [];
+foreach ($fixtures as $f) {
+    $state = $states[(int) $f->id] ?? null;
+    $phase = strtolower((string) ($state->phase ?? ''));
+    $lastEventAt = (int) ($lastEvents[(int) $f->id]['last_event_at'] ?? 0);
+    $terminalMismatch = $state !== null && $phase === MatchState::PHASE_FINISHED;
+    $stale = !$terminalMismatch && $lastEventAt > 0 && $lastEventAt < time() - 300;
+    $rows[] = [
+        'fixture' => $f,
+        'state' => $state,
+        'phase' => $phase,
+        'lastEventAt' => $lastEventAt,
+        'mismatch' => $terminalMismatch,
+        'stale' => $stale,
+        'rank' => $terminalMismatch ? 0 : ($stale ? 1 : 2),
+    ];
+}
+usort($rows, static fn (array $a, array $b): int => $a['rank'] <=> $b['rank']);
 ?>
-
-<div class="py-4">
-
-    <div class="d-flex align-items-center justify-content-between mb-4">
-        <h1 class="h3 fw-black mb-0">
-            <i class="bi bi-broadcast text-gold me-2"></i><?= Yii::t('app', 'In progress') ?>
-        </h1>
-        <?= Html::a('<i class="bi bi-arrow-left"></i> Admin', ['/admin/index'], ['class' => 'btn btn-outline-gold btn-sm', 'encode' => false]) ?>
+<div class="ad-head">
+    <div>
+        <h1><i class="bi bi-broadcast" aria-hidden="true"></i><?= Html::encode(Yii::t('app', 'Matches in progress')) ?></h1>
+        <p><?= Html::encode(Yii::t('app', 'Engine state for every match being played now.')) ?></p>
     </div>
-
-    <?php if (empty($fixtures)): ?>
-        <div class="gm-card text-muted-gm small py-3 px-4"><?= Yii::t('app', 'No live matches.') ?></div>
-    <?php else: ?>
-    <div class="gm-card p-0" style="overflow:hidden">
-        <table class="table-gm w-100 mb-0">
-            <thead>
-                <tr>
-                    <th><?= Yii::t('app', 'Competition') ?></th>
-                    <th><?= Yii::t('app', 'Home') ?></th>
-                    <th class="text-center"><?= Yii::t('app', 'Score') ?></th>
-                    <th><?= Yii::t('app', 'Away') ?></th>
-                    <th><?= Yii::t('app', 'Engine state') ?></th>
-                    <th><?= Yii::t('app', 'Last event') ?></th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($fixtures as $f): ?>
-                <?php
-                    $state = $states[(int) $f->id] ?? null;
-                    $phase = strtolower((string) ($state->phase ?? ''));
-                    $lastEventAt = (int) ($lastEvents[(int) $f->id]['last_event_at'] ?? 0);
-                    $terminalMismatch = $state !== null && $phase === \app\models\MatchState::PHASE_FINISHED;
-                    $stale = !$terminalMismatch && $lastEventAt > 0 && $lastEventAt < time() - 300;
-                ?>
-                <tr>
-                    <td class="text-muted-gm small"><?= Html::encode($f->competition->getLabel()) ?></td>
-                    <td class="text-white fw-semibold"><?= Html::encode($f->homeTeam->name) ?></td>
-                    <td class="text-center fw-bold text-gold"><?= (int) $f->home_score ?> - <?= (int) $f->away_score ?></td>
-                    <td class="text-white fw-semibold"><?= Html::encode($f->awayTeam->name) ?></td>
-                    <td class="small">
-                        <span class="badge <?= $terminalMismatch ? 'bg-danger' : ($stale ? 'bg-warning text-dark' : 'bg-success') ?>">
-                            <?= Html::encode($phase !== '' ? $phase : Yii::t('app', 'Missing')) ?>
-                            <?= $state !== null ? ' · ' . (int) $state->current_minute . "'" : '' ?>
-                        </span>
-                    </td>
-                    <td class="text-muted-gm small">
-                        <?= $lastEventAt > 0 ? Yii::$app->formatter->asRelativeTime($lastEventAt) : Yii::t('app', 'No events') ?>
-                    </td>
-                    <td class="text-end pe-4">
-                        <?= Html::a('<i class="bi bi-eye"></i> ' . Yii::t('app', 'Watch'), ['/fixture/live', 'id' => $f->id], ['class' => 'btn btn-outline-gold btn-sm', 'encode' => false]) ?>
-                        <?php if ($terminalMismatch && $recoveryEnabled): ?>
-                            <?= Html::beginForm(['/admin/recover-live-fixture'], 'post', ['class' => 'd-inline']) ?>
-                            <?= Html::hiddenInput('fixture_id', (int) $f->id) ?>
-                            <?= Html::submitButton('<i class="bi bi-wrench-adjustable"></i> ' . Yii::t('app', 'Reconcile'), [
-                                'class' => 'btn btn-outline-danger btn-sm ms-1',
-                                'data-confirm' => Yii::t('app', 'Reconcile this terminal match using its frozen score?'),
-                            ]) ?>
-                            <?= Html::endForm() ?>
-                        <?php endif; ?>
-                    </td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-    <?php endif; ?>
-
 </div>
+
+<?php if ($rows === []): ?>
+    <div class="ad-card ad-empty"><?= Html::encode(Yii::t('app', 'No live matches.')) ?></div>
+<?php else: ?>
+<div class="ad-tbl-wrap">
+    <table class="ad-tbl">
+        <thead>
+            <tr>
+                <th><?= Html::encode(Yii::t('app', 'Competition')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'Home')) ?></th>
+                <th class="c"><?= Html::encode(Yii::t('app', 'Score')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'Away')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'Engine state')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'Last event')) ?></th>
+                <th><span class="visually-hidden"><?= Html::encode(Yii::t('app', 'Actions')) ?></span></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($rows as $row):
+                $f = $row['fixture'];
+                $state = $row['state'];
+            ?>
+            <tr<?= $row['mismatch'] ? ' class="flag"' : ($row['stale'] ? ' class="warnrow"' : '') ?>>
+                <td class="muted"><?= Html::encode($f->competition->getLabel()) ?></td>
+                <td class="strong"><?= Html::encode($f->homeTeam->name) ?></td>
+                <td class="c" style="color:var(--gold);font-weight:800"><?= (int) $f->home_score ?> - <?= (int) $f->away_score ?></td>
+                <td class="strong"><?= Html::encode($f->awayTeam->name) ?></td>
+                <td>
+                    <span class="ad-st <?= $row['mismatch'] ? 'bad' : ($row['stale'] ? 'warn' : 'ok') ?>">
+                        <?= Html::encode($row['phase'] !== '' ? $row['phase'] : Yii::t('app', 'Missing')) ?><?= $state !== null ? ' · ' . (int) $state->current_minute . "'" : '' ?>
+                    </span>
+                    <?php if ($row['mismatch']): ?>
+                        <div class="ad-hint"><?= Html::encode(Yii::t('app', 'Finished in the engine, still open in the database')) ?></div>
+                    <?php elseif ($row['stale']): ?>
+                        <div class="ad-hint"><?= Html::encode(Yii::t('app', 'No events for over 5 minutes')) ?></div>
+                    <?php endif; ?>
+                </td>
+                <td class="muted">
+                    <?= Html::encode($row['lastEventAt'] > 0 ? Yii::$app->formatter->asRelativeTime($row['lastEventAt']) : Yii::t('app', 'No events')) ?>
+                </td>
+                <td class="acts">
+                    <?= Html::a('<i class="bi bi-eye" aria-hidden="true"></i> ' . Html::encode(Yii::t('app', 'Watch')), ['/fixture/live', 'id' => $f->id], ['class' => 'ad-btn-mini']) ?>
+                    <?php if ($row['mismatch'] && $recoveryEnabled): ?>
+                        <?= Html::beginForm(['/admin/recover-live-fixture'], 'post') ?>
+                        <?= Html::hiddenInput('fixture_id', (int) $f->id) ?>
+                        <?= Html::submitButton('<i class="bi bi-wrench-adjustable" aria-hidden="true"></i> ' . Html::encode(Yii::t('app', 'Reconcile')), [
+                            'class' => 'ad-btn-mini danger',
+                            'data-gm-confirm' => Yii::t('app', 'Reconcile this terminal match using its frozen score?'),
+                        ]) ?>
+                        <?= Html::endForm() ?>
+                    <?php endif; ?>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+<?php endif; ?>

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use app\models\ModerationEvent;
 use yii\helpers\Html;
 
@@ -13,119 +15,109 @@ $fmt = static fn(?int $ts): string => $ts ? date('d/m H:i', $ts) : '—';
 
 $badge = static function (string $status): string {
     [$cls, $label] = match ($status) {
-        ModerationEvent::STATUS_CONFIRMED => ['bg-danger', 'confirmed'],
-        ModerationEvent::STATUS_DISMISSED => ['bg-secondary', 'dismissed'],
-        default                           => ['bg-warning text-dark', 'pending'],
+        ModerationEvent::STATUS_CONFIRMED => ['bad', Yii::t('app', 'Violation confirmed')],
+        ModerationEvent::STATUS_DISMISSED => ['off', Yii::t('app', 'False positive')],
+        default                           => ['warn', Yii::t('app', 'Pending')],
     };
-    return '<span class="badge ' . $cls . '">' . $label . '</span>';
+    return '<span class="ad-st ' . $cls . '">' . Html::encode($label) . '</span>';
 };
 ?>
-
-<div class="container-xxl py-4">
-    <div class="d-flex align-items-center gap-3 mb-4">
-        <div>
-            <h1 class="h3 fw-black mb-0"><?= Yii::t('app', 'Moderation queue') ?></h1>
-            <p class="text-muted-gm mb-0"><?= Yii::t('app', 'Blocked UGC attempts (SIP-0207) — deduplicated, awaiting review') ?></p>
-        </div>
-        <?= Html::a('<i class="bi bi-arrow-left"></i> ' . Yii::t('app', 'Admin'), ['/admin/index'], ['class' => 'btn btn-sm btn-outline-light ms-auto', 'encode' => false]) ?>
+<div class="ad-head">
+    <div>
+        <h1><i class="bi bi-shield-exclamation" aria-hidden="true"></i><?= Html::encode(Yii::t('app', 'Moderation queue')) ?></h1>
+        <p><?= Html::encode(Yii::t('app', 'Content attempts blocked by the filter, grouped and awaiting review.')) ?></p>
     </div>
-
-    <h2 class="h5 text-white mb-2"><?= Yii::t('app', 'Pending') ?> <span class="badge bg-secondary"><?= count($pending) ?></span></h2>
-    <?php if (empty($pending)): ?>
-        <div class="gm-card text-muted-gm small py-3 px-4"><?= Yii::t('app', 'Nothing to review. 🎉') ?></div>
-    <?php else: ?>
-        <div class="gm-card p-0 mb-4" style="overflow:auto">
-            <table class="table-gm w-100 mb-0">
-                <thead>
-                    <tr>
-                        <th style="width:5rem"><?= Yii::t('app', 'When') ?></th>
-                        <th><?= Yii::t('app', 'User') ?></th>
-                        <th><?= Yii::t('app', 'Field') ?></th>
-                        <th><?= Yii::t('app', 'Reason') ?></th>
-                        <th><?= Yii::t('app', 'Attempted') ?></th>
-                        <th class="text-center" title="<?= Yii::t('app', 'Repeated attempts') ?>">×</th>
-                        <th class="text-end"><?= Yii::t('app', 'Actions') ?></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($pending as $ev): ?>
-                        <?php $frm = 'mev' . (int) $ev->id; ?>
-                        <tr>
-                            <td class="text-muted-gm small"><?= $fmt((int) $ev->updated_at) ?></td>
-                            <td>
-                                <?php if ($ev->user): ?>
-                                    <span class="text-white"><?= Html::encode((string) $ev->user->username) ?></span>
-                                    <span class="text-muted-gm small">#<?= (int) $ev->user_id ?></span>
-                                <?php else: ?>
-                                    <span class="text-muted-gm">—</span>
-                                <?php endif; ?>
-                                <?php if ($ev->team): ?>
-                                    <div class="text-muted-gm small"><?= Html::encode((string) $ev->team->name) ?></div>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-muted-gm small"><code><?= Html::encode((string) $ev->field) ?></code></td>
-                            <td class="small">
-                                <span class="text-white"><?= Html::encode((string) $ev->reason) ?></span>
-                                <?php if ($ev->matched_term): ?>
-                                    <div class="text-danger small">“<?= Html::encode((string) $ev->matched_term) ?>”</div>
-                                <?php endif; ?>
-                            </td>
-                            <td class="small" style="max-width:22rem;word-break:break-word">
-                                <?= Html::encode(mb_strimwidth((string) $ev->attempted_value, 0, 120, '…')) ?>
-                            </td>
-                            <td class="text-center <?= (int) $ev->occurrences > 1 ? 'text-danger fw-bold' : 'text-muted-gm' ?>"><?= (int) $ev->occurrences ?></td>
-                            <td class="text-end" style="white-space:nowrap">
-                                <?= Html::beginForm(['/admin/moderation-resolve'], 'post', ['id' => $frm, 'class' => 'd-inline']) ?>
-                                    <?= Html::hiddenInput('id', (int) $ev->id) ?>
-                                    <?= Html::hiddenInput('op', '', ['id' => $frm . '_op']) ?>
-                                <?= Html::endForm() ?>
-                                <button type="button" class="btn btn-sm btn-outline-secondary"
-                                        onclick="document.getElementById('<?= $frm ?>_op').value='dismiss';document.getElementById('<?= $frm ?>').submit();"
-                                        title="<?= Yii::t('app', 'False positive') ?>"><?= Yii::t('app', 'Dismiss') ?></button>
-                                <button type="button" class="btn btn-sm btn-outline-warning"
-                                        onclick="document.getElementById('<?= $frm ?>_op').value='confirm';document.getElementById('<?= $frm ?>').submit();"
-                                        title="<?= Yii::t('app', 'Mark as a real violation') ?>"><?= Yii::t('app', 'Confirm') ?></button>
-                                <?php if ($ev->field !== 'chat' && $ev->team_id): ?>
-                                    <button type="button" class="btn btn-sm btn-outline-info"
-                                            onclick="window.gmConfirm('<?= Html::encode(Yii::t('app', 'Reset this name to a neutral placeholder?')) ?>').then(function(ok){if(ok){document.getElementById('<?= $frm ?>_op').value='force_rename';document.getElementById('<?= $frm ?>').submit();}})"><?= Yii::t('app', 'Force rename') ?></button>
-                                <?php endif; ?>
-                                <?php if ($ev->user_id): ?>
-                                    <button type="button" class="btn btn-sm btn-outline-danger"
-                                            onclick="window.gmConfirm('<?= Html::encode(Yii::t('app', 'Suspend this user? They will not be able to log in.')) ?>').then(function(ok){if(ok){document.getElementById('<?= $frm ?>_op').value='ban';document.getElementById('<?= $frm ?>').submit();}})"><?= Yii::t('app', 'Ban') ?></button>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
-
-    <?php if (!empty($recent)): ?>
-        <h2 class="h5 text-white mb-2"><?= Yii::t('app', 'Recently resolved') ?></h2>
-        <div class="gm-card p-0" style="overflow:auto">
-            <table class="table-gm w-100 mb-0">
-                <thead>
-                    <tr>
-                        <th style="width:5rem"><?= Yii::t('app', 'When') ?></th>
-                        <th><?= Yii::t('app', 'User') ?></th>
-                        <th><?= Yii::t('app', 'Field') ?></th>
-                        <th><?= Yii::t('app', 'Attempted') ?></th>
-                        <th class="text-end"><?= Yii::t('app', 'Status') ?></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($recent as $ev): ?>
-                        <tr>
-                            <td class="text-muted-gm small"><?= $fmt((int) $ev->resolved_at) ?></td>
-                            <td class="small"><?= $ev->user ? Html::encode((string) $ev->user->username) : '—' ?></td>
-                            <td class="text-muted-gm small"><code><?= Html::encode((string) $ev->field) ?></code></td>
-                            <td class="small text-muted-gm"><?= Html::encode(mb_strimwidth((string) $ev->attempted_value, 0, 80, '…')) ?></td>
-                            <td class="text-end"><?= $badge((string) $ev->status) ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
 </div>
+
+<h2 class="ad-sec-title" style="margin-top:0"><?= Html::encode(Yii::t('app', 'Pending')) ?> <span class="ad-st <?= $pending ? 'warn' : 'off' ?>"><?= count($pending) ?></span></h2>
+<?php if (empty($pending)): ?>
+    <div class="ad-card ad-empty"><i class="bi bi-check-circle" style="color:#6ee7b7" aria-hidden="true"></i> <?= Html::encode(Yii::t('app', 'Nothing to review.')) ?></div>
+<?php else: ?>
+<div class="ad-tbl-wrap">
+    <table class="ad-tbl">
+        <thead>
+            <tr>
+                <th><?= Html::encode(Yii::t('app', 'When')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'User')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'Field')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'Reason')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'Attempted')) ?></th>
+                <th class="c" title="<?= Html::encode(Yii::t('app', 'Repeated attempts')) ?>"><?= Html::encode(Yii::t('app', 'Times')) ?></th>
+                <th class="r"><?= Html::encode(Yii::t('app', 'Decision')) ?></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($pending as $ev): ?>
+            <tr>
+                <td class="muted"><?= $fmt((int) $ev->updated_at) ?></td>
+                <td>
+                    <?php if ($ev->user): ?>
+                        <span class="strong"><?= Html::encode((string) $ev->user->username) ?></span> <span class="ad-hint">#<?= (int) $ev->user_id ?></span>
+                    <?php else: ?>
+                        <span class="muted">—</span>
+                    <?php endif; ?>
+                    <?php if ($ev->team): ?>
+                        <div class="ad-hint"><?= Html::encode((string) $ev->team->name) ?></div>
+                    <?php endif; ?>
+                </td>
+                <td><code><?= Html::encode((string) $ev->field) ?></code></td>
+                <td>
+                    <?= Html::encode((string) $ev->reason) ?>
+                    <?php if ($ev->matched_term): ?>
+                        <div style="color:#fca5a5;font-size:.78rem">“<?= Html::encode((string) $ev->matched_term) ?>”</div>
+                    <?php endif; ?>
+                </td>
+                <td style="max-width:22rem;word-break:break-word"><?= Html::encode(mb_strimwidth((string) $ev->attempted_value, 0, 120, '…')) ?></td>
+                <td class="c"<?= (int) $ev->occurrences > 1 ? ' style="color:#f87171;font-weight:800"' : '' ?>><?= (int) $ev->occurrences ?></td>
+                <td class="acts">
+                    <?php // SIP-0307 lot 13: the two normal decisions stay in view; sanctions sit apart and ask first. ?>
+                    <?= Html::beginForm(['/admin/moderation-resolve'], 'post') ?>
+                        <?= Html::hiddenInput('id', (int) $ev->id) ?>
+                        <button type="submit" name="op" value="dismiss" class="ad-btn-mini" title="<?= Html::encode(Yii::t('app', 'False positive')) ?>"><?= Html::encode(Yii::t('app', 'Dismiss report')) ?></button>
+                        <button type="submit" name="op" value="confirm" class="ad-btn-mini gold" title="<?= Html::encode(Yii::t('app', 'Mark as a real violation')) ?>"><?= Html::encode(Yii::t('app', 'Confirm violation')) ?></button>
+                        <?php if (($ev->field !== 'chat' && $ev->team_id) || $ev->user_id): ?>
+                        <span class="ad-sanct">
+                            <?php if ($ev->field !== 'chat' && $ev->team_id): ?>
+                            <button type="submit" name="op" value="force_rename" class="ad-btn-mini danger" data-gm-confirm="<?= Html::encode(Yii::t('app', 'Reset this name to a neutral placeholder?')) ?>"><?= Html::encode(Yii::t('app', 'Force rename')) ?></button>
+                            <?php endif; ?>
+                            <?php if ($ev->user_id): ?>
+                            <button type="submit" name="op" value="ban" class="ad-btn-mini danger" data-gm-confirm="<?= Html::encode(Yii::t('app', 'Suspend this user? They will not be able to log in.')) ?>"><?= Html::encode(Yii::t('app', 'Ban')) ?></button>
+                            <?php endif; ?>
+                        </span>
+                        <?php endif; ?>
+                    <?= Html::endForm() ?>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+<?php endif; ?>
+
+<?php if (!empty($recent)): ?>
+<h2 class="ad-sec-title"><?= Html::encode(Yii::t('app', 'Recently resolved')) ?></h2>
+<div class="ad-tbl-wrap">
+    <table class="ad-tbl">
+        <thead>
+            <tr>
+                <th><?= Html::encode(Yii::t('app', 'When')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'User')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'Field')) ?></th>
+                <th><?= Html::encode(Yii::t('app', 'Attempted')) ?></th>
+                <th class="r"><?= Html::encode(Yii::t('app', 'Outcome')) ?></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($recent as $ev): ?>
+            <tr>
+                <td class="muted"><?= $fmt((int) $ev->resolved_at) ?></td>
+                <td><?= $ev->user ? Html::encode((string) $ev->user->username) : '—' ?></td>
+                <td><code><?= Html::encode((string) $ev->field) ?></code></td>
+                <td class="muted"><?= Html::encode(mb_strimwidth((string) $ev->attempted_value, 0, 80, '…')) ?></td>
+                <td class="r"><?= $badge((string) $ev->status) ?></td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+<?php endif; ?>
