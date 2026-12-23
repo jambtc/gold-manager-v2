@@ -10,7 +10,7 @@ final class SeoMetaCest
 {
     public function publicPageIsIndexable(FunctionalTester $I): void
     {
-        $I->amOnRoute('site/about');
+        $I->amOnRoute('site/manual');
         $I->seeInTitle('| Gold Manager');
         $I->dontSeeInTitle('My Application');
         $I->dontSeeElement('meta[name="robots"]');

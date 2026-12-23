@@ -14,8 +14,8 @@ final class AccountAccessFilter extends ActionFilter
 {
     private const RECOVERY_ROUTES = [
         'site/login', 'site/logout', 'site/register', 'site/pending',
-        'site/forgot-password', 'site/reset-password', 'site/error', 'site/captcha',
-        'site/about', 'site/privacy', 'site/contact', 'site/manual', 'site/stats',
+        'site/forgot-password', 'site/reset-password', 'site/error',
+        'site/privacy', 'site/manual', 'site/stats',
         'api/v1/user/status', 'api/user-status',
         'user/profile', 'user/request-deletion', 'user/cancel-deletion',
         'user/public-profile', 'team/profile', 'share/result',
