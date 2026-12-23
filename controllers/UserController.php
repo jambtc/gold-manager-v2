@@ -63,26 +63,51 @@ class UserController extends Controller
             $team->ensureUiColors();
         }
 
-        if (Yii::$app->request->isPost) {
-            $lang = Yii::$app->request->post('language');
-            if ($lang && in_array($lang, ['it-IT', 'en-US'], true) && $lang !== $user->language) {
-                $user->language = $lang;
-                $user->save(false, ['language']);
-                Yii::$app->language = $lang;
-                Yii::$app->session->setFlash('success', Yii::t('app', 'Language updated.'));
-                return $this->redirect(['/user/settings']);
-            }
-        }
+        // SIP-0308: email, language and timezone are one "Preferences" form with a
+        // single submit. Validate all three before saving any of them, so an invalid
+        // email never silently drops a valid language/timezone change from the same
+        // submission (or vice versa).
+        if (Yii::$app->request->isPost && Yii::$app->request->post('_action') === 'preferences') {
+            $postedEmail = trim((string) Yii::$app->request->post('email', ''));
+            $currentEmail = (string) ($user->email ?? '');
+            $newEmail = $postedEmail === '' ? $currentEmail : strtolower($postedEmail);
+            $newLang = (string) Yii::$app->request->post('language', $user->language);
+            $newTz = (string) Yii::$app->request->post('timezone', $user->timezone);
 
-        if (Yii::$app->request->isPost) {
-            $tz = Yii::$app->request->post('timezone');
-            if ($tz && \app\components\UserTimezoneService::isValid($tz) && $tz !== $user->timezone) {
-                $user->timezone = $tz;
-                $user->save(false, ['timezone']);
-                Yii::$app->timeZone = $tz;
-                Yii::$app->session->setFlash('success', Yii::t('app', 'Timezone updated.'));
+            if ($newEmail !== '' && $newEmail !== strtolower($currentEmail)) {
+                if (!filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
+                    Yii::$app->session->setFlash('error', Yii::t('app', 'Invalid email address.'));
+                    return $this->redirect(['/user/settings']);
+                }
+                if (User::find()->where(['email' => $newEmail])->andWhere(['<>', 'id', $user->id])->exists()) {
+                    Yii::$app->session->setFlash('error', Yii::t('app', 'This email is already in use.'));
+                    return $this->redirect(['/user/settings']);
+                }
+            }
+            if (!in_array($newLang, ['it-IT', 'en-US'], true)) {
+                Yii::$app->session->setFlash('error', Yii::t('app', 'Invalid language.'));
                 return $this->redirect(['/user/settings']);
             }
+            if (!\app\components\UserTimezoneService::isValid($newTz)) {
+                Yii::$app->session->setFlash('error', Yii::t('app', 'Invalid timezone.'));
+                return $this->redirect(['/user/settings']);
+            }
+
+            // Only touch the email column when it actually changes: it has a UNIQUE
+            // index, and coercing a never-set NULL into '' on every save would make a
+            // second manager without an email collide on that index.
+            $attributes = ['language', 'timezone'];
+            $user->language = $newLang;
+            $user->timezone = $newTz;
+            if ($newEmail !== '' && $newEmail !== strtolower($currentEmail)) {
+                $user->email = $newEmail;
+                $attributes[] = 'email';
+            }
+            $user->save(false, $attributes);
+            Yii::$app->language = $newLang;
+            Yii::$app->timeZone = $newTz;
+            Yii::$app->session->setFlash('success', Yii::t('app', 'Preferences updated.'));
+            return $this->redirect(['/user/settings']);
         }
 
         // Club form only: the email, language and timezone forms post to the same action
@@ -140,21 +165,6 @@ class UserController extends Controller
             $team->save(false, ['name', 'color_left', 'color_right']);
 
             Yii::$app->session->setFlash('success', Yii::t('app', 'Club data updated.'));
-            return $this->redirect(['/user/settings']);
-        }
-
-        // Handle email update
-        if (Yii::$app->request->isPost && Yii::$app->request->post('_action') === 'email') {
-            $newEmail = strtolower(trim((string) Yii::$app->request->post('email', '')));
-            if (!filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
-                Yii::$app->session->setFlash('error', Yii::t('app', 'Invalid email address.'));
-            } elseif (User::find()->where(['email' => $newEmail])->andWhere(['<>', 'id', $user->id])->exists()) {
-                Yii::$app->session->setFlash('error', Yii::t('app', 'This email is already in use.'));
-            } else {
-                $user->email = $newEmail;
-                $user->save(false, ['email']);
-                Yii::$app->session->setFlash('success', Yii::t('app', 'Email updated.'));
-            }
             return $this->redirect(['/user/settings']);
         }
 
