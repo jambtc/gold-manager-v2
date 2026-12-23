@@ -78,13 +78,6 @@
     font-size: 1rem;
     color: var(--text-primary);
 }
-.training-view .trn-group-pts {
-    margin-left: auto;
-    font-size: .74rem;
-    color: var(--text-secondary);
-    font-weight: 700;
-}
-
 /* Player Training sliders (2026-12-22, third pass): one shared CSS Grid per group
    (Palestra / Tecnico / Focus tattico / Organizzazione), 4 columns × 2 rows per
    skill, so name/level/bar/control/value line up down the whole group instead of

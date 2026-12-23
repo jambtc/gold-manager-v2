@@ -6,6 +6,7 @@ namespace app\tests\Unit\Components;
 
 use app\components\PlayerAttributeHelper;
 use app\components\TrainingPlayerHelper;
+use app\models\Player;
 use app\models\PlayerTalent;
 
 final class PlayerTalentCatalogTest extends \Codeception\Test\Unit
@@ -85,22 +86,19 @@ final class PlayerTalentCatalogTest extends \Codeception\Test\Unit
         }
     }
 
-    public function testTrainingSignalsUseWeightedRoleAwareMappings(): void
+    public function testTrainingSignalsUseDedicatedAllocationFields(): void
     {
+        // SIP-0313: each talent reads its own alloc_<code> field only, independent of position
+        // and of every other talent's or base skill's allocation.
         $row = array_fill_keys(TrainingPlayerHelper::fields(), 0);
+        $row['alloc_creativita'] = 73;
         $row['alloc_rg'] = 100;
-        $row['alloc_pa'] = 40;
-        $row['alloc_tc'] = 20;
         $this->assertSame(73.0, PlayerAttributeHelper::talentTrainingSignal('creativita', 'MF', $row));
 
         $heading = array_fill_keys(TrainingPlayerHelper::fields(), 0);
-        $heading['alloc_df'] = 100;
-        $heading['alloc_cn'] = 40;
-        $heading['alloc_cr'] = 20;
-        $heading['alloc_tr'] = 60;
-        $this->assertSame(73.0, PlayerAttributeHelper::talentTrainingSignal('colpo_di_testa', 'DF', $heading));
-        $this->assertSame(39.0, PlayerAttributeHelper::talentTrainingSignal('colpo_di_testa', 'MF', $heading));
-        $this->assertSame(42.0, PlayerAttributeHelper::talentTrainingSignal('colpo_di_testa', 'WG', $heading));
+        $heading['alloc_colpo_di_testa'] = 42;
+        $this->assertSame(42.0, PlayerAttributeHelper::talentTrainingSignal('colpo_di_testa', 'DF', $heading));
+        $this->assertSame(42.0, PlayerAttributeHelper::talentTrainingSignal('colpo_di_testa', 'MF', $heading));
         $this->assertSame(
             PlayerAttributeHelper::talentTrainingSources('colpo_di_testa', 'WG'),
             PlayerAttributeHelper::talentTrainingSources('colpo_di_testa', 'FW')
@@ -110,14 +108,14 @@ final class PlayerTalentCatalogTest extends \Codeception\Test\Unit
     public function testIndirectFactorIsContinuousAboveStableAllocation(): void
     {
         $row = array_fill_keys(TrainingPlayerHelper::fields(), 0);
-        $row['alloc_po'] = 5;
+        $row['alloc_riflessi'] = 5;
         $this->assertSame(0.0, PlayerAttributeHelper::talentTrainingFactor('riflessi', 'GK', $row));
 
-        $row['alloc_po'] = 50;
+        $row['alloc_riflessi'] = 50;
         $atFifty = PlayerAttributeHelper::talentTrainingFactor('riflessi', 'GK', $row);
         $this->assertEqualsWithDelta(45 / 95, $atFifty, 0.000001);
 
-        $row['alloc_po'] = 100;
+        $row['alloc_riflessi'] = 100;
         $this->assertSame(1.0, PlayerAttributeHelper::talentTrainingFactor('riflessi', 'GK', $row));
         $this->assertGreaterThan($atFifty, 1.0);
     }
@@ -167,6 +165,57 @@ final class PlayerTalentCatalogTest extends \Codeception\Test\Unit
                 ? putenv('GM_TALENT_LEVEL_UP_CHANCE')
                 : putenv('GM_TALENT_LEVEL_UP_CHANCE=' . $previous);
         }
+    }
+
+    public function testGateMultiplierScalesByPlayerDimension(): void
+    {
+        // SIP-0313: each talent's dedicated budget still needs a real Player dimension
+        // to reach full effectiveness, otherwise two talents at the same alloc value
+        // would train identically regardless of the player's actual state.
+        $fresh = new Player(['freshness' => 100]);
+        $tired = new Player(['freshness' => 0]);
+        $this->assertSame(1.0, PlayerAttributeHelper::talentGateMultiplier('riflessi', $fresh));
+        $this->assertSame(0.5, PlayerAttributeHelper::talentGateMultiplier('riflessi', $tired));
+        $this->assertSame(1.0, PlayerAttributeHelper::talentGateMultiplier('velocita', $fresh));
+
+        $fit = new Player(['condition' => 100]);
+        $unfit = new Player(['condition' => 0]);
+        $this->assertSame(1.0, PlayerAttributeHelper::talentGateMultiplier('colpo_di_testa', $fit));
+        $this->assertSame(0.5, PlayerAttributeHelper::talentGateMultiplier('colpo_di_testa', $unfit));
+
+        $happy = new Player(['morale' => 100]);
+        $sad = new Player(['morale' => 0]);
+        $this->assertSame(1.0, PlayerAttributeHelper::talentGateMultiplier('dribbling', $happy));
+        $this->assertSame(0.5, PlayerAttributeHelper::talentGateMultiplier('dribbling', $sad));
+        $this->assertSame(1.0, PlayerAttributeHelper::talentGateMultiplier('finalizzazione', $happy));
+        $this->assertSame(1.0, PlayerAttributeHelper::talentGateMultiplier('creativita', $happy));
+
+        $veteran = new Player(['experience' => 70]);
+        $rookie = new Player(['experience' => 0]);
+        $this->assertSame(1.0, PlayerAttributeHelper::talentGateMultiplier('visione', $veteran));
+        $this->assertSame(0.0, PlayerAttributeHelper::talentGateMultiplier('visione', $rookie));
+        $this->assertSame(1.0, PlayerAttributeHelper::talentGateMultiplier('marcatura', $veteran));
+        $this->assertEqualsWithDelta(1.0, PlayerAttributeHelper::talentGateMultiplier('calci_piazzati', $veteran), 0.000001);
+
+        $stable = new Player(['morale_low_weeks' => 0]);
+        $crisis = new Player(['morale_low_weeks' => 2]);
+        $this->assertSame(1.0, PlayerAttributeHelper::talentGateMultiplier('freddezza', $stable));
+        $this->assertSame(0.6, PlayerAttributeHelper::talentGateMultiplier('freddezza', $crisis));
+
+        $this->assertSame(1.0, PlayerAttributeHelper::talentGateMultiplier('unknown_code', $stable));
+    }
+
+    public function testTrainingFactorAppliesGateOnlyWhenPlayerGiven(): void
+    {
+        $row = array_fill_keys(TrainingPlayerHelper::fields(), 0);
+        $row['alloc_dribbling'] = 100;
+        $this->assertSame(1.0, PlayerAttributeHelper::talentTrainingFactor('dribbling', 'WG', $row));
+
+        $lowMorale = new Player(['morale' => 0]);
+        $this->assertSame(0.5, PlayerAttributeHelper::talentTrainingFactor('dribbling', 'WG', $row, $lowMorale));
+
+        $zeroSignal = array_fill_keys(TrainingPlayerHelper::fields(), 0);
+        $this->assertSame(0.0, PlayerAttributeHelper::talentTrainingFactor('dribbling', 'WG', $zeroSignal, $lowMorale));
     }
 
     public function testYouthRolePresetsProduceRelevantTalentSignals(): void

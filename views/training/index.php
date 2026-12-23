@@ -31,14 +31,6 @@ TrainingViewAsset::register($this);
 
 $tab = Yii::$app->request->get('tab', 'fisico');
 $talentDefs = PlayerAttributeHelper::talentDefinitions();
-$talentAllocMap = PlayerAttributeHelper::talentAllocMap();
-$talentsByAlloc = [];
-foreach ($talentAllocMap as $code => $allocKeys) {
-    $label = Yii::t('app', (string)($talentDefs[$code]['label'] ?? ucfirst($code)));
-    foreach ($allocKeys as $k) {
-        $talentsByAlloc[$k][] = $label;
-    }
-}
 
 $trainingFields = TrainingPlayerHelper::fields();
 $trainingAllocLabels = [
@@ -53,6 +45,15 @@ $trainingAllocLabels = [
     'alloc_tc' => Yii::t('app', 'Technique'),
     'alloc_tr' => Yii::t('app', 'Shot'),
     'alloc_calci_piazzati' => Yii::t('app', 'Set Pieces'),
+    'alloc_creativita' => Yii::t('app', 'Creativity'),
+    'alloc_dribbling' => Yii::t('app', 'Dribbling'),
+    'alloc_velocita' => Yii::t('app', 'Speed'),
+    'alloc_visione' => Yii::t('app', 'Vision'),
+    'alloc_marcatura' => Yii::t('app', 'Marking'),
+    'alloc_riflessi' => Yii::t('app', 'Reflexes'),
+    'alloc_finalizzazione' => Yii::t('app', 'Finishing'),
+    'alloc_freddezza' => Yii::t('app', 'Composure'),
+    'alloc_colpo_di_testa' => Yii::t('app', 'Heading'),
 ];
 $playerTrainingMap = [];
 foreach (($trainingPlayers ?? []) as $p) {
@@ -363,7 +364,6 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                             <div class="trn-group-head">
                                 <span class="trn-group-icon"><i class="bi bi-heart-pulse text-accent-green"></i></span>
                                 <span class="trn-group-title"><?= Yii::t('app', 'Gym') ?></span>
-                                <span id="gym-pts" class="trn-group-pts">0/100</span>
                             </div>
                             <div class="trn-slider-grid">
                             <?= $slider('alloc_forma', (int)($selectedPlayerTraining['alloc_forma'] ?? 50), Yii::t('app','Form'), Yii::t('app','Psycho-physical recovery'), 'var(--accent-green)', true, true, $selectedCurrentValues['alloc_forma'] ?? 50) ?>
@@ -384,7 +384,6 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                             <div class="trn-group-head">
                                 <span class="trn-group-icon"><i class="bi bi-dribbble text-gold"></i></span>
                                 <span class="trn-group-title"><?= Yii::t('app', 'Technical') ?></span>
-                                <span id="tech-pts" class="trn-group-pts">0/100</span>
                             </div>
                             <div class="trn-slider-grid">
                             <?= $slider('alloc_po',    (int)($selectedPlayerTraining['alloc_po']    ?? 10), '<span class="trn-role-badge">PO</span> ' . Yii::t('app','Saves'), Yii::t('app','Goalkeeper ability'), '#ea580c', true, true, $selectedCurrentValues['alloc_po'] ?? 50) ?>
@@ -395,9 +394,43 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                             <?= $slider('alloc_cr',    (int)($selectedPlayerTraining['alloc_cr']    ?? 10), '<span class="trn-role-badge">CR</span> ' . Yii::t('app','Cross'), Yii::t('app','Cross quality'), 'var(--gold)', true, true, $selectedCurrentValues['alloc_cr'] ?? 50) ?>
                             <?= $slider('alloc_tc',    (int)($selectedPlayerTraining['alloc_tc']    ?? 10), '<span class="trn-role-badge">TC</span> ' . Yii::t('app','Technique'), Yii::t('app','Ball control'), 'var(--gold)', true, true, $selectedCurrentValues['alloc_tc'] ?? 50) ?>
                             <?= $slider('alloc_tr',    (int)($selectedPlayerTraining['alloc_tr']    ?? 10), '<span class="trn-role-badge">TR</span> ' . Yii::t('app','Shot'), Yii::t('app','Power and precision'), 'var(--accent-red)', true, true, $selectedCurrentValues['alloc_tr'] ?? 50) ?>
-                            <?= $slider('alloc_calci_piazzati', (int)($selectedPlayerTraining['alloc_calci_piazzati'] ?? 10), Yii::t('app','Set Pieces'), Yii::t('app','Corner and free kick schemes — requires 50%'), 'var(--gold)', true, true, $selectedCurrentValues['alloc_calci_piazzati'] ?? 50) ?>
                             </div>
                         </div>
+                        <?php
+                        $selectedPlayerTalents = $selectedPlayer ? ($talentsByPlayer[(int) $selectedPlayer->id] ?? []) : [];
+                        $talentGateHints = [
+                            'calci_piazzati' => Yii::t('app', 'Corner and free kick schemes — requires 50%'),
+                            'riflessi' => Yii::t('app', 'Trains better when fresh'),
+                            'velocita' => Yii::t('app', 'Trains better when fresh'),
+                            'colpo_di_testa' => Yii::t('app', 'Trains better with high condition'),
+                            'dribbling' => Yii::t('app', 'Trains better with high morale'),
+                            'finalizzazione' => Yii::t('app', 'Trains better with high morale'),
+                            'creativita' => Yii::t('app', 'Trains better with high morale'),
+                            'visione' => Yii::t('app', 'Trains better with experience'),
+                            'marcatura' => Yii::t('app', 'Trains better with experience'),
+                            'freddezza' => Yii::t('app', 'Stalls during a prolonged confidence crisis'),
+                        ];
+                        ?>
+                        <?php if (!empty($selectedPlayerTalents)): ?>
+                        <div style="border-top:1px solid var(--border);padding-top:.5rem">
+                            <div class="trn-group-head">
+                                <span class="trn-group-icon"><i class="bi bi-stars text-gold"></i></span>
+                                <span class="trn-group-title"><?= Yii::t('app', 'Talent training') ?></span>
+                            </div>
+                            <div class="trn-slider-grid">
+                            <?php foreach ($selectedPlayerTalents as $t):
+                                $code = (string) $t->code;
+                                $field = 'alloc_' . $code;
+                                $tLabel = '<span class="trn-role-badge">' . Yii::t('app', 'Lv. {level}', ['level' => (int) $t->level]) . '</span> '
+                                    . Yii::t('app', $talentDefs[$code]['label'] ?? ucfirst($code));
+                                $tProgress = (int) round(max(0.0, min(1.0, (float) $t->progress_xp)) * 100);
+                                $tDesc = $talentGateHints[$code] ?? '';
+                            ?>
+                                <?= $slider($field, (int) ($selectedPlayerTraining[$field] ?? 10), $tLabel, $tDesc, 'var(--gold)', false, true, $tProgress) ?>
+                            <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
                     </div>
 
                     <div class="d-flex align-items-center mt-4 pt-3 flex-wrap gap-3" style="border-top:1px solid var(--border)">
@@ -726,7 +759,8 @@ $js = <<<JS
 const MATCH_SOON = ("{$matchSoon}" === "1");
 const CURRENT_TAB = "{$tab}";
 const GYM_FIELDS = ['alloc_forma', 'alloc_cond'];
-const TECH_FIELDS = ['alloc_po','alloc_df','alloc_cn','alloc_pa','alloc_rg','alloc_cr','alloc_tc','alloc_tr','alloc_calci_piazzati'];
+const TECH_FIELDS = ['alloc_po','alloc_df','alloc_cn','alloc_pa','alloc_rg','alloc_cr','alloc_tc','alloc_tr'];
+const TALENT_FIELDS = ['alloc_calci_piazzati','alloc_creativita','alloc_dribbling','alloc_velocita','alloc_visione','alloc_marcatura','alloc_riflessi','alloc_finalizzazione','alloc_freddezza','alloc_colpo_di_testa'];
 const GYM_CAP = 100;
 const TECH_CAP = 100;
 const TACTIC_CAP = 100;
@@ -736,7 +770,7 @@ const ORGANIZATION_MAINTENANCE_LABEL = {$organizationMaintenanceLabel};
 window.updateSlider = function(name, val) {
     val = parseInt(val) || 0;
     val = Math.max(0, Math.min(100, val));
-    if (CURRENT_TAB === 'fisico') {
+    if (CURRENT_TAB === 'fisico' && TALENT_FIELDS.indexOf(name) < 0) {
         var isGym = GYM_FIELDS.indexOf(name) >= 0;
         var group = isGym ? GYM_FIELDS : TECH_FIELDS;
         var cap = isGym ? GYM_CAP : TECH_CAP;
@@ -882,8 +916,6 @@ window.recalc = function() {
         var gymT = 0, techT = 0;
         GYM_FIELDS.forEach(function(f){ var s = document.getElementById('sl_' + f); if (s) gymT += parseInt(s.value)||0; });
         TECH_FIELDS.forEach(function(f){ var s = document.getElementById('sl_' + f); if (s) techT += parseInt(s.value)||0; });
-        var gymEl = document.getElementById('gym-pts'); if (gymEl) gymEl.textContent = gymT + '/100';
-        var techEl = document.getElementById('tech-pts'); if (techEl) techEl.textContent = techT + '/100';
         var gymSticky = document.getElementById('gym-pts-sticky'); if (gymSticky) { gymSticky.textContent = gymT + '/100'; gymSticky.style.color = gymT > GYM_CAP ? 'var(--accent-red)' : 'var(--accent-green)'; }
         var techSticky = document.getElementById('tech-pts-sticky'); if (techSticky) { techSticky.textContent = techT + '/100'; techSticky.style.color = techT > TECH_CAP ? 'var(--accent-red)' : 'var(--gold)'; }
         var gymBarSticky = document.getElementById('gym-bar-sticky'); if (gymBarSticky) gymBarSticky.style.width = Math.min(100, gymT) + '%';
