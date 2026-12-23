@@ -23,7 +23,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="d-flex align-items-center justify-content-between mb-4">
         <div>
             <h1 class="mb-0"><?= Html::encode($this->title) ?></h1>
-            <p class="text-muted-gm"><?= Html::encode($user->username) ?> &mdash; <?= $trophyCount ?> <?= Yii::t('app', 'trophy', [], 'app') ?></p>
+            <p class="text-muted-gm"><?= Html::encode($user->username) ?> &mdash; <?= Html::encode(Yii::t('app', '{n, plural, one{# trophy} other{# trophies}}', ['n' => (int) $trophyCount])) ?></p>
         </div>
         <?= Html::a('<i class="bi bi-arrow-left me-1"></i>' . Yii::t('app', 'Back to profile'), ['/user/profile'], ['class' => 'btn btn-outline-secondary btn-sm', 'encode' => false]) ?>
     </div>
