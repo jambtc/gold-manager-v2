@@ -104,7 +104,7 @@ $renderPanel = function (?\app\models\Team $team, ?array $comparison) use ($oppo
                 : '';
             $out .= '<p class="small text-muted-gm mb-2">' . Html::encode(Yii::t('app', 'Based on {covered} covered fixtures', ['covered' => $shots['coverage']['covered']])) . $covNote . '</p>';
             $out .= '<ul class="attribute-list mb-3">';
-            $out .= '<li><span class="text-muted-gm">' . Html::encode(Yii::t('app', 'Attempts')) . '</span><span class="text-white fw-bold">' . $shots['attempts'] . '</span></li>';
+            $out .= '<li><span class="text-muted-gm">' . Html::encode(Yii::t('app', 'Shots')) . '</span><span class="text-white fw-bold">' . $shots['attempts'] . '</span></li>';
             $out .= '<li><span class="text-muted-gm">' . Html::encode(Yii::t('app', 'On target')) . '</span><span class="text-white fw-bold">' . $shots['on_target'] . '</span></li>';
             $out .= '<li><span class="text-muted-gm">' . Html::encode(Yii::t('app', 'Near misses')) . '</span><span class="text-white fw-bold">' . $shots['near_misses'] . '</span></li>';
             $out .= '<li><span class="text-muted-gm">' . Html::encode(Yii::t('app', 'Precision')) . '</span><span class="text-white fw-bold">' . ($shots['precision'] !== null ? round($shots['precision'] * 100) . '%' : Html::encode(Yii::t('app', 'N/A'))) . '</span></li>';

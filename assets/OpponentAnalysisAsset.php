@@ -13,6 +13,8 @@ class OpponentAnalysisAsset extends AssetBundle
     public $js = [
         // SIP-0281: 3D lineup; the player list remains available without WebGL.
         'bundles/fixture/opponent-pitch-3d.js',
+        // SIP-0307 lot 12: "Apply" on a recommended lineup.
+        'bundles/fixture/opponent-analysis.js',
     ];
-    public $depends = [AppAsset::class];
+    public $depends = [FixtureAnalysisAsset::class];
 }
