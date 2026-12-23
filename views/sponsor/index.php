@@ -130,7 +130,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="gm-card">
         <h5 class="text-white fw-bold mb-3"><i class="bi bi-clock-history text-muted-gm me-2"></i><?= Yii::t('app', 'Contract History') ?></h5>
         <div class="table-responsive">
-            <table class="table table-dark table-hover align-middle mb-0">
+            <table class="table-gm align-middle mb-0">
                 <thead>
                 <tr>
                     <th><?= Yii::t('app', 'Sponsor') ?></th>

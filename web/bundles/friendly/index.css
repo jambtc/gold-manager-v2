@@ -1,3 +1,25 @@
+/* Same gold-underline tab look as SIP-0307 lot 4 (web/bundles/stats/shared.css):
+   drop Bootstrap's light "folder tab" styling in favour of the house dark/gold treatment. */
+.friendly-tabs.nav-tabs {
+    gap: .3rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+}
+.friendly-tabs.nav-tabs .nav-link {
+    margin-bottom: -1px;
+    padding: .6rem .9rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    font-size: .82rem;
+    font-weight: 700;
+}
+.friendly-tabs.nav-tabs .nav-link.active {
+    background: transparent;
+    border-bottom-color: var(--gold);
+}
+
 .friendly-pending {
     border: 1px solid rgba(245, 158, 11, .35);
     border-radius: 1.1rem;

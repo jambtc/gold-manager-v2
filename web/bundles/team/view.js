@@ -36,6 +36,10 @@
     if (panel) panel.style.display = 'none';
   }
 
+  // Il menù azioni (icona a 3 puntini) usa data-bs-toggle="dropdown": gestito
+  // globalmente da web/js/bootstrap-shim.js (Bootstrap vero non è incluso
+  // nelle pagine manager, solo il suo CSS).
+
   document.addEventListener('click', function (event) {
     var sellButton = event.target.closest('.js-team-sell');
     if (sellButton) {

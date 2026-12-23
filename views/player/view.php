@@ -690,16 +690,17 @@ $trainingLogs = Yii::$app->db->createCommand(
                         });
                     });
 
-                    // Load on first collapse open
+                    // Load on first collapse open (data-bs-toggle="collapse" itself is handled
+                    // globally by web/js/bootstrap-shim.js, which dispatches these same events).
                     var collapseEl = document.getElementById('forecastCollapse_' + playerId);
                     var chevron = document.getElementById('forecastChevron_' + playerId);
                     var loaded = false;
                     if (collapseEl) {
-                        collapseEl.addEventListener('show.bs.collapse', function () {
+                        collapseEl.addEventListener('shown.bs.collapse', function () {
                             if (chevron) chevron.className = chevron.className.replace('bi-chevron-down', 'bi-chevron-up');
                             if (!loaded) { loaded = true; loadForecast(activePeriod); }
                         });
-                        collapseEl.addEventListener('hide.bs.collapse', function () {
+                        collapseEl.addEventListener('hidden.bs.collapse', function () {
                             if (chevron) chevron.className = chevron.className.replace('bi-chevron-up', 'bi-chevron-down');
                         });
                     }

@@ -143,7 +143,7 @@ $renderIncoming = static function (FriendlyChallenge $row): string {
     </div>
 
     <div class="col-lg-8">
-        <ul class="nav nav-tabs mb-4">
+        <ul class="nav nav-tabs friendly-tabs mb-4">
             <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-challenge" type="button"><?= Yii::t('app', 'Challenge') ?></button></li>
             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-incoming" type="button"><?= Yii::t('app', 'Received invites') ?><?= count($incomingChallenges) ? ' (' . count($incomingChallenges) . ')' : '' ?></button></li>
             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-outgoing" type="button"><?= Yii::t('app', 'My challenges') ?><?= count($outgoingChallenges) ? ' (' . count($outgoingChallenges) . ')' : '' ?></button></li>

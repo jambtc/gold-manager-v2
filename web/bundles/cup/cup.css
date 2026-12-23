@@ -28,6 +28,13 @@
 .cup-wing-left .cup-match::after,.cup-wing-right .cup-match::before { content:''; position:absolute; top:50%; width:18px; border-top:1px solid var(--cup-line); }
 .cup-wing-left .cup-match::after { right:-19px; }
 .cup-wing-right .cup-match::before { left:-19px; }
+.cup-pair { position:relative; display:flex; flex-direction:column; justify-content:space-between; gap:.75rem; }
+.cup-wing-left .cup-pair::before,.cup-wing-right .cup-pair::before { content:''; position:absolute; top:25%; bottom:25%; width:1px; background:var(--cup-line); }
+.cup-wing-left .cup-pair::before { right:-19px; }
+.cup-wing-right .cup-pair::before { left:-19px; }
+.cup-wing-left .cup-pair::after,.cup-wing-right .cup-pair::after { content:''; position:absolute; top:50%; width:18px; border-top:1px solid var(--cup-line); }
+.cup-wing-left .cup-pair::after { right:-37px; }
+.cup-wing-right .cup-pair::after { left:-37px; }
 .cup-final { width:250px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:1rem; padding:2.25rem 30px .5rem; position:relative; }
 .cup-final .cup-match { width:210px; border-color:rgba(245,158,11,.55); }
 .cup-trophy { color:var(--accent-gold); font-size:2rem; line-height:1; }

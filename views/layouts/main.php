@@ -5,6 +5,7 @@ declare(strict_types=1);
 /** @var yii\web\View $this */
 /** @var string $content */
 
+use app\assets\AdminAsset;
 use app\assets\LayoutAsset;
 use app\assets\SweetAlert2Asset;
 use yii\helpers\Html;
@@ -15,6 +16,11 @@ use yii\helpers\Json;
 // Bootstrap fixed-top di admin/ospite: niente padding-top di compensazione.
 $mainIdentity = Yii::$app->user->identity;
 $usesIconNav = $mainIdentity && !$mainIdentity->isAdmin();
+// SIP-0307 lot 13: the admin gets its own shell (bar + grouped side menu) on every page.
+$usesAdminShell = $mainIdentity && $mainIdentity->isAdmin();
+if ($usesAdminShell) {
+    AdminAsset::register($this);
+}
 ?>
 <?php $this->beginPage() ?>
 <!DOCTYPE html>
@@ -22,7 +28,7 @@ $usesIconNav = $mainIdentity && !$mainIdentity->isAdmin();
 <head>
     <?= $this->render('_head') ?>
 </head>
-<body class="d-flex flex-column h-100"
+<body class="d-flex flex-column h-100<?= $usesAdminShell ? ' gm-admin' : '' ?>"
       data-authenticated="<?= Yii::$app->user->isGuest ? '0' : '1' ?>"
       data-i18n-confirm-operation="<?= Html::encode(Yii::t('app', 'Confirm operation?')) ?>"
       data-i18n-confirm="<?= Html::encode(Yii::t('app', 'Confirm')) ?>"
@@ -46,7 +52,15 @@ $usesIconNav = $mainIdentity && !$mainIdentity->isAdmin();
     <?= Yii::t('app', 'No connection. Some features may not be available.') ?>
 </div>
 
-<main id="main" class="flex-grow-1<?= $usesIconNav ? '' : ' pt-5' ?>" role="main">
+<?php if ($usesAdminShell): ?>
+<div class="ad-shell flex-grow-1">
+    <?= $this->render('_admin_side') ?>
+    <main id="main" class="ad-main" role="main">
+        <?= $content ?>
+    </main>
+</div>
+<?php else: ?>
+<main id="main" class="flex-grow-1<?= $usesIconNav ? ' gm-has-bottom-nav' : ' pt-5' ?>" role="main">
     <div class="<?= $usesIconNav ? 'container-fluid' : 'container' ?> pt-4 mb-5">
 
         <div class="animate__animated animate__fadeIn">
@@ -56,6 +70,7 @@ $usesIconNav = $mainIdentity && !$mainIdentity->isAdmin();
 </main>
 
 <?= $this->render('_footer') ?>
+<?php endif; ?>
 
 <?php
 SweetAlert2Asset::register($this);
@@ -109,7 +124,7 @@ JS);
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content gm-card" style="border:1px solid var(--border);background:var(--card-bg)">
             <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title text-white"><?= Yii::t('app', 'Confirm action') ?></h5>
+                <h2 class="modal-title h5 text-white"><?= Yii::t('app', 'Confirm action') ?></h2>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="<?= Yii::t('app', 'Close') ?>"></button>
             </div>
             <div class="modal-body">

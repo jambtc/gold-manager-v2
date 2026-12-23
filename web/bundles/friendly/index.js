@@ -1,6 +1,7 @@
 (function () {
     'use strict';
 
+    // data-bs-toggle="tab" è gestito globalmente da web/js/bootstrap-shim.js.
     document.addEventListener('click', function (event) {
         var button = event.target.closest('.js-friendly-challenge');
         if (!button) return;
