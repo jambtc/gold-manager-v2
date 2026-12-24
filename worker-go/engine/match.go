@@ -478,7 +478,7 @@ func (e *MatchEngine) BuildPreMatchPayload(fixtureID int, overrideSpectators int
 	}
 
 	lang := e.fixtureLang(fixtureID)
-	weather, field := randomWeatherField(lang)
+	weather, field := weatherLabelField(lang, e.fixtureWeatherCode(fixtureID))
 	capacity := base.Capacity
 	if capacity < 8000 {
 		capacity = 8000
@@ -637,12 +637,6 @@ func resolveSpectators(minSpectators, maxSpectators, overrideSpectators int) int
 		return overrideSpectators
 	}
 	return rand.Intn(maxSpectators-minSpectators+1) + minSpectators
-}
-
-func randomWeatherField(lang string) (string, string) {
-	opts := getLocale(lang).WeatherOptions
-	sel := opts[rand.Intn(len(opts))]
-	return sel.weather, sel.field
 }
 
 func (e *MatchEngine) getStandingContext(competitionID int, fixtureID int) (string, string) {

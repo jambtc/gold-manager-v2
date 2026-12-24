@@ -61,7 +61,28 @@ final class PublicReplayViewTest extends \Codeception\Test\Unit
         $this->assertStringContainsString('>6.529</span>', $html);
     }
 
-    private function renderInfoCard(?string $weather, ?string $spectators): string
+    public function testInfoCardMarksAWeatherLabelFromTheStoredCode(): void
+    {
+        // SIP-0315: a label rendered from fixture.weather is in the viewer's language,
+        // so the live stream (fixture language) must not overwrite it.
+        $this->assertStringContainsString('data-weather-fixed="1">Rainy</span>', $this->renderInfoCard('Rainy', null, true));
+        $this->assertStringNotContainsString('data-weather-fixed', $this->renderInfoCard('rainy', null));
+        $js = $this->source('web/bundles/fixture/live.js');
+        $this->assertStringContainsString("weatherEl.dataset.weatherFixed !== '1'", $js);
+    }
+
+    public function testReplaysPreferTheStoredWeatherCode(): void
+    {
+        foreach (['views/public/replay.php', 'views/fixture/replay.php'] as $path) {
+            $this->assertStringContainsString(
+                '$initialWeather = \app\components\MatchWeather::label($fixture->weather) ?? $initialWeather;',
+                $this->source($path),
+                $path
+            );
+        }
+    }
+
+    private function renderInfoCard(?string $weather, ?string $spectators, bool $weatherFixed = false): string
     {
         $home = new Team(['id' => 1, 'name' => 'Home']);
         $home->populateRelation('stadium', null);
@@ -73,6 +94,7 @@ final class PublicReplayViewTest extends \Codeception\Test\Unit
         return (new View())->renderFile(Yii::getAlias('@app/views/fixture/_match_info_card.php'), [
             'fixture' => $fixture,
             'weatherLabel' => $weather,
+            'weatherFixed' => $weatherFixed,
             'spectatorsLabel' => $spectators,
             'showLiveDebugControls' => false,
             'rivalry' => null,

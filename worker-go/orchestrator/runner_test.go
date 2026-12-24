@@ -108,6 +108,16 @@ func TestMatchRewardScheduleHasInternalEndpoint(t *testing.T) {
 	}
 }
 
+func TestAssignWeatherScheduleHasInternalEndpoint(t *testing.T) {
+	got, ok := jobEndpoint["game.assign_weather"]
+	if !ok {
+		t.Fatal("game.assign_weather missing from orchestrator job map")
+	}
+	if got != "/orchestrator/assign-weather" {
+		t.Fatalf("got %q want %q", got, "/orchestrator/assign-weather")
+	}
+}
+
 func TestCupProgressScheduleHasInternalEndpoint(t *testing.T) {
 	got, ok := jobEndpoint["game.cup_progress"]
 	if !ok {

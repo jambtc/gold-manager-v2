@@ -256,6 +256,11 @@ func processFixtureAdmissions() {
 				preEventID, _ = res.LastInsertId()
 			}
 
+			// SIP-0315: a fixture reaching kickoff without weather keeps the neutral code
+			// the pre-match narrated. Separate statement: an error here must not block the start.
+			if _, err := tx.Exec("UPDATE fixture SET weather = ? WHERE id = ? AND weather IS NULL", engine.NeutralWeatherCode, f.ID); err != nil {
+				log.Printf("[weather] fixture_id=%d neutral fallback not stored: %v", f.ID, err)
+			}
 			if _, err := tx.Exec(
 				"UPDATE fixture SET status = 1, home_score = 0, away_score = 0 WHERE id = ? AND status = 0",
 				f.ID,

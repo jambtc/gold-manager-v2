@@ -39,6 +39,10 @@ use yii\base\Component;
  *   ambizioso  → +5% all stats
  *   egoista    → −5% team midfield but +10% individual shot
  *   fantasioso → +10% midfield creativity (rg/pa)
+ *
+ * Weather (SIP-0315): fixture.weather is a stored code (MatchWeather). Phase 1 only
+ * changes the Go pre-match narration; neither engine applies it to the simulation
+ * yet. Phase 3 mirrors here the pitch multipliers added to the Go engine in phase 2.
  */
 class MatchEngine extends Component
 {

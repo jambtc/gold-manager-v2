@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\models;
 
+use app\components\MatchWeather;
 use Yii;
 use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveRecord;
@@ -26,6 +27,7 @@ use yii\db\ActiveRecord;
  * @property int|null $season Null only before central season assignment in beforeSave().
  * @property int    $pre_match_notified
  * @property string $language   BCP-47 language tag for commentary (it-IT|en-US) — SIP-0079
+ * @property string|null $weather SIP-0315: stable weather code (see MatchWeather::CODES), null until assigned
  * @property int    $created_at
  * @property int    $updated_at
  *
@@ -69,6 +71,8 @@ class Fixture extends ActiveRecord
             [['play_to_penalties'], 'default', 'value' => 0],
             [['language'], 'string', 'max' => 10],
             [['language'], 'default', 'value' => 'it-IT'],
+            [['weather'], 'default', 'value' => null],
+            [['weather'], 'in', 'range' => MatchWeather::CODES, 'strict' => true],
             [['competition_id'], 'exist', 'skipOnError' => true, 'targetClass' => Competition::class, 'targetAttribute' => ['competition_id' => 'id']],
             [['away_team_id'], 'exist', 'skipOnError' => true, 'targetClass' => Team::class, 'targetAttribute' => ['away_team_id' => 'id']],
             [['home_team_id'], 'exist', 'skipOnError' => true, 'targetClass' => Team::class, 'targetAttribute' => ['home_team_id' => 'id']],
@@ -85,6 +89,16 @@ class Fixture extends ActiveRecord
             if ($season !== false && $season !== null) {
                 $this->season = (int) $season;
             }
+        }
+
+        // SIP-0315: a fixture created inside the 24h window gets its weather at once;
+        // the others receive it from the periodic MatchWeather::assignDue() pass.
+        if ($insert
+            && $this->weather === null
+            && (int) $this->status === self::STATUS_SCHEDULED
+            && MatchWeather::isDue((int) $this->match_date, time())
+        ) {
+            $this->weather = MatchWeather::pick((int) $this->match_date);
         }
 
         return parent::beforeSave($insert);
