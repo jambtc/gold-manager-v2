@@ -204,7 +204,7 @@ class MarkingController extends Controller
     public function actionRemove(int $id): Response
     {
         $myTeam = $this->currentTeam();
-        $m = ManMarking::findOne(['id' => $id, 'team_id' => $myTeam?->id ?? 0]);
+        $m = ManMarking::findOne(['id' => $id, 'team_id' => $myTeam->id ?? 0]);
         $fid = $m->fixture_id ?? 0;
         $fixture = $m ? Fixture::findOne($fid) : null;
         $competition = $fixture ? $fixture->competition : null;
@@ -240,7 +240,7 @@ class MarkingController extends Controller
                     'name' => $data['name'], 'position' => $data['position'] ?? '?',
                     'skill' => $data['general_skill'] ?? '?', 'approx' => true,
                     'player_id' => $report->player_id,
-                    'number' => (int) ($reportedPlayer?->number ?? 0),
+                    'number' => (int) ($reportedPlayer->number ?? 0),
                     'zone' => 11,
                 ]];
             }

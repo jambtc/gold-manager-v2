@@ -802,6 +802,38 @@ h1, h2, h3, h4 {
     vertical-align: middle;
 }
 
+/* Rivalry summary (match card and live): wraps on narrow screens instead of overflowing */
+.gm-rivalry-summary {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem .75rem;
+    max-width: 100%;
+    margin-top: .8rem;
+    padding: .42rem .75rem;
+    border: 1px solid rgba(245, 158, 11, .25);
+    border-radius: .4rem;
+    background: rgba(245, 158, 11, .06);
+}
+.gm-rivalry-summary.gm-rivalry-summary-compact {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: .75rem;
+    padding: .55rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+}
+.gm-rivalry-heat { font-size: .76rem; font-weight: 800; white-space: nowrap; }
+.gm-rivalry-heat.is-derby { color: #f87171; }
+.gm-rivalry-heat.is-heated { color: #fb923c; }
+.gm-rivalry-heat.is-rivalry { color: #facc15; }
+.gm-rivalry-count { font-size: .7rem; color: var(--text-secondary); white-space: nowrap; }
+.gm-rivalry-record { font-size: .72rem; color: #fff; font-weight: 700; min-width: 0; overflow-wrap: anywhere; text-align: center; }
+.gm-rivalry-summary-compact .gm-rivalry-record { text-align: left; }
+
 /* SIP-0315 phase 4: forecast weather and its effect on the tactics */
 .gm-weather-hint {
     border: 1px solid var(--border);
