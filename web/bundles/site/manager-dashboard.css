@@ -151,3 +151,24 @@
 .dash-season-end .rollover-list li { display: flex; gap: .6rem; padding: .38rem 0; color: #cbd5e1; }
 .dash-season-end .rollover-list li i { color: var(--text-secondary); width: 1.1rem; text-align: center; flex-shrink: 0; margin-top: .1rem; }
 .dash-season-end .rollover-list li strong { color: var(--text-primary); }
+
+/* First days of a new season: how the previous one ended. */
+.dash-season-review h3.is-promoted { color: var(--accent-green); }
+.dash-season-review h3.is-relegated,
+.dash-season-review h3.is-replaced { color: var(--accent-red); }
+@media (min-width: 860px) { .dash-season-review { grid-template-columns: 1fr 1.4fr; } }
+.dash-season-review .review-tiers { display: grid; gap: .85rem; }
+.dash-season-review .review-tier h5 { margin: 0 0 .3rem; font-size: .9rem; font-weight: 800; color: var(--text-primary); }
+.dash-season-review dl { display: grid; grid-template-columns: 12.5rem 1fr; gap: .3rem .8rem; margin: 0; font-size: .84rem; }
+.dash-season-review dt { display: flex; align-items: baseline; gap: .45rem; font-weight: 600; color: var(--text-secondary); }
+.dash-season-review dt i { width: 1rem; text-align: center; flex-shrink: 0; }
+.dash-season-review dt:not(.is-up):not(.is-down):not(.is-out) i { color: var(--gold); }
+.dash-season-review dt.is-up i { color: var(--accent-green); }
+.dash-season-review dt.is-down i,
+.dash-season-review dt.is-out i { color: var(--accent-red); }
+.dash-season-review dd { margin: 0; color: #cbd5e1; overflow-wrap: anywhere; }
+.dash-season-review dd .is-you { color: var(--gold); font-weight: 800; }
+@media (max-width: 420px) {
+  .dash-season-review dl { grid-template-columns: 1fr; gap: .1rem; }
+  .dash-season-review dd { margin-bottom: .35rem; }
+}

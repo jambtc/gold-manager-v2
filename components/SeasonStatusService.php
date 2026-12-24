@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace app\components;
 
 use app\models\Competition;
+use app\models\CompetitionHonour;
 use app\models\Contract;
 use app\models\Fixture;
 use app\models\Standing;
+use app\models\StandingArchive;
 use app\models\Team;
 use Yii;
 
@@ -25,6 +27,11 @@ final class SeasonStatusService
     public const OUTCOME_PROMOTED = 'promoted';
     public const OUTCOME_RELEGATED = 'relegated';
     public const OUTCOME_REPLACED = 'replaced';
+    public const OUTCOME_STAYED = 'stayed';
+
+    public const MOVE_UP = 'up';
+    public const MOVE_DOWN = 'down';
+    public const MOVE_OUT = 'out';
 
     private const ROLLOVER_JOB = 'economy.auto_rollover';
 
@@ -94,6 +101,145 @@ final class SeasonStatusService
                 ->where(['team_id' => (int) $team->id, 'status' => Contract::STATUS_ACTIVE])
                 ->andWhere(['<=', 'season_end', $season])
                 ->count(),
+        ];
+    }
+
+    /**
+     * Review of the season just finished, shown in the first days of the new one: until
+     * the team plays its first league match. Built from the snapshots the rollover
+     * writes (standing_archive, competition_honour, division_movement_run).
+     *
+     * @return array{
+     *   season: int, new_competition: Competition, outcome: ?string,
+     *   position: ?int, points: ?int, previous_competition: ?Competition,
+     *   tiers: list<array{tier: int, champions: list<array{name: string, group: int, is_you: bool}>,
+     *     moves: list<array{kind: string, to_tier: ?int, teams: list<array{name: string, is_you: bool}>}>}>,
+     *   first_match: ?Fixture
+     * }|null  null in the first season, once a league match is played, or without snapshots
+     */
+    public static function reviewForTeam(Team $team): ?array
+    {
+        $teamId = (int) $team->id;
+        $competition = Competition::find()
+            ->alias('c')
+            ->innerJoin(Standing::tableName() . ' s', 's.competition_id = c.id')
+            ->where(['s.team_id' => $teamId, 'c.type' => Competition::TYPE_LEAGUE])
+            ->orderBy(['c.season' => SORT_DESC])
+            ->one();
+        if (!$competition instanceof Competition) {
+            return null;
+        }
+        $season = (int) $competition->season - 1;
+        if ($season < 1) {
+            return null;
+        }
+        $leagueFixtures = Fixture::find()
+            ->where(['competition_id' => (int) $competition->id, 'season' => (int) $competition->season])
+            ->andWhere(['or', ['home_team_id' => $teamId], ['away_team_id' => $teamId]]);
+        if ((clone $leagueFixtures)->andWhere(['status' => Fixture::STATUS_FINISHED])->exists()) {
+            return null;
+        }
+
+        $country = strtoupper((string) $competition->country_code);
+        $details = (new \yii\db\Query())
+            ->select('details_json')
+            ->from('{{%division_movement_run}}')
+            ->where(['country_code' => $country, 'season' => $season, 'status' => 'completed'])
+            ->scalar();
+        $plan = is_string($details) ? json_decode($details, true) : null;
+        $plan = is_array($plan) ? $plan : [];
+        $archive = StandingArchive::find()
+            ->alias('a')
+            ->innerJoin(Competition::tableName() . ' c', 'c.id = a.competition_id')
+            ->where(['a.team_id' => $teamId, 'a.season' => $season, 'c.type' => Competition::TYPE_LEAGUE])
+            ->one();
+        if ($plan === [] && !$archive instanceof StandingArchive) {
+            return null;
+        }
+
+        $ids = static fn (string $key): array => array_values(array_map('intval', (array) ($plan[$key] ?? [])));
+        $has = static fn (string ...$keys): bool => array_reduce(
+            $keys,
+            static fn (bool $carry, string $key): bool => $carry || in_array($teamId, $ids($key), true),
+            false
+        );
+        $vacancies = array_merge([], ...array_values(array_map(
+            static fn ($list): array => array_map('intval', (array) $list),
+            (array) ($plan['vacancies'] ?? [])
+        )));
+        $outcome = match (true) {
+            $has('promoted_b', 'promoted_c') => self::OUTCOME_PROMOTED,
+            $has('relegated_a', 'relegated_b') => self::OUTCOME_RELEGATED,
+            $has('replacement_ids') || in_array($teamId, $vacancies, true) => self::OUTCOME_REPLACED,
+            $archive instanceof StandingArchive => self::OUTCOME_STAYED,
+            default => null,
+        };
+
+        $moveIds = array_merge(
+            $ids('relegated_a'), $ids('promoted_b'), $ids('relegated_b'), $ids('promoted_c'), $ids('retired_c')
+        );
+        /** @var array<int, string> $names */
+        $names = $moveIds === [] ? [] : Team::find()
+            ->select(['name', 'id'])
+            ->where(['id' => $moveIds])
+            ->indexBy('id')
+            ->column();
+        $teams = static fn (array $list): array => array_values(array_map(
+            static fn (int $id): array => ['name' => (string) $names[$id], 'is_you' => $id === $teamId],
+            array_filter($list, static fn (int $id): bool => isset($names[$id]))
+        ));
+        $moves = [
+            Competition::TIER_A => [
+                ['kind' => self::MOVE_DOWN, 'to_tier' => Competition::TIER_B, 'teams' => $teams($ids('relegated_a'))],
+            ],
+            Competition::TIER_B => [
+                ['kind' => self::MOVE_UP, 'to_tier' => Competition::TIER_A, 'teams' => $teams($ids('promoted_b'))],
+                ['kind' => self::MOVE_DOWN, 'to_tier' => Competition::TIER_C, 'teams' => $teams($ids('relegated_b'))],
+            ],
+            Competition::TIER_C => [
+                ['kind' => self::MOVE_UP, 'to_tier' => Competition::TIER_B, 'teams' => $teams($ids('promoted_c'))],
+                ['kind' => self::MOVE_OUT, 'to_tier' => null, 'teams' => $teams($ids('retired_c'))],
+            ],
+        ];
+
+        $champions = [];
+        $honours = CompetitionHonour::find()
+            ->where(['source_kind' => 'league', 'season' => $season, 'country_code' => $country])
+            ->orderBy(['tier' => SORT_ASC, 'group_number' => SORT_ASC])
+            ->all();
+        foreach ($honours as $honour) {
+            $champions[(int) $honour->getAttribute('tier')][] = [
+                'name' => (string) $honour->getAttribute('winner_name'),
+                'group' => (int) $honour->getAttribute('group_number'),
+                'is_you' => (int) $honour->getAttribute('winner_team_id') === $teamId,
+            ];
+        }
+        $tiers = [];
+        foreach ([Competition::TIER_A, Competition::TIER_B, Competition::TIER_C] as $tier) {
+            $tierMoves = array_values(array_filter($moves[$tier], static fn (array $move): bool => $move['teams'] !== []));
+            if (($champions[$tier] ?? []) === [] && $tierMoves === []) {
+                continue;
+            }
+            $tiers[] = ['tier' => $tier, 'champions' => $champions[$tier] ?? [], 'moves' => $tierMoves];
+        }
+
+        $firstMatch = (clone $leagueFixtures)
+            ->andWhere(['status' => Fixture::STATUS_SCHEDULED])
+            ->with(['homeTeam', 'awayTeam'])
+            ->orderBy(['match_date' => SORT_ASC, 'id' => SORT_ASC])
+            ->one();
+
+        return [
+            'season' => $season,
+            'new_competition' => $competition,
+            'outcome' => $outcome,
+            'position' => $archive instanceof StandingArchive ? (int) $archive->getAttribute('final_position') : null,
+            'points' => $archive instanceof StandingArchive ? (int) $archive->getAttribute('points') : null,
+            'previous_competition' => $archive instanceof StandingArchive
+                ? Competition::findOne((int) $archive->getAttribute('competition_id'))
+                : null,
+            'tiers' => $tiers,
+            'first_match' => $firstMatch instanceof Fixture ? $firstMatch : null,
         ];
     }
 

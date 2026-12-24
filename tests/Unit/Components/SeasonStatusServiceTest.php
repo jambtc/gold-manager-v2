@@ -126,6 +126,113 @@ final class SeasonStatusServiceTest extends Unit
     public function testTeamWithoutLeagueHasNoStatus(): void
     {
         $this->assertNull(SeasonStatusService::forTeam($this->team()));
+        $this->assertNull(SeasonStatusService::reviewForTeam($this->team()));
+    }
+
+    public function testReviewAfterRolloverTellsOutcomeChampionsMovesAndFirstMatch(): void
+    {
+        $now = time();
+        // New season (SEASON) in Serie B: our team was promoted from Serie C last season.
+        $newLeague = $this->insertCompetition(Competition::TIER_B, 1);
+        $oldLeague = $this->insertCompetition(Competition::TIER_C, 1);
+        $this->insertStanding($newLeague, $this->teamId);
+        $this->insertFixture($newLeague, $this->rivals[0], Fixture::STATUS_SCHEDULED, $now + 86400);
+        $this->insertArchive($oldLeague, $this->teamId, 2, 61);
+        $this->insertMovementRun([
+            'promoted_b' => [$this->rivals[1]], 'relegated_a' => [$this->rivals[2]],
+            'promoted_c' => [$this->rivals[3], $this->teamId], 'relegated_b' => [$this->rivals[4]],
+            'retired_c' => [$this->rivals[5]], 'replacement_ids' => [], 'vacancies' => [],
+        ]);
+        $this->insertHonour(Competition::TIER_C, $oldLeague, $this->rivals[3], 'Issue38 C champion');
+        $this->insertHonour(Competition::TIER_A, $oldLeague + 1000, $this->rivals[6], 'Issue38 A champion');
+
+        $review = SeasonStatusService::reviewForTeam($this->team());
+
+        $this->assertNotNull($review);
+        $this->assertSame(self::SEASON - 1, $review['season']);
+        $this->assertSame(SeasonStatusService::OUTCOME_PROMOTED, $review['outcome']);
+        $this->assertSame(2, $review['position']);
+        $this->assertSame(61, $review['points']);
+        $this->assertSame($oldLeague, (int) $review['previous_competition']?->id);
+        $this->assertSame($newLeague, (int) $review['new_competition']->id);
+        $this->assertNotNull($review['first_match']);
+
+        $tiers = array_column($review['tiers'], null, 'tier');
+        $this->assertSame([Competition::TIER_A, Competition::TIER_B, Competition::TIER_C], array_keys($tiers));
+        $this->assertSame('Issue38 A champion', $tiers[Competition::TIER_A]['champions'][0]['name']);
+        $this->assertSame([], $tiers[Competition::TIER_B]['champions'], 'no honour stored for Serie B');
+        $cMoves = array_column($tiers[Competition::TIER_C]['moves'], null, 'kind');
+        $this->assertSame([true], array_values(array_filter(
+            array_column($cMoves[SeasonStatusService::MOVE_UP]['teams'], 'is_you')
+        )), 'our team is marked among the promoted');
+        $this->assertCount(1, $cMoves[SeasonStatusService::MOVE_OUT]['teams']);
+        $this->assertSame(Competition::TIER_A, $tiers[Competition::TIER_B]['moves'][0]['to_tier']);
+    }
+
+    public function testReviewStaysOutcomeAndDisappearsAfterFirstLeagueMatch(): void
+    {
+        $now = time();
+        $league = $this->insertCompetition(Competition::TIER_B, 1);
+        $this->insertStanding($league, $this->teamId);
+        $this->insertArchive($league, $this->teamId, 9, 40);
+
+        $review = SeasonStatusService::reviewForTeam($this->team());
+        $this->assertNotNull($review, 'archive alone is enough');
+        $this->assertSame(SeasonStatusService::OUTCOME_STAYED, $review['outcome']);
+        $this->assertSame([], $review['tiers']);
+        $this->assertNull($review['first_match']);
+
+        $this->insertFixture($league, $this->rivals[0], Fixture::STATUS_FINISHED, $now - 3600);
+        $this->assertNull(SeasonStatusService::reviewForTeam($this->team()), 'gone once the new season is under way');
+    }
+
+    public function testNoReviewWithoutSnapshotsOrInFirstSeason(): void
+    {
+        $league = $this->insertCompetition(Competition::TIER_B, 1);
+        $this->insertStanding($league, $this->teamId);
+        $this->assertNull(SeasonStatusService::reviewForTeam($this->team()), 'nothing archived for last season');
+
+        Yii::$app->db->createCommand()->update('{{%competition}}', ['season' => 1], ['id' => $league])->execute();
+        $this->insertArchive($league, $this->teamId, 1, 70);
+        $this->assertNull(SeasonStatusService::reviewForTeam($this->team()), 'first season has no previous one');
+    }
+
+    private function insertStanding(int $competitionId, int $teamId): void
+    {
+        $now = time();
+        Yii::$app->db->createCommand()->insert('{{%standing}}', [
+            'competition_id' => $competitionId, 'team_id' => $teamId, 'created_at' => $now, 'updated_at' => $now,
+        ])->execute();
+    }
+
+    private function insertArchive(int $competitionId, int $teamId, int $position, int $points): void
+    {
+        Yii::$app->db->createCommand()->insert('{{%standing_archive}}', [
+            'standing_id' => 0, 'competition_id' => $competitionId, 'team_id' => $teamId, 'season' => self::SEASON - 1,
+            'final_position' => $position, 'points' => $points, 'archived_at' => time(),
+        ])->execute();
+    }
+
+    /** @param array<string, mixed> $plan */
+    private function insertMovementRun(array $plan): void
+    {
+        $now = time();
+        Yii::$app->db->createCommand()->insert('{{%division_movement_run}}', [
+            'country_code' => self::COUNTRY, 'season' => self::SEASON - 1, 'status' => 'completed',
+            'details_json' => json_encode($plan, JSON_THROW_ON_ERROR), 'created_at' => $now, 'updated_at' => $now,
+        ])->execute();
+    }
+
+    private function insertHonour(int $tier, int $sourceId, int $winnerId, string $winnerName): void
+    {
+        $now = time();
+        Yii::$app->db->createCommand()->insert('{{%competition_honour}}', [
+            'source_kind' => 'league', 'source_id' => $sourceId, 'season' => self::SEASON - 1, 'series_key' => 'issue38-' . $tier,
+            'country_code' => self::COUNTRY, 'tier' => $tier, 'group_number' => 1, 'competition_name' => 'Issue38',
+            'winner_team_id' => $winnerId, 'winner_identity' => $winnerId, 'winner_name' => $winnerName,
+            'color_left' => '#000000', 'color_right' => '#ffffff', 'completed_at' => $now, 'provenance' => 'test',
+            'created_at' => $now,
+        ])->execute();
     }
 
     private function team(): Team
