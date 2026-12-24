@@ -457,7 +457,7 @@ final class FixtureViewHelper
      * @param int|null $kickoffFixtureId when given (a FINISHED fixture), slots are resolved back
      *   to who started the match — see kickoffSubstitutionMap. Omit for a live/in-progress match,
      *   where the current lineup IS the correct thing to show.
-     * @return array<int, array{name: string, number: int, position: string}>
+     * @return array<int, array{player_id: int, name: string, number: int, position: string, ovr: int, condition: int, age: int, form: int}>
      */
     public static function loadFormationSlots(int $teamId, ?int $snapshotFormationId, ?int $kickoffFixtureId = null, ?string $kickoffSide = null): array
     {

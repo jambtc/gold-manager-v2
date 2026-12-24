@@ -6,7 +6,7 @@ declare(strict_types=1);
 /** @var app\models\Fixture $fixture */
 /** @var string $side */
 /** @var app\models\FixtureOpponentAnalysis|null $request */
-/** @var array<int,array{name:string,number:int,position:string}> $opponentSlots */
+/** @var array<int,array{player_id:int,name:string,number:int,position:string,ovr:int,condition:int,age:int,form:int}> $opponentSlots */
 /** @var array<string,mixed> $analysis */
 /** @var array<string,mixed>|null $aiData */
 /** @var int $userFormationId */
@@ -294,18 +294,18 @@ $buildSummary = trim((string) ($analysis['summary'] ?? ''));
                                 $cols = 3 + ($detailTier >= 2 ? 1 : 0) + ($detailTier >= 3 ? 1 : 0) + ($detailTier >= 4 ? 1 : 0);
                                 $prevRole = null;
                                 foreach ($sortedSlots as $s):
-                                    $pos = (string) ($s['position'] ?? '');
-                                    $ovr = (int) ($s['ovr'] ?? 0);
-                                    $cond = (int) ($s['condition'] ?? 100);
-                                    $age = (int) ($s['age'] ?? 0);
-                                    $form = (int) ($s['form'] ?? 50);
+                                    $pos = $s['position'];
+                                    $ovr = $s['ovr'];
+                                    $cond = $s['condition'];
+                                    $age = $s['age'];
+                                    $form = $s['form'];
                                 ?>
                                     <?php if ($pos !== $prevRole): $prevRole = $pos; ?>
                                         <tr class="sep"><td colspan="<?= $cols ?>"><?= Html::encode($pos) ?></td></tr>
                                     <?php endif; ?>
                                     <tr>
-                                        <td><?= (int) ($s['number'] ?? 0) ?></td>
-                                        <td><?= Html::encode((string) ($s['name'] ?? '')) ?></td>
+                                        <td><?= $s['number'] ?></td>
+                                        <td><?= Html::encode($s['name']) ?></td>
                                         <td class="<?= $ovr >= 75 ? 'hi' : ($ovr >= 60 ? 'mid' : 'dim') ?>"><?= $ovr > 0 ? $ovr : '—' ?></td>
                                         <?php if ($detailTier >= 2): ?><td class="<?= $cond >= 80 ? 'ok' : ($cond >= 60 ? 'warn' : 'low') ?>"><?= $cond ?>%</td><?php endif; ?>
                                         <?php if ($detailTier >= 3): ?><td><?= $age > 0 ? $age : '—' ?></td><?php endif; ?>

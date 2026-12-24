@@ -16,8 +16,8 @@ use yii\db\Expression;
  * @property int $marked_id
  * @property int $created_at
  *
- * @property Player $marker
- * @property Player $marked
+ * @property Player|null $marker no foreign key: the player may be gone
+ * @property Player|null $marked no foreign key: the player may be gone
  */
 class ManMarking extends ActiveRecord
 {

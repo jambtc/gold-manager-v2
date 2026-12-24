@@ -364,7 +364,7 @@ $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awa
                                 </div>
                                 <?php $detailText = FixtureViewHelper::renderEventHighlightDetail(
                                     $event,
-                                    (string) ($event->player?->name ?? '')
+                                    (string) ($event->player->name ?? '')
                                 ); ?>
                                 <?php if ($detailText): ?>
                                     <div class="text-muted-gm" style="font-size:.78rem"><?= $detailText ?></div>
