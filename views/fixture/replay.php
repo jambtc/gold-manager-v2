@@ -168,6 +168,8 @@ foreach ($existingEvents as $seedEvent) {
     $initialSpectators = isset($seedDetail['spectators']) ? (int) $seedDetail['spectators'] : null;
     break;
 }
+// SIP-0315: a stored weather code wins over the narrated text and is shown in the viewer's language.
+$initialWeather = \app\components\MatchWeather::label($fixture->weather) ?? $initialWeather;
 // A finished match never updates these again: without pre-match data the rows are omitted (null).
 $weatherLabel = $initialWeather ?: null;
 $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectators, 0, ',', '.') : null;

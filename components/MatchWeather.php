@@ -1,0 +1,205 @@
+<?php
+
+declare(strict_types=1);
+
+namespace app\components;
+
+use app\models\Fixture;
+use Yii;
+
+/**
+ * SIP-0315 phase 1: match weather as stored game data.
+ *
+ * A fixture carries a stable, untranslated weather code. It is decided ahead of
+ * kickoff (when the match enters the 24h window, or at creation when closer) and
+ * never changes once set. Label and pitch text are translated at display time in
+ * the viewer's language. Phase 1 has no effect on the simulation.
+ */
+final class MatchWeather
+{
+    public const SUNNY = 'sunny';
+    public const OVERCAST = 'overcast';
+    public const WINDY = 'windy';
+    public const RAIN = 'rain';
+    public const FOG = 'fog';
+    public const COLD = 'cold';
+
+    /** @var list<string> */
+    public const CODES = [self::SUNNY, self::OVERCAST, self::WINDY, self::RAIN, self::FOG, self::COLD];
+
+    /** Neutral code used when nothing else is available (it will carry no tactical effect). */
+    public const NEUTRAL = self::OVERCAST;
+
+    public const ASSIGN_WINDOW_SECONDS = 86400;
+
+    /** Upper bound of fixtures handled by one periodic pass. */
+    private const BATCH_LIMIT = 2000;
+
+    /**
+     * Default weights per season of the kickoff month; overridable with the
+     * `matchWeatherWeights` application param (same shape).
+     *
+     * @var array<string, array<string, int>>
+     */
+    public const DEFAULT_WEIGHTS = [
+        'winter' => ['sunny' => 15, 'overcast' => 25, 'windy' => 12, 'rain' => 22, 'fog' => 10, 'cold' => 16],
+        'spring' => ['sunny' => 30, 'overcast' => 25, 'windy' => 15, 'rain' => 20, 'fog' => 5, 'cold' => 5],
+        'summer' => ['sunny' => 55, 'overcast' => 20, 'windy' => 10, 'rain' => 14, 'fog' => 1, 'cold' => 0],
+        'autumn' => ['sunny' => 20, 'overcast' => 28, 'windy' => 14, 'rain' => 24, 'fog' => 12, 'cold' => 2],
+    ];
+
+    public static function isValid(?string $code): bool
+    {
+        return $code !== null && in_array($code, self::CODES, true);
+    }
+
+    /** Translated weather name, or null for a missing/unknown code. */
+    public static function label(?string $code): ?string
+    {
+        return match ($code) {
+            self::SUNNY => Yii::t('app', 'Sunny'),
+            self::OVERCAST => Yii::t('app', 'Overcast'),
+            self::WINDY => Yii::t('app', 'Windy'),
+            self::RAIN => Yii::t('app', 'Rainy'),
+            self::FOG => Yii::t('app', 'Foggy'),
+            self::COLD => Yii::t('app', 'Cold'),
+            default => null,
+        };
+    }
+
+    /** Translated pitch description, or null for a missing/unknown code. */
+    public static function pitchLabel(?string $code): ?string
+    {
+        return match ($code) {
+            self::SUNNY => Yii::t('app', 'dry and fast pitch'),
+            self::OVERCAST => Yii::t('app', 'firm, even surface'),
+            self::WINDY => Yii::t('app', 'swirling wind across the pitch'),
+            self::RAIN => Yii::t('app', 'heavy, slippery pitch'),
+            self::FOG => Yii::t('app', 'low visibility on the pitch'),
+            self::COLD => Yii::t('app', 'frozen turf, tricky footing'),
+            default => null,
+        };
+    }
+
+    /** Season of the kickoff month, in the application time zone. */
+    public static function seasonOf(int $timestamp): string
+    {
+        $month = (int) (new \DateTimeImmutable('@' . $timestamp))
+            ->setTimezone(new \DateTimeZone(Yii::$app->timeZone))
+            ->format('n');
+
+        return match (true) {
+            $month === 12 || $month <= 2 => 'winter',
+            $month <= 5 => 'spring',
+            $month <= 8 => 'summer',
+            default => 'autumn',
+        };
+    }
+
+    /**
+     * Weights for a season: the configured ones when valid, otherwise the defaults.
+     *
+     * @return array<string, int>
+     */
+    public static function weights(string $season): array
+    {
+        $default = self::DEFAULT_WEIGHTS[$season] ?? self::DEFAULT_WEIGHTS['spring'];
+        $configured = Yii::$app->params['matchWeatherWeights'][$season] ?? null;
+        if (!is_array($configured)) {
+            return $default;
+        }
+
+        $weights = [];
+        foreach (self::CODES as $code) {
+            $value = $configured[$code] ?? 0;
+            $weights[$code] = is_int($value) && $value > 0 ? $value : 0;
+        }
+
+        return array_sum($weights) > 0 ? $weights : $default;
+    }
+
+    /**
+     * Weighted draw for a kickoff time.
+     *
+     * @param (callable(int, int): int)|null $random returns an int in [min, max]; defaults to random_int
+     */
+    public static function pick(int $matchDate, ?callable $random = null): string
+    {
+        $weights = self::weights(self::seasonOf($matchDate));
+        $roll = ($random ?? 'random_int')(1, array_sum($weights));
+        foreach ($weights as $code => $weight) {
+            $roll -= $weight;
+            if ($roll <= 0) {
+                return $code;
+            }
+        }
+
+        return self::NEUTRAL;
+    }
+
+    public static function isDue(int $matchDate, int $now): bool
+    {
+        return $matchDate <= $now + self::ASSIGN_WINDOW_SECONDS;
+    }
+
+    /**
+     * Periodic pass: gives a weather code to every scheduled fixture inside the
+     * 24h window that has none yet. Idempotent: a fixture with a code is never
+     * touched, finished or live fixtures are skipped.
+     *
+     * @return int number of fixtures that received a code
+     */
+    public static function assignDue(?int $now = null): int
+    {
+        $now ??= time();
+        $rows = Fixture::find()
+            ->select(['id', 'match_date'])
+            ->where(['status' => Fixture::STATUS_SCHEDULED, 'weather' => null])
+            ->andWhere(['<=', 'match_date', $now + self::ASSIGN_WINDOW_SECONDS])
+            ->orderBy(['match_date' => SORT_ASC, 'id' => SORT_ASC])
+            ->limit(self::BATCH_LIMIT)
+            ->asArray()
+            ->all();
+
+        $byCode = [];
+        foreach ($rows as $row) {
+            $byCode[self::pick((int) $row['match_date'])][] = (int) $row['id'];
+        }
+
+        $assigned = 0;
+        foreach ($byCode as $code => $ids) {
+            $assigned += Fixture::updateAll(
+                ['weather' => $code],
+                ['id' => $ids, 'weather' => null, 'status' => Fixture::STATUS_SCHEDULED]
+            );
+        }
+
+        return $assigned;
+    }
+
+    /**
+     * The fixture's code, assigning one first when it is missing and the match is
+     * not finished. A concurrent writer wins: the stored value is always returned.
+     */
+    public static function ensureFor(Fixture $fixture): ?string
+    {
+        if (self::isValid($fixture->weather)) {
+            return $fixture->weather;
+        }
+        if ((int) $fixture->status === Fixture::STATUS_FINISHED) {
+            return null;
+        }
+
+        Fixture::updateAll(
+            ['weather' => self::pick((int) $fixture->match_date)],
+            ['id' => (int) $fixture->id, 'weather' => null]
+        );
+        $stored = Fixture::find()->select('weather')->where(['id' => (int) $fixture->id])->scalar();
+        $code = is_string($stored) && self::isValid($stored) ? $stored : null;
+        // Already persisted: keep the model clean so a later save() does not rewrite it.
+        $fixture->setAttribute('weather', $code);
+        $fixture->setOldAttribute('weather', $code);
+
+        return $code;
+    }
+}

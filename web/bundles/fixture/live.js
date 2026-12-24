@@ -762,7 +762,8 @@
         var fieldEl = document.getElementById('info-field');
         var spectatorsEl = document.getElementById('info-spectators');
 
-        if (weatherEl && ev.weather) {
+        // SIP-0315: a label rendered from the stored weather code is already in the viewer's language.
+        if (weatherEl && ev.weather && weatherEl.dataset.weatherFixed !== '1') {
             weatherEl.textContent = ev.weather;
         }
         if (fieldEl && ev.field_condition) {

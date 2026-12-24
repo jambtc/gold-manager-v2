@@ -82,6 +82,12 @@ final class OrchestratorTaskBridge
         return ['exit_code' => 0];
     }
 
+    /** SIP-0315: weather code for scheduled fixtures entering the 24h window. */
+    public static function assignWeather(): array
+    {
+        return ['exit_code' => 0, 'assigned' => MatchWeather::assignDue()];
+    }
+
     public static function cupProgress(): array
     {
         return CupCompetitionService::progressAll();

@@ -10,6 +10,7 @@ declare(strict_types=1);
 /** @var bool $isAdmin */
 /** @var app\models\MatchEvent[] $existingEvents */
 /** @var int $lastEventId */
+/** @var string|null $userSide 'home'|'away' for the viewer's team, null for spectators */
 /** @var array $homeStrength  po/def/mid/att/ovr */
 /** @var array $awayStrength  po/def/mid/att/ovr */
 
@@ -49,6 +50,12 @@ foreach ($existingEvents as $seedEvent) {
     $initialFieldCondition = isset($seedDetail['field_condition']) ? (string) $seedDetail['field_condition'] : null;
     $initialSpectators = isset($seedDetail['spectators']) ? (int) $seedDetail['spectators'] : null;
     break;
+}
+// SIP-0315: a stored weather code wins over the narrated text and is shown in the viewer's language.
+$weatherFromCode = \app\components\MatchWeather::label($fixture->weather);
+if ($weatherFromCode !== null) {
+    $initialWeather = $weatherFromCode;
+    $initialFieldCondition = \app\components\MatchWeather::pitchLabel($fixture->weather);
 }
 $weatherLabel = $initialWeather ?: Yii::t('app', 'Updating…');
 $fieldLabel = $initialFieldCondition ?: Yii::t('app', 'Updating…');
@@ -176,6 +183,7 @@ $strengthBadge = static fn(int $value): string => Html::tag('span', (string) $va
             <?= $this->render('_match_info_card', [
                 'fixture' => $fixture,
                 'weatherLabel' => $weatherLabel,
+                'weatherFixed' => $weatherFromCode !== null,
                 'spectatorsLabel' => $spectatorsLabel,
                 'showLiveDebugControls' => $isDevLiveUi,
                 'rivalry' => $rivalry ?? null,
@@ -445,6 +453,7 @@ $strengthBadge = static fn(int $value): string => Html::tag('span', (string) $va
         <?= $this->render('_match_info_card', [
             'fixture' => $fixture,
             'weatherLabel' => $weatherLabel,
+            'weatherFixed' => $weatherFromCode !== null,
             'spectatorsLabel' => $spectatorsLabel,
             'showLiveDebugControls' => $isDevLiveUi,
             'rivalry' => $rivalry ?? null,
@@ -670,7 +679,7 @@ $jsCommentaryStreamEnabled = CommentaryTemplateService::commentaryStreamEnabled(
     'lastEventId' => (int)$lastEventId,
     'isFinished' => (bool)($state && strtolower($state->phase) === \app\models\MatchState::PHASE_FINISHED),
     'initialMinute' => (int)$initialMinute,
-    'initialAddedMinute' => (int) ($state?->added_minute ?? 0),
+    'initialAddedMinute' => (int) ($state->added_minute ?? 0),
     'initialPhase' => $state ? (string) $state->phase : 'not_started',
     'isDevLiveUi' => (bool)$isDevLiveUi,
     'tacticUrl' => $tacticUrl,

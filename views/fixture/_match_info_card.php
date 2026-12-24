@@ -8,6 +8,7 @@ use yii\helpers\Html;
  * @var \yii\web\View $this
  * @var \app\models\Fixture $fixture
  * @var string|null $weatherLabel     null = no data: the row is omitted (finished replay)
+ * @var bool|null $weatherFixed       true = label comes from the stored weather code: live updates must not replace it
  * @var string|null $spectatorsLabel  null = no data: the row is omitted (finished replay)
  * @var bool $showLiveDebugControls
  * @var \app\models\ClubRivalry|null $rivalry
@@ -34,7 +35,7 @@ $rivalry = $rivalry ?? null;
         <?php if ($weatherLabel !== null): ?>
         <li>
             <span class="text-muted-gm"><?= Yii::t('app', 'Weather') ?></span>
-            <span id="info-weather" class="text-white" style="font-size:.72rem"><?= \yii\helpers\Html::encode($weatherLabel) ?></span>
+            <span id="info-weather" class="text-white" style="font-size:.72rem"<?= !empty($weatherFixed) ? ' data-weather-fixed="1"' : '' ?>><?= \yii\helpers\Html::encode($weatherLabel) ?></span>
         </li>
         <?php endif; ?>
         <?php if ($spectatorsLabel !== null): ?>
