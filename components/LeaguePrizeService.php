@@ -63,6 +63,8 @@ final class LeaguePrizeService
 
         $db = Yii::$app->db;
         $transaction = $db->beginTransaction();
+        // Each change line is built later, in the language of each manager.
+        /** @var list<callable(): string> $changes */
         $changes = [];
         $notified = 0;
 
@@ -73,7 +75,7 @@ final class LeaguePrizeService
                     $old = self::positionPrize($tier, $position);
                     $new = $form->positionAmount($tier, $position);
                     if (GameSetting::setInt($key, $new, $updatedBy)) {
-                        $changes[] = Yii::t('app', 'Division {tier}, position {position}: €{old} -> €{new}', [
+                        $changes[] = static fn (): string => Yii::t('app', 'Division {tier}, position {position}: €{old} -> €{new}', [
                             'tier' => $tier,
                             'position' => $position,
                             'old' => number_format($old, 0, ',', '.'),
@@ -86,18 +88,20 @@ final class LeaguePrizeService
             $oldReward = self::achievementReward();
             $newReward = $form->achievementAmount();
             if (GameSetting::setInt('prize.achievement.reward', $newReward, $updatedBy)) {
-                $changes[] = Yii::t('app', 'Achievement reward: €{old} -> €{new}', [
+                $changes[] = static fn (): string => Yii::t('app', 'Achievement reward: €{old} -> €{new}', [
                     'old' => number_format($oldReward, 0, ',', '.'),
                     'new' => number_format($newReward, 0, ',', '.'),
                 ]);
             }
 
             if ($changes !== []) {
-                $notified = NewsService::broadcast(
+                $notified = NewsService::broadcastLocalized(
                     NewsItem::CAT_SYSTEM,
                     '📢',
-                    Yii::t('app', 'The League has updated the prize money'),
-                    implode("\n", $changes),
+                    static fn (): array => [
+                        Yii::t('app', 'The League has updated the prize money'),
+                        implode("\n", array_map(static fn (callable $line): string => $line(), $changes)),
+                    ],
                     '',
                     1
                 );
@@ -200,7 +204,7 @@ final class LeaguePrizeService
         }
 
         try {
-            NewsService::create(
+            UserLanguage::run((int) $team->user_id, static fn (): int => NewsService::create(
                 (int) $team->user_id,
                 NewsItem::CAT_FINANCE,
                 '🏆',
@@ -212,7 +216,7 @@ final class LeaguePrizeService
                 ]),
                 '',
                 1
-            );
+            ));
         } catch (\Throwable) {
         }
 

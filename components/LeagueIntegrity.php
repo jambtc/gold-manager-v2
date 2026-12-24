@@ -264,7 +264,7 @@ final class LeagueIntegrity
             ) {
                 continue;
             }
-            NotificationService::notify(
+            UserLanguage::run((int) $id, static fn () => NotificationService::notify(
                 (int) $id,
                 NewsItem::CAT_SYSTEM,
                 'flag',
@@ -274,7 +274,7 @@ final class LeagueIntegrity
                 ]) . ' ' . Yii::t('app', 'Squads to review: {n}', ['n' => count($alerts)]),
                 $url,
                 1
-            );
+            ));
         }
     }
 }

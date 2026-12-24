@@ -1,5 +1,7 @@
 <?php
 
+use yii\helpers\Html;
+
 /** @var yii\web\View $this */
 /** @var app\models\User $user */
 /** @var string $username */
@@ -10,23 +12,26 @@
 $displayName = $username !== '' ? $username : (string) $user->username;
 ?>
 
-<p>Ciao <strong><?= \yii\helpers\Html::encode($displayName) ?></strong>,</p>
+<p><?= Yii::t('app', 'Hello {name},', ['name' => '<strong>' . Html::encode($displayName) . '</strong>']) ?></p>
 
-<p>Abbiamo ricevuto la tua richiesta di eliminazione dell'account Gold Manager.</p>
+<p><?= Html::encode(Yii::t('app', 'We have received your request to delete your Gold Manager account.')) ?></p>
 
 <p>
-    L'account sarà eliminato il <strong><?= \yii\helpers\Html::encode($deletionDate) ?></strong>,
-    salvo annullamento da parte tua.
+    <?= Yii::t('app', 'The account will be deleted on {date}, unless you cancel the request.', [
+        'date' => '<strong>' . Html::encode($deletionDate) . '</strong>',
+    ]) ?>
 </p>
 
 <p>
-    <a href="<?= \yii\helpers\Html::encode($cancelUrl) ?>" style="display:inline-block;padding:.6rem 1.4rem;background:#d4a843;color:#000;text-decoration:none;border-radius:6px;font-weight:700">
-        Vai al profilo
+    <a href="<?= Html::encode($cancelUrl) ?>" style="display:inline-block;padding:.6rem 1.4rem;background:#d4a843;color:#000;text-decoration:none;border-radius:6px;font-weight:700">
+        <?= Html::encode(Yii::t('app', 'Go to profile')) ?>
     </a>
 </p>
 
-<p>Puoi annullare la richiesta in qualsiasi momento prima di tale data dalla sezione "Eliminazione account" del tuo profilo.</p>
+<p><?= Html::encode(Yii::t('app', 'You can cancel the request at any time before that date from the "Account deletion" section of your profile.')) ?></p>
 
-<p>Per maggiori informazioni, consulta la <a href="<?= \yii\helpers\Html::encode($privacyUrl) ?>">Privacy Policy</a>.</p>
+<p><?= Yii::t('app', 'For more information, see the {link}.', [
+    'link' => '<a href="' . Html::encode($privacyUrl) . '">' . Html::encode(Yii::t('app', 'Privacy Policy')) . '</a>',
+]) ?></p>
 
 <p>— Gold Manager</p>

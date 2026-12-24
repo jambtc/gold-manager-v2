@@ -79,7 +79,7 @@ final class WeeklyMissionService
             $record = self::getOrAssign($userId);
             $stored = $record->getMissions();
             $cat = self::catalogue();
-            self::reconcileRewards($record, $stored, $cat);
+            self::reconcileRewards($record, $stored);
             $record->refresh();
             $result = [];
             foreach ($stored as $m) {
@@ -138,7 +138,7 @@ final class WeeklyMissionService
             if ($changed) {
                 $record->setMissions($stored);
                 $record->save(false);
-                self::reconcileRewards($record, $stored, $cat);
+                self::reconcileRewards($record, $stored);
             }
         } catch (\Throwable) {}
     }
@@ -163,7 +163,7 @@ final class WeeklyMissionService
     {
         try {
             $record = self::getOrAssign($userId);
-            self::reconcileRewards($record, $record->getMissions(), self::catalogue());
+            self::reconcileRewards($record, $record->getMissions());
             $record->refresh();
 
             return [
@@ -316,11 +316,19 @@ final class WeeklyMissionService
      * Retry-safe payout reconciliation. A completed mission is never lost if its first
      * payout attempt failed; opening the page or receiving another event retries it.
      *
+     * The mission titles go into the manager's news, so they are built in the manager's language.
+     *
      * @param array<int,array<string,mixed>> $stored
-     * @param array<string,array<string,mixed>> $catalogue
      */
-    private static function reconcileRewards(WeeklyMissionProgress $record, array $stored, array $catalogue): void
+    private static function reconcileRewards(WeeklyMissionProgress $record, array $stored): void
     {
+        UserLanguage::run((int) $record->user_id, static fn () => self::reconcileRewardsInLanguage($record, $stored));
+    }
+
+    /** @param array<int,array<string,mixed>> $stored */
+    private static function reconcileRewardsInLanguage(WeeklyMissionProgress $record, array $stored): void
+    {
+        $catalogue = self::catalogue();
         $completed = 0;
         foreach ($stored as $mission) {
             if (empty($mission['completed'])) {

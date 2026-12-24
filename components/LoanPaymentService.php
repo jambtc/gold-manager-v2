@@ -75,7 +75,7 @@ class LoanPaymentService
             $loan->save(false, ['remaining_principal', 'installments_paid', 'updated_at']);
 
             if ($team->user_id) {
-                NotificationService::notify(
+                UserLanguage::run((int) $team->user_id, static fn () => NotificationService::notify(
                     (int) $team->user_id,
                     NewsItem::CAT_FINANCE,
                     '🏦',
@@ -87,7 +87,7 @@ class LoanPaymentService
                     ]),
                     '/bank/index',
                     0
-                );
+                ));
             }
 
             $stats['paid']++;
@@ -105,7 +105,7 @@ class LoanPaymentService
             $loan->save(false, ['missed_installments', 'updated_at']);
 
             if ($team->user_id) {
-                NotificationService::notify(
+                UserLanguage::run((int) $team->user_id, static fn () => NotificationService::notify(
                     (int) $team->user_id,
                     NewsItem::CAT_FINANCE,
                     '⚠️',
@@ -118,7 +118,7 @@ class LoanPaymentService
                     ]),
                     '/bank/index',
                     1
-                );
+                ));
             }
 
             $stats['missed']++;
@@ -148,7 +148,7 @@ class LoanPaymentService
 
         $team = $loan->team;
         if ($team && $team->user_id) {
-            NotificationService::notify(
+            UserLanguage::run((int) $team->user_id, static fn () => NotificationService::notify(
                 (int) $team->user_id,
                 NewsItem::CAT_FINANCE,
                 '✅',
@@ -156,7 +156,7 @@ class LoanPaymentService
                 Yii::t('app', 'Loan with {bank} fully repaid. Collateral released.', ['bank' => $loan->bank->name ?? '']),
                 '/bank/index',
                 1
-            );
+            ));
         }
     }
 
@@ -168,7 +168,7 @@ class LoanPaymentService
 
         $team = $loan->team;
         if ($team && $team->user_id) {
-            NotificationService::notify(
+            UserLanguage::run((int) $team->user_id, static fn () => NotificationService::notify(
                 (int) $team->user_id,
                 NewsItem::CAT_FINANCE,
                 '💀',
@@ -179,7 +179,7 @@ class LoanPaymentService
                 ]),
                 '/bank/index',
                 1
-            );
+            ));
         }
     }
 
@@ -290,7 +290,7 @@ class LoanPaymentService
             $tx->commit();
 
             if ($team->user_id) {
-                NotificationService::notify(
+                UserLanguage::run((int) $team->user_id, static fn () => NotificationService::notify(
                     (int) $team->user_id,
                     NewsItem::CAT_FINANCE,
                     '🏦',
@@ -303,7 +303,7 @@ class LoanPaymentService
                     ]),
                     '/bank/index',
                     1
-                );
+                ));
             }
 
             return $loan;

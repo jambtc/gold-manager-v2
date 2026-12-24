@@ -34,6 +34,7 @@ class NewsService
     /**
      * SIP-0224: send the same news to every human manager (a club with a real user).
      * Used for league-wide announcements. Returns how many managers were notified.
+     * The texts are used as given: use broadcastLocalized() for translated texts.
      */
     public static function broadcast(
         string $category,
@@ -43,17 +44,36 @@ class NewsService
         string $linkUrl = '',
         int $priority = 0
     ): int {
-        $userIds = (new \yii\db\Query())
-            ->select('user_id')
+        return self::broadcastLocalized($category, $icon, static fn (): array => [$title, $body], $linkUrl, $priority);
+    }
+
+    /**
+     * Like broadcast(), but $build runs once per manager in that manager's
+     * language and returns [title, body]: every Yii::t() call goes inside it.
+     *
+     * @param callable(): array{0:string,1:string} $build
+     */
+    public static function broadcastLocalized(
+        string $category,
+        string $icon,
+        callable $build,
+        string $linkUrl = '',
+        int $priority = 0
+    ): int {
+        $recipients = (new \yii\db\Query())
+            ->select(['t.user_id', 'u.language'])
             ->distinct()
-            ->from('{{%team}}')
-            ->where(['is_cpu' => 0])
-            ->andWhere(['not', ['user_id' => null]])
-            ->column();
+            ->from(['t' => '{{%team}}'])
+            ->leftJoin(['u' => '{{%user}}'], 'u.id = t.user_id')
+            ->where(['t.is_cpu' => 0])
+            ->andWhere(['not', ['t.user_id' => null]])
+            ->all();
 
         $sent = 0;
-        foreach ($userIds as $uid) {
-            if (self::create((int) $uid, $category, $icon, $title, $body, $linkUrl, $priority) <= 0) {
+        foreach ($recipients as $row) {
+            $language = is_string($row['language'] ?? null) ? $row['language'] : null;
+            [$title, $body] = UserLanguage::runIn($language, $build);
+            if (self::create((int) $row['user_id'], $category, $icon, $title, $body, $linkUrl, $priority) <= 0) {
                 throw new \RuntimeException('Unable to persist League broadcast news.');
             }
             $sent++;

@@ -61,7 +61,7 @@ final class TrophyService
                 $userId,
                 NewsItem::CAT_SYSTEM,
                 $meta['icon'],
-                Yii::t('app', 'New trophy: {label}', ['label' => $meta['label']]),
+                UserLanguage::run($userId, static fn (): string => Yii::t('app', 'New trophy: {label}', ['label' => $meta['label']])),
                 $description,
                 Url::to(['/user/trophies']),
                 1,

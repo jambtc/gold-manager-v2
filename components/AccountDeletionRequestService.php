@@ -54,7 +54,7 @@ class AccountDeletionRequestService
             $deletionAt
         );
 
-        self::queueMail($user, 'accountDeletionRequested', Yii::t('app', 'Account deletion requested — Gold Manager'), [
+        self::queueMail($user, 'accountDeletionRequested', UserLanguage::run($user, static fn (): string => Yii::t('app', 'Account deletion requested — Gold Manager')), [
             'deletionDate' => date('d/m/Y', $deletionAt),
             'cancelUrl' => Yii::$app->urlManager->createAbsoluteUrl(['/user/profile']),
             'privacyUrl' => Yii::$app->urlManager->createAbsoluteUrl(['/site/privacy']),
@@ -85,7 +85,7 @@ class AccountDeletionRequestService
         UserRetentionAudit::log((int) $user->id, UserRetentionAudit::ACTION_DELETION_CANCELLED, $reason ?: null);
 
         if ($reason === User::DELETION_REASON_USER_REQUEST) {
-            self::queueMail($user, 'accountDeletionCancelled', Yii::t('app', 'Account deletion cancelled — Gold Manager'), []);
+            self::queueMail($user, 'accountDeletionCancelled', UserLanguage::run($user, static fn (): string => Yii::t('app', 'Account deletion cancelled — Gold Manager')), []);
         }
 
         return ['ok' => true];

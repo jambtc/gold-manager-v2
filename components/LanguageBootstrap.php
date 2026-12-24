@@ -41,6 +41,17 @@ class LanguageBootstrap implements BootstrapInterface
     }
 
     /**
+     * The saved preference when it is supported, otherwise Italian.
+     * Used where there is no browser to ask (console commands, queue jobs).
+     */
+    public static function supportedOrDefault(?string $language): string
+    {
+        return $language !== null && in_array($language, self::SUPPORTED, true)
+            ? $language
+            : self::DEFAULT_LANGUAGE;
+    }
+
+    /**
      * The saved preference wins when it is supported; otherwise the browser decides.
      * Request::getPreferredLanguage() returns the first supported entry when no
      * Accept-Language value matches, so an empty or unknown header gives Italian.

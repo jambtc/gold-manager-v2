@@ -13,7 +13,6 @@ use app\models\Contract;
 use app\models\NewsItem;
 use app\models\Player;
 use app\models\Team;
-use app\models\User;
 use Yii;
 
 /**
@@ -369,8 +368,10 @@ final class YouthAcademyService
 
         $userId = (int) $request->user_id;
         if ($userId > 0) {
-            $title = 'Youth scouting report ready';
-            $body = 'Open the academy page to review the young talents.';
+            [$title, $body] = UserLanguage::run($userId, static fn (): array => [
+                Yii::t('app', 'Youth scouting report ready'),
+                Yii::t('app', 'Open the academy page to review the young talents.'),
+            ]);
             NotificationService::notify(
                 $userId,
                 NewsItem::CAT_SYSTEM,
@@ -700,10 +701,7 @@ final class YouthAcademyService
 
     private static function teamLanguage(Team $team): string
     {
-        $language = (int) $team->user_id > 0
-            ? (string) (User::find()->select('language')->where(['id' => (int) $team->user_id])->scalar() ?: '')
-            : '';
-        return $language !== '' ? $language : (string) (Yii::$app->language ?? 'it-IT');
+        return UserLanguage::of((int) $team->user_id);
     }
 
     /**
@@ -896,7 +894,7 @@ final class YouthAcademyService
             [':t' => $teamId]
         )->queryScalar();
         if ($userId > 0) {
-            NewsService::create(
+            UserLanguage::run($userId, static fn () => NewsService::create(
                 $userId,
                 'academy',
                 '🌟',
@@ -907,7 +905,7 @@ final class YouthAcademyService
                 ]),
                 '/team/index',
                 1
-            );
+            ));
         }
 
         return true;
@@ -930,7 +928,7 @@ final class YouthAcademyService
                     [':id' => $team->id]
                 )->queryScalar();
                 if ($userId > 0) {
-                    NewsService::create(
+                    UserLanguage::run($userId, static fn () => NewsService::create(
                         $userId,
                         'academy',
                         $icon,
@@ -942,7 +940,7 @@ final class YouthAcademyService
                         ]),
                         '/academy/index',
                         1
-                    );
+                    ));
                 }
                 break; // only fire for the highest crossed threshold
             }

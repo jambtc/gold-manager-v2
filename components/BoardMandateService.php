@@ -55,7 +55,7 @@ final class BoardMandateService
         // News notification
         $userId = (int) $team->user_id;
         $compName = Competition::TIER_NAMES[$tier] ?? "Tier $tier";
-        NewsService::create(
+        UserLanguage::run($userId, static fn () => NewsService::create(
             $userId,
             'club',
             '📋',
@@ -68,7 +68,7 @@ final class BoardMandateService
             ]),
             '/site/objectives',
             2
-        );
+        ));
 
         return $mandate;
     }
@@ -136,6 +136,11 @@ final class BoardMandateService
         // Reload budget
         $team->refresh();
         $userId = (int) $team->user_id;
+        UserLanguage::run($userId, static fn () => self::notifyMandateOutcome($userId, $mandate, $achieved, $finalPosition));
+    }
+
+    private static function notifyMandateOutcome(int $userId, BoardMandate $mandate, bool $achieved, int $finalPosition): void
+    {
         $objLabel = $mandate->objectiveLabel();
 
         if ($achieved) {

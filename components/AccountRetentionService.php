@@ -242,7 +242,7 @@ class AccountRetentionService
             'email' => $email,
             'username' => (string) $user->username,
             'template' => AccountRetentionMailJob::INACTIVE_NOTICE_TEMPLATE,
-            'subject' => Yii::t('app', 'Inactive account notice — Gold Manager'),
+            'subject' => UserLanguage::run($user, static fn (): string => Yii::t('app', 'Inactive account notice — Gold Manager')),
             'params' => [
                 'deletionDate' => date('d/m/Y', $deletionAt),
                 'loginUrl' => Yii::$app->urlManager->createAbsoluteUrl(['/site/login']),
