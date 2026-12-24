@@ -399,6 +399,14 @@ $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awa
                             <span class="text-muted-gm"><?= Yii::t('app', 'Time') ?></span>
                             <span class="text-white"><?= date('d/m/Y H:i', $fixture->match_date) ?></span>
                         </li>
+                        <?php if (($weatherIcon = \app\components\MatchWeather::icon($fixture->weather)) !== null): ?>
+                            <li>
+                                <span class="text-muted-gm"><?= Yii::t('app', 'Weather') ?></span>
+                                <span class="text-white gm-weather-inline">
+                                    <i class="bi <?= Html::encode($weatherIcon) ?>" aria-hidden="true"></i><?= Html::encode((string) \app\components\MatchWeather::label($fixture->weather)) ?>
+                                </span>
+                            </li>
+                        <?php endif; ?>
                         <li>
                             <span class="text-muted-gm"><?= Yii::t('app', 'Stadium') ?></span>
                             <span class="text-white"><?= Html::encode((string)($fixture->homeTeam->stadium->name ?? '—')) ?></span>

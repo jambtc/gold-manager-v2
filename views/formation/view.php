@@ -804,6 +804,13 @@ if ($opponentFlash) {
                                     <?php endforeach; ?>
                                 </select>
                             </div>
+                            <?php if ($nextFixture && ($weatherHint = \app\components\MatchWeather::tacticHint(
+                                $nextFixture->weather,
+                                (int) $nextFixture->home_team_id === (int) $team->id
+                                    && \app\components\MatchWeather::teamHasHeatedPitch((int) $team->id)
+                            )) !== null): ?>
+                                <div class="mb-3"><?= $this->render('/fixture/_weather_hint', ['hint' => $weatherHint]) ?></div>
+                            <?php endif; ?>
 
                             <!-- Marking -->
                             <?php if ($nextFixture): ?>

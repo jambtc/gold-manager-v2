@@ -15,6 +15,7 @@ declare(strict_types=1);
 use app\assets\OpponentAnalysisAsset;
 use app\components\FixtureViewHelper;
 use app\components\FormationStrengthHelper;
+use app\components\MatchWeather;
 use app\components\OpponentAnalysisService;
 use app\components\PitchZoneHelper;
 use app\models\Fixture;
@@ -161,6 +162,13 @@ $buildSummary = trim((string) ($analysis['summary'] ?? ''));
             <?php endforeach; ?>
         </div>
     </section>
+
+    <?php if ($fixtureScheduled && ($weatherHint = MatchWeather::tacticHint(
+        $fixture->weather,
+        $side === 'home' && MatchWeather::teamHasHeatedPitch((int) $fixture->home_team_id)
+    )) !== null): ?>
+        <div class="an-weather"><?= $this->render('_weather_hint', ['hint' => $weatherHint]) ?></div>
+    <?php endif; ?>
 
     <section class="an-today" aria-labelledby="oa-analyst-h">
         <div class="an-today-head">

@@ -131,8 +131,14 @@ $legRound = $round <= $midRound ? $round : ($round - $midRound);
                         $rowLink = Url::to($rowRoute);
                         ?>
                     <tr data-fixture-id="<?= (int) $f->id ?>" data-home-name="<?= Html::encode($f->homeTeam->name) ?>" data-away-name="<?= Html::encode($f->awayTeam->name) ?>" class="<?= $rowClass ?>" style="<?= $rowLink ? 'cursor:pointer' : '' ?>" <?= $rowLink ? 'data-row-href="' . Html::encode($rowLink) . '"' : '' ?>>
-                        <td class="text-muted-gm" style="font-size:.8rem">
+                        <td class="text-muted-gm text-nowrap" style="font-size:.8rem">
                             <?= date('d/m H:i', $f->match_date) ?>
+                            <?php if (($weatherIcon = \app\components\MatchWeather::icon($f->weather)) !== null):
+                                $weatherName = (string) \app\components\MatchWeather::label($f->weather); ?>
+                                <span class="matchday-weather" title="<?= Html::encode($weatherName) ?>">
+                                    <i class="bi <?= Html::encode($weatherIcon) ?>" aria-hidden="true"></i><span class="visually-hidden"><?= Html::encode(Yii::t('app', 'Weather') . ': ' . $weatherName) ?></span>
+                                </span>
+                            <?php endif; ?>
                         </td>
                         <td class="text-end">
                             <div class="d-flex align-items-center justify-content-end gap-2">

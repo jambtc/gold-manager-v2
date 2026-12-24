@@ -52,3 +52,6 @@
     background: rgba(255, 255, 255, .06) !important;
     color: var(--text-secondary);
 }
+
+/* SIP-0315 phase 4: forecast weather next to the kickoff time */
+.matchday-weather { margin-left: .3rem; color: var(--gold); }

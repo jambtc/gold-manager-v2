@@ -78,6 +78,78 @@ final class MatchWeather
      */
     public const LONG_SHOT_MULTIPLIERS = [self::RAIN => 1.25, self::WINDY => 0.75];
 
+    /** @var array<string, string> Bootstrap Icons class per weather code (phase 4). */
+    public const ICONS = [
+        self::SUNNY => 'bi-sun',
+        self::OVERCAST => 'bi-clouds',
+        self::WINDY => 'bi-wind',
+        self::RAIN => 'bi-cloud-rain-heavy',
+        self::FOG => 'bi-cloud-fog2',
+        self::COLD => 'bi-thermometer-snow',
+    ];
+
+    /** Icon class, or null for a missing/unknown code. */
+    public static function icon(?string $code): ?string
+    {
+        return self::ICONS[(string) $code] ?? null;
+    }
+
+    /**
+     * Translated names of the eight trained tactics, keyed by training column.
+     *
+     * @return array<string, string>
+     */
+    public static function tacticLabels(): array
+    {
+        return [
+            'pressing' => Yii::t('app', 'Pressing'),
+            'contropiede' => Yii::t('app', 'Counter-attack'),
+            'possesso' => Yii::t('app', 'Ball Possession'),
+            'palla_bassa' => Yii::t('app', 'Low Ball'),
+            'lancio_lungo' => Yii::t('app', 'Long Ball'),
+            'catenaccio' => Yii::t('app', 'Catenaccio'),
+            'ampiezza_fasce' => Yii::t('app', 'Wing Play'),
+            'attacco_centrale' => Yii::t('app', 'Central Attack'),
+        ];
+    }
+
+    /**
+     * Phase 4: what the forecast does to the tactics, read from the same tables the
+     * engines use. Null when the weather is not decided yet.
+     *
+     * @return array{code:string,label:string,icon:string,favoured:list<string>,penalised:list<string>,heated:bool}|null
+     */
+    public static function tacticHint(?string $code, bool $heatedPitch = false): ?array
+    {
+        if (!self::isValid($code)) {
+            return null;
+        }
+        $code = (string) $code;
+        $labels = self::tacticLabels();
+        $favoured = [];
+        $penalised = [];
+        foreach (self::TACTIC_MULTIPLIERS[$code] ?? [] as $tactic => $multiplier) {
+            if ($multiplier > 1.0) {
+                $favoured[] = $labels[$tactic] ?? $tactic;
+            } elseif ($multiplier < 1.0) {
+                $penalised[] = $labels[$tactic] ?? $tactic;
+            }
+        }
+        if (self::offsideTrapMultiplier($code) < 1.0) {
+            $penalised[] = Yii::t('app', 'Offside Trap');
+        }
+        $heated = $heatedPitch && $penalised !== [] && in_array($code, [self::COLD, self::RAIN], true);
+
+        return [
+            'code' => $code,
+            'label' => (string) self::label($code),
+            'icon' => (string) self::icon($code),
+            'favoured' => $favoured,
+            'penalised' => $penalised,
+            'heated' => $heated,
+        ];
+    }
+
     /** A heated pitch halves the cold and rain penalties of the side playing at home on it. */
     public static function tacticMultiplier(?string $code, string $tactic, bool $heatedPitch = false): float
     {
