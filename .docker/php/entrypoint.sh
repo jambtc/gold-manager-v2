@@ -17,6 +17,10 @@ wait_for_db() {
 }
 
 run_migrations() {
+  if [ "${GM_SKIP_MIGRATIONS:-0}" = "1" ]; then
+    echo "[entrypoint] GM_SKIP_MIGRATIONS=1 - skipping (another container runs them)."
+    return
+  fi
   echo "[entrypoint] Running database migrations..."
   php /var/www/html/yii migrate/up --interactive=0 || echo "[entrypoint] Migration run failed (maybe DB not ready)."
 }

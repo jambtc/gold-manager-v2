@@ -8,6 +8,7 @@ use app\models\NewsItem;
 use app\models\TeamTransaction;
 use Throwable;
 use Yii;
+use yii\db\Expression;
 use yii\db\Query;
 
 /**
@@ -325,6 +326,11 @@ final class AdminActivityFeedService
             ->where(['me.type' => self::SIGNIFICANT_MATCH_EVENTS])
             ->orderBy(['me.created_at' => SORT_DESC, 'me.id' => SORT_DESC])
             ->limit($limit);
+        if ($this->sourceFilters['team_id'] === 0) {
+            // Without a team filter the optimizer starts from competition and sorts every event
+            // of the season; reading match_event newest-first stops after $limit rows.
+            $query->selectOption = 'STRAIGHT_JOIN';
+        }
         if ($this->sourceFilters['category'] === 'friendly') {
             $query->andWhere(['c.type' => ['friendly', 'admin_test']]);
         } elseif ($this->sourceFilters['category'] === 'youth') {
@@ -390,6 +396,10 @@ final class AdminActivityFeedService
         if (!in_array($this->sourceFilters['category'], ['', 'training'], true)) {
             return [];
         }
+        $groups = $this->latestTrainingGroups($limit, $after, $before);
+        if ($groups === []) {
+            return [];
+        }
         $query = (new Query())
             ->select([
                 'source_id' => 'MAX(ts.id)', 'created_at' => 'MAX(ts.created_at)',
@@ -398,6 +408,7 @@ final class AdminActivityFeedService
             ])
             ->from(['ts' => '{{%training_snapshot}}'])
             ->leftJoin(['t' => '{{%team}}'], 't.id = ts.team_id')
+            ->where(['in', ['ts.team_id', 'ts.snapshot_date'], $groups])
             ->groupBy(['ts.team_id', 'ts.snapshot_date', 't.name'])
             ->orderBy(['created_at' => SORT_DESC, 'source_id' => SORT_DESC])
             ->limit($limit);
@@ -407,7 +418,8 @@ final class AdminActivityFeedService
         if ($this->sourceFilters['search'] !== '') {
             $query->andWhere(['like', 't.name', $this->sourceFilters['search']]);
         }
-        $this->applyTime($query, 'ts.created_at', $after, $before, true);
+        // HAVING must compare the group's newest row: a bare ts.created_at is not in scope there.
+        $this->applyTime($query, 'MAX(ts.created_at)', $after, $before, true);
 
         return array_map(fn(array $row): array => $this->item([
             'key' => 'training:' . $row['team_id'] . ':' . $row['snapshot_date'],
@@ -425,6 +437,72 @@ final class AdminActivityFeedService
         ]), $query->all());
     }
 
+    /**
+     * Newest (team, day) training groups, read newest-first through the created_at index
+     * instead of grouping the whole snapshot table. A group's newest row is its MAX(created_at),
+     * so the first $limit distinct groups met are the newest ones.
+     *
+     * @return array<int,array{'ts.team_id':int,'ts.snapshot_date':string}>
+     */
+    private function latestTrainingGroups(int $limit, int $after, int $before): array
+    {
+        $teamIds = null;
+        if ($this->sourceFilters['team_id'] > 0) {
+            $teamIds = [$this->sourceFilters['team_id']];
+        }
+        if ($this->sourceFilters['search'] !== '') {
+            // Training rows match a search only by team name: resolve the teams once.
+            $named = array_map('intval', (new Query())
+                ->select('id')
+                ->from('{{%team}}')
+                ->where(['like', 'name', $this->sourceFilters['search']])
+                ->column());
+            $teamIds = $teamIds === null ? $named : array_values(array_intersect($teamIds, $named));
+        }
+        if ($teamIds === []) {
+            return [];
+        }
+        // A few teams are read faster through the (team_id, snapshot_date) index.
+        $narrow = $teamIds !== null && count($teamIds) <= 20;
+
+        $batch = 5000;
+        $groups = [];
+        $cursor = null;
+        while (count($groups) < $limit) {
+            $query = (new Query())
+                ->select(['ts.id', 'ts.team_id', 'ts.snapshot_date', 'ts.created_at'])
+                ->from($narrow
+                    ? ['ts' => '{{%training_snapshot}}']
+                    : $this->tableWithIndex('{{%training_snapshot}}', 'ts', 'idx-training_snapshot-created_at-id'))
+                ->orderBy(['ts.created_at' => SORT_DESC, 'ts.id' => SORT_DESC])
+                ->limit($batch);
+            if ($teamIds !== null) {
+                $query->andWhere(['ts.team_id' => $teamIds]);
+            }
+            $this->applyTime($query, 'ts.created_at', $after, $before);
+            if ($cursor !== null) {
+                $query->andWhere(['or',
+                    ['<', 'ts.created_at', $cursor[0]],
+                    ['and', ['ts.created_at' => $cursor[0]], ['<', 'ts.id', $cursor[1]]],
+                ]);
+            }
+            $rows = $query->all();
+            foreach ($rows as $row) {
+                $key = $row['team_id'] . '|' . $row['snapshot_date'];
+                if (!isset($groups[$key]) && count($groups) < $limit) {
+                    $groups[$key] = ['ts.team_id' => (int) $row['team_id'], 'ts.snapshot_date' => (string) $row['snapshot_date']];
+                }
+            }
+            if (count($rows) < $batch) {
+                break;
+            }
+            $last = end($rows);
+            $cursor = [(int) $last['created_at'], (int) $last['id']];
+        }
+
+        return array_values($groups);
+    }
+
     /** @return array<int,array<string,mixed>> */
     private function formationRows(int $limit, int $after, int $before): array
     {
@@ -433,12 +511,12 @@ final class AdminActivityFeedService
         }
         $query = (new Query())
             ->select(['f.*', 'team_name' => 't.name'])
-            ->from(['f' => '{{%formation}}'])
+            ->from($this->tableWithIndex('{{%formation}}', 'f', 'idx-formation-updated_at-id'))
             ->leftJoin(['t' => '{{%team}}'], 't.id = f.team_id')
             ->orderBy(['f.updated_at' => SORT_DESC, 'f.id' => SORT_DESC])
             ->limit($limit);
         if ($this->hasTable('{{%admin_activity_log}}')) {
-            $query->andWhere(new \yii\db\Expression(
+            $query->andWhere(new Expression(
                 'NOT EXISTS (
                     SELECT 1 FROM {{%admin_activity_log}} aal
                     WHERE aal.source_id = f.id
@@ -480,17 +558,22 @@ final class AdminActivityFeedService
         if (!in_array($this->sourceFilters['category'], ['', 'system'], true)) {
             return [];
         }
+        // Latest run of each job, read through the (job_name, id) index: a handful of ids,
+        // so the main query can walk started_at newest-first instead of sorting every run.
+        $latestIds = array_map('intval', (new Query())
+            ->select(['latest_id' => 'MAX(id)'])
+            ->from('{{%orchestrator_run}}')
+            ->groupBy('job_name')
+            ->column());
+        $keep = ['not in', 'r.status', ['ok', 'completed', 'done']];
         $query = (new Query())
-            ->from(['r' => '{{%orchestrator_run}}'])
+            // A text search filters most runs out: walking started_at would read the whole table.
+            ->from($this->sourceFilters['search'] !== ''
+                ? ['r' => '{{%orchestrator_run}}']
+                : $this->tableWithIndex('{{%orchestrator_run}}', 'r', 'idx-orchestrator_run-started_at-id'))
             // Successful minute-level jobs would otherwise hide every gameplay event.
             // Keep every failure plus the latest successful state for each job.
-            ->where([
-                'or',
-                ['not in', 'r.status', ['ok', 'completed', 'done']],
-                new \yii\db\Expression(
-                    'r.id IN (SELECT MAX(or_latest.id) FROM {{%orchestrator_run}} or_latest GROUP BY or_latest.job_name)'
-                ),
-            ])
+            ->where($latestIds === [] ? $keep : ['or', $keep, ['r.id' => $latestIds]])
             ->orderBy(['r.started_at' => SORT_DESC, 'r.id' => SORT_DESC])
             ->limit($limit);
         if ($this->sourceFilters['search'] !== '') {
@@ -516,6 +599,15 @@ final class AdminActivityFeedService
             'link_url' => '/admin/orchestrator',
             'icon' => '⚙',
         ]), $query->all());
+    }
+
+    /**
+     * The optimizer prefers a full scan plus filesort on these large tables even with LIMIT;
+     * the hinted (sort column, id) index lets it read newest-first and stop early.
+     */
+    private function tableWithIndex(string $table, string $alias, string $index): Expression
+    {
+        return new Expression($table . ' ' . $alias . ' FORCE INDEX ([[' . $index . ']])');
     }
 
     private function applyTime(Query $query, string $column, int $after, int $before, bool $having = false): void

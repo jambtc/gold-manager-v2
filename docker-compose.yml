@@ -168,6 +168,9 @@ services:
     volumes:
       - .:/var/www/html
     environment:
+      # SIP-0314: only the php container runs migrations at boot; all three
+      # containers sharing this entrypoint used to race the same DB connection.
+      - GM_SKIP_MIGRATIONS=1
       # SIP-0298: outgoing email (SMTP relay) and sender/contact addresses. Empty SMTP_HOST = mail written to runtime/mail.
       - SMTP_SCHEME=${SMTP_SCHEME:-smtp}
       - SMTP_HOST=${SMTP_HOST:-}
@@ -231,6 +234,9 @@ services:
     volumes:
       - .:/var/www/html
     environment:
+      # SIP-0314: only the php container runs migrations at boot; all three
+      # containers sharing this entrypoint used to race the same DB connection.
+      - GM_SKIP_MIGRATIONS=1
       # SIP-0298: outgoing email (SMTP relay) and sender/contact addresses. Empty SMTP_HOST = mail written to runtime/mail.
       - SMTP_SCHEME=${SMTP_SCHEME:-smtp}
       - SMTP_HOST=${SMTP_HOST:-}

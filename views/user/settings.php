@@ -203,43 +203,36 @@ $inputStyle = 'background:rgba(255,255,255,.06);border:1px solid var(--border);c
     </div><!-- /rivalry row -->
     <?php endif; ?>
 
-    <!-- ── Settings: email + language ── -->
+    <!-- ── Settings: email + language + timezone (SIP-0308: one form, one Save) ── -->
     <div class="gm-card mt-4">
         <h2 class="h5 text-white mb-3"><i class="bi bi-gear text-gold me-2"></i><?= Yii::t('app', 'Settings') ?></h2>
-        <div class="row g-4">
+        <?= Html::beginForm(['/user/settings'], 'post') ?>
+            <input type="hidden" name="_action" value="preferences">
+            <div class="row g-4">
 
-            <!-- Email -->
-            <div class="col-lg-6">
-                <div class="small text-muted-gm fw-bold text-uppercase mb-2" style="letter-spacing:.05em"><?= Yii::t('app', 'Email') ?></div>
-                <?= Html::beginForm(['/user/settings'], 'post', ['class' => 'd-flex gap-2']) ?>
-                    <input type="hidden" name="_action" value="email">
+                <!-- Email -->
+                <div class="col-lg-4">
+                    <div class="small text-muted-gm fw-bold text-uppercase mb-2" style="letter-spacing:.05em"><?= Yii::t('app', 'Email') ?></div>
                     <input type="email" name="email" value="<?= Html::encode((string) ($user->email ?? '')) ?>"
-                           class="form-control form-control-sm flex-grow-1" placeholder="your@email.com"
-                           style="<?= $inputStyle ?>" required>
-                    <button type="submit" class="btn btn-outline-gold btn-sm flex-shrink-0"><?= Yii::t('app', 'Save') ?></button>
-                <?= Html::endForm() ?>
-                <?php if (!$user->email): ?>
-                <div class="small text-warning mt-1"><i class="bi bi-exclamation-triangle me-1"></i><?= Yii::t('app', 'Set your email to enable password reset.') ?></div>
-                <?php endif; ?>
-            </div>
+                           class="form-control form-control-sm" placeholder="your@email.com" style="<?= $inputStyle ?>">
+                    <?php if (!$user->email): ?>
+                    <div class="small text-warning mt-1"><i class="bi bi-exclamation-triangle me-1"></i><?= Yii::t('app', 'Set your email to enable password reset.') ?></div>
+                    <?php endif; ?>
+                </div>
 
-            <!-- Language -->
-            <div class="col-lg-6">
-                <div class="small text-muted-gm fw-bold text-uppercase mb-2" style="letter-spacing:.05em"><?= Yii::t('app', 'Language') ?></div>
-                <?= Html::beginForm(['/user/settings'], 'post', ['class' => 'd-flex gap-2 align-items-center']) ?>
-                    <select name="language" class="form-select form-select-sm" style="<?= $inputStyle ?>;min-width:160px">
+                <!-- Language -->
+                <div class="col-lg-4">
+                    <div class="small text-muted-gm fw-bold text-uppercase mb-2" style="letter-spacing:.05em"><?= Yii::t('app', 'Language') ?></div>
+                    <select name="language" class="form-select form-select-sm" style="<?= $inputStyle ?>">
                         <option value="it-IT" <?= ($user->language ?? 'it-IT') === 'it-IT' ? 'selected' : '' ?>>🇮🇹 Italiano</option>
                         <option value="en-US" <?= ($user->language ?? 'it-IT') === 'en-US' ? 'selected' : '' ?>>🇺🇸 English</option>
                     </select>
-                    <button type="submit" class="btn btn-outline-gold btn-sm flex-shrink-0"><?= Yii::t('app', 'Save') ?></button>
-                <?= Html::endForm() ?>
-            </div>
+                </div>
 
-            <!-- Timezone -->
-            <div class="col-lg-6">
-                <div class="small text-muted-gm fw-bold text-uppercase mb-2" style="letter-spacing:.05em"><?= Yii::t('app', 'Timezone') ?></div>
-                <?= Html::beginForm(['/user/settings'], 'post', ['class' => 'd-flex gap-2 align-items-center']) ?>
-                    <select name="timezone" class="form-select form-select-sm" style="<?= $inputStyle ?>;min-width:160px">
+                <!-- Timezone -->
+                <div class="col-lg-4">
+                    <div class="small text-muted-gm fw-bold text-uppercase mb-2" style="letter-spacing:.05em"><?= Yii::t('app', 'Timezone') ?></div>
+                    <select name="timezone" class="form-select form-select-sm" style="<?= $inputStyle ?>">
                         <?php $currentTz = $user->timezone ?? \app\components\UserTimezoneService::DEFAULT_TIMEZONE; ?>
                         <?php foreach (\app\components\UserTimezoneService::groupedTimezones() as $region => $zones): ?>
                             <optgroup label="<?= Html::encode($region) ?>">
@@ -249,12 +242,14 @@ $inputStyle = 'background:rgba(255,255,255,.06);border:1px solid var(--border);c
                             </optgroup>
                         <?php endforeach; ?>
                     </select>
-                    <button type="submit" class="btn btn-outline-gold btn-sm flex-shrink-0"><?= Yii::t('app', 'Save') ?></button>
-                <?= Html::endForm() ?>
-                <div class="small text-muted-gm mt-1"><?= Yii::t('app', 'Match times and dates are shown in this timezone.') ?></div>
-            </div>
+                    <div class="small text-muted-gm mt-1"><?= Yii::t('app', 'Match times and dates are shown in this timezone.') ?></div>
+                </div>
 
-        </div>
+            </div>
+            <div class="mt-3">
+                <button type="submit" class="btn btn-outline-gold btn-sm"><?= Yii::t('app', 'Save') ?></button>
+            </div>
+        <?= Html::endForm() ?>
     </div>
 
     <!-- ── Change password ── -->

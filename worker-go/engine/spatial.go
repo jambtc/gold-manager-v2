@@ -219,7 +219,7 @@ func (s *SpatialState) SetBallPath(path []ballWaypoint) {
 	if len(path) == 0 {
 		return
 	}
-	final := ballWaypoint{X: s.ball.TargetX, Y: s.ball.TargetY}
+	final := ballWaypoint{X: s.ball.TargetX, Y: s.ball.TargetY, PlayerIdx: -1}
 	route := append(append([]ballWaypoint(nil), path...), final)
 	for len(route) > 1 && routeLength(s.ball.X, s.ball.Y, route) > ballPathBudget {
 		route = route[1:]
