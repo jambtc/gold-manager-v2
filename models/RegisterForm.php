@@ -21,7 +21,7 @@ class RegisterForm extends Model
         return [
             [['username', 'email', 'password', 'passwordConfirm', 'countryCode'], 'required'],
             [['username'], 'string', 'min' => 3, 'max' => 50],
-            [['username'], 'match', 'pattern' => '/^[a-zA-Z0-9_]+$/'],
+            [['username'], 'match', 'pattern' => '/^[a-zA-Z0-9_]+$/', 'message' => Yii::t('app', 'Username can only contain letters, numbers and _.')],
             [['username'], 'unique', 'targetClass' => User::class, 'targetAttribute' => 'username'],
             [['email'], 'email'],
             [['email'], 'string', 'max' => 255],
@@ -38,7 +38,7 @@ class RegisterForm extends Model
             'username'        => Yii::t('app', 'Username'),
             'email'           => Yii::t('app', 'Email'),
             'password'        => Yii::t('app', 'Password'),
-            'passwordConfirm' => Yii::t('app', 'Confirm Password'),
+            'passwordConfirm' => Yii::t('app', 'Confirm password'),
             'countryCode'     => Yii::t('app', 'Country'),
         ];
     }

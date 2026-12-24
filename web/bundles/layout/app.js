@@ -120,4 +120,19 @@
         sendHeartbeat();
         setInterval(sendHeartbeat, 5 * 60 * 1000);
     }
+
+    // Scroll hint for wide tables (issue #36): mark which edges still hide columns so the
+    // CSS can fade them. A ResizeObserver also catches tables inside tabs shown later.
+    function updateScrollHint(el) {
+        var max = el.scrollWidth - el.clientWidth;
+        el.classList.toggle('gm-more-right', max > 2 && el.scrollLeft < max - 2);
+        el.classList.toggle('gm-more-left', max > 2 && el.scrollLeft > 2);
+    }
+    document.querySelectorAll('.table-responsive').forEach(function (el) {
+        updateScrollHint(el);
+        el.addEventListener('scroll', function () { updateScrollHint(el); }, { passive: true });
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(function () { updateScrollHint(el); }).observe(el);
+        }
+    });
 })();

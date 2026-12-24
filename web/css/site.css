@@ -16,14 +16,39 @@
 body {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--bg-dark);
-    background-image:
-        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.1) 0px, transparent 50%),
-        radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.05) 0px, transparent 50%);
-    background-attachment: fixed;
     color: var(--text-primary);
     min-height: 100vh;
     display: flex;
-    flex-column: column;
+    flex-direction: column;
+}
+
+/* Ambient glows on a fixed, screen-sized layer. As a fixed background-attachment on body
+   they were ignored by mobile browsers and painted only over the first screen (body is
+   h-100), leaving a cut-off light-blue shape and plain dark below it (issue #36). */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.1) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.05) 0px, transparent 50%);
+}
+
+/* Horizontally scrollable tables: fade the edge that still hides columns (class set by
+   layout/app.js), so a cut-off table reads as "scroll for more" on phones (issue #36). */
+.table-responsive.gm-more-right {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.table-responsive.gm-more-left {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+.table-responsive.gm-more-left.gm-more-right {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
 }
 
 /* Glassmorphism Cards */
@@ -565,13 +590,9 @@ h1, h2, h3, h4 {
     overflow: hidden;
 }
 
-.auth-card::before {
-    content: '';
-    position: absolute;
-    top: -80px; right: -80px;
-    width: 250px; height: 250px;
-    background: radial-gradient(circle, rgba(245, 158, 11, 0.08) 0%, transparent 70%);
-    pointer-events: none;
+/* Issue #36: less side padding on narrow phones, so placeholders fit. */
+@media (max-width: 420px) {
+    .auth-card { padding: 2rem 1.25rem; }
 }
 
 .auth-logo {
@@ -641,6 +662,18 @@ h1, h2, h3, h4 {
 .auth-input-group .invalid-feedback {
     font-size: 0.8rem;
     color: #f87171;
+}
+
+/* Issue #37: show the message whenever it has text, not only when the
+   input is its sibling with .is-invalid. */
+.auth-input-group .invalid-feedback:not(:empty) {
+    display: block;
+}
+
+.auth-input-group .form-text {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 0.35rem;
 }
 
 .btn-auth {

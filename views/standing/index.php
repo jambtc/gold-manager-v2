@@ -85,8 +85,8 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                         <th class="std-grp-points" colspan="2"><?= Yii::t('app', 'Points & form') ?></th>
                     </tr>
                     <tr class="standing-field-row">
-                        <th class="text-center name-cell std-grp-identity" style="width: 60px;"><?= Yii::t('app', 'Pos') ?></th>
-                        <th class="name-cell std-grp-identity"><?= Yii::t('app', 'Team') ?></th>
+                        <th class="text-center name-cell std-pos-cell std-grp-identity"><?= Yii::t('app', 'Pos') ?></th>
+                        <th class="name-cell std-team-cell std-grp-identity"><?= Yii::t('app', 'Team') ?></th>
                         <th class="text-center std-grp-results" title="<?= Yii::t('app', 'Played') ?>"><?= Yii::t('app', 'Played abbreviation') ?></th>
                         <th class="text-center std-grp-results" title="<?= Yii::t('app', 'Won') ?>"><?= Yii::t('app', 'Won abbreviation') ?></th>
                         <th class="text-center std-grp-results" title="<?= Yii::t('app', 'Drawn') ?>"><?= Yii::t('app', 'Drawn abbreviation') ?></th>
@@ -111,12 +111,12 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                             if ($pos > count($standings) - 3) $posClass = 'border-start border-4 border-danger';
                         ?>
                         <tr <?= $rowClass ?>>
-                            <td class="text-center name-cell std-grp-identity <?= $posClass ?>">
+                            <td class="text-center name-cell std-pos-cell std-grp-identity <?= $posClass ?>">
                                 <span class="fw-bold <?= $pos <= 3 ? 'text-gold' : 'text-white' ?>">
                                     <?= $pos ?>
                                 </span>
                             </td>
-                            <td class="name-cell std-grp-identity">
+                            <td class="name-cell std-team-cell std-grp-identity">
                                 <div class="d-flex align-items-center">
                                     <span class="me-2" style="line-height:1"><?= $crest($row->team, 22, 25) ?></span>
                                     <span class="<?= $isUserTeam ? 'fw-bold text-gold' : 'text-white' ?>">

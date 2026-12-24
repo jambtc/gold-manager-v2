@@ -15,11 +15,6 @@ use yii\helpers\Html;
         <div class="text-muted-gm small mb-4">
             <?= Yii::t('app', 'The football simulator. Train, sell, win.') ?>
         </div>
-        <div class="d-flex justify-content-center gap-4 mb-4">
-            <a href="#" class="text-secondary fs-4"><i class="bi bi-discord"></i></a>
-            <a href="#" class="text-secondary fs-4"><i class="bi bi-instagram"></i></a>
-            <a href="#" class="text-secondary fs-4"><i class="bi bi-twitter-x"></i></a>
-        </div>
         <div class="mb-3 small">
             <?= Html::a(Yii::t('app', 'Privacy Policy'), ['/site/privacy'], ['class' => 'text-muted-gm']) ?>
         </div>

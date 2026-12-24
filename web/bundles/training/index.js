@@ -231,10 +231,12 @@
             if (loadLabel) {
                 var txt = '';
                 var col = 'var(--text-secondary)';
-                if (load >= 70) { txt = 'Heavy'; col = 'var(--accent-red)'; }
-                else if (load >= 45) { txt = 'Moderato'; col = 'var(--gold)'; }
-                else if (load >= 20) { txt = 'Light'; col = 'var(--accent-green)'; }
-                else { txt = 'Rest'; col = 'var(--accent-blue)'; }
+                // Translated labels come from the page (GM_TRAINING_PLAYER_CFG.loadLabels).
+                var loadLabels = (window.GM_TRAINING_PLAYER_CFG && window.GM_TRAINING_PLAYER_CFG.loadLabels) || {};
+                if (load >= 70) { txt = loadLabels.heavy || 'Heavy'; col = 'var(--accent-red)'; }
+                else if (load >= 45) { txt = loadLabels.moderate || 'Moderate'; col = 'var(--gold)'; }
+                else if (load >= 20) { txt = loadLabels.light || 'Light'; col = 'var(--accent-green)'; }
+                else { txt = loadLabels.rest || 'Rest'; col = 'var(--accent-blue)'; }
                 loadLabel.textContent = txt + ' (' + load + ')';
                 loadLabel.style.color = col;
             }
