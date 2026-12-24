@@ -23,6 +23,7 @@ declare(strict_types=1);
 /** @var \app\models\BoardMandate|null $activeMandate */
 /** @var array{competition: ?\app\models\Competition, team: ?\app\models\Team, fixture: ?\app\models\Fixture}|null $featuredMatch */
 /** @var array<string, mixed>|null $seasonStatus */
+/** @var array<string, mixed>|null $seasonReview */
 $seasonEnded = !empty($seasonStatus['ended']);
 
 use app\assets\DashboardAsset;
@@ -382,6 +383,8 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
 
             <?php if ($seasonEnded): ?>
                 <?= $this->render('_season_end', ['status' => $seasonStatus]) ?>
+            <?php elseif (!empty($seasonReview)): ?>
+                <?= $this->render('_season_review', ['review' => $seasonReview]) ?>
             <?php endif; ?>
 
             <?php if ($isLiveNow): ?>

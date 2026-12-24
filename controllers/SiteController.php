@@ -250,6 +250,7 @@ class SiteController extends Controller
             'activeMandate'           => $activeMandate,
             'featuredMatch'           => $featuredMatch,
             'seasonStatus'            => $team ? \app\components\SeasonStatusService::forTeam($team) : null,
+            'seasonReview'            => $team ? \app\components\SeasonStatusService::reviewForTeam($team) : null,
         ]);
     }
 
