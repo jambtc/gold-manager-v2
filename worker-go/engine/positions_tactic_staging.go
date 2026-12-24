@@ -25,8 +25,15 @@ import "sort"
 // ballWaypoint is one point the ball visits on its way to the frame's final ball position, in
 // the frame's absolute coordinates (same space as MatchFrame.BallX/BallY: width NOT mirrored for
 // the away side, unlike PlayerPos.Y).
+//
+// PlayerIdx (SIP-0312) is the frame.Players index this stop was taken from, or -1 when the stop
+// is not tied to a specific player (e.g. the final target appended by SetBallPath). Man marking
+// runs after this path is built (see positionFrame) and can move one of these same players, so
+// positionFrame re-derives each stop's X/Y from PlayerIdx's live position afterward -- otherwise
+// the ball would still aim at the player's pre-marking spot.
 type ballWaypoint struct {
-	X, Y float64
+	X, Y      float64
+	PlayerIdx int
 }
 
 const (
@@ -406,9 +413,32 @@ func applyTacticStaging(frame *MatchFrame, attackSide, branch, lane string, minu
 	}
 	path := make([]ballWaypoint, 0, len(route))
 	for _, i := range route {
-		path = append(path, ballPointAt(frame.Players[i]))
+		wp := ballPointAt(frame.Players[i])
+		wp.PlayerIdx = i
+		path = append(path, wp)
 	}
 	return path
+}
+
+// reconcileBallPathAfterManMarking re-derives each ball-path stop's X/Y from its PlayerIdx
+// player's CURRENT position. applyTacticStaging freezes each stop's coordinates when the route
+// is built, before man marking runs (deliberately -- see positionFrame's comment: an assigned
+// marker must still track their own opponent over the team shape). Man marking is a standing
+// assignment, not tied to who has the ball, so the attacking side can have its own markers
+// active; if one of them is also a route stop, marking moves them AFTER their stop was already
+// frozen, and the ball would cross empty space instead of passing through them. Re-deriving every
+// stop is safe even when nothing moved: a player marking did not touch recomputes to the same
+// spot.
+func reconcileBallPathAfterManMarking(frame *MatchFrame) {
+	for i := range frame.ballPath {
+		idx := frame.ballPath[i].PlayerIdx
+		if idx < 0 || idx >= len(frame.Players) {
+			continue
+		}
+		wp := ballPointAt(frame.Players[idx])
+		wp.PlayerIdx = idx
+		frame.ballPath[i] = wp
+	}
 }
 
 // stagingTactics reads both sides' current trained tactic through the same loader the tick's
