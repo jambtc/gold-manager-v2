@@ -58,6 +58,14 @@ $config = [
     ],
     'bootstrap' => ['log', 'queue'],
     'params' => $params,
+    'controllerMap' => [
+        // Serializes every migrate action behind a MySQL GET_LOCK: the php
+        // container's entrypoint and the deploy workflow both run `migrate/up`
+        // around the same boot, with no coordination between them otherwise.
+        'migrate' => [
+            'class' => \app\commands\LockedMigrateController::class,
+        ],
+    ],
     /*
     'controllerMap' => [
         'fixture' => [ // Fixture generation command line.
