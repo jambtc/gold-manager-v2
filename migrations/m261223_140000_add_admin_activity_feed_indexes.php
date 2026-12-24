@@ -20,14 +20,33 @@ class m261223_140000_add_admin_activity_feed_indexes extends Migration
     public function safeUp(): void
     {
         foreach (self::INDEXES as [$name, $table, $columns]) {
-            $this->createIndex($name, $table, $columns);
+            if (!$this->indexExists($name, $table)) {
+                $this->createIndex($name, $table, $columns);
+            }
         }
     }
 
     public function safeDown(): void
     {
         foreach (array_reverse(self::INDEXES) as [$name, $table]) {
-            $this->dropIndex($name, $table);
+            if ($this->indexExists($name, $table)) {
+                $this->dropIndex($name, $table);
+            }
         }
+    }
+
+    /**
+     * Re-entrant guard: lets safeUp/safeDown run again after a run that
+     * stopped partway through (e.g. two concurrent `migrate/up` racing on
+     * the same DB before the migration lock existed).
+     */
+    private function indexExists(string $name, string $table): bool
+    {
+        $rows = $this->db->createCommand(
+            'SHOW INDEX FROM ' . $table . ' WHERE Key_name = :name',
+            [':name' => $name]
+        )->queryAll();
+
+        return !empty($rows);
     }
 }
