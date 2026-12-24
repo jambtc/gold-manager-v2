@@ -4503,9 +4503,11 @@ class EconomyController extends Controller
                     : Yii::t('app', 'Auction won with €{amount}.', ['amount' => $fmtBid]),
                 $link,
                 1,
-                $isRenewal
-                    ? Yii::t('app', 'You renewed the sponsor auction for <b>{name}</b>!<br>Income: €{amount}/season', ['name' => NotificationService::tgEscape($sponsor->name), 'amount' => $fmtPay])
-                    : Yii::t('app', 'You won the sponsor auction for <b>{name}</b>!<br>Income: €{amount}/season', ['name' => NotificationService::tgEscape($sponsor->name), 'amount' => $fmtPay])
+                // Telegram HTML has no line-break tag: lines are joined with a plain newline.
+                ($isRenewal
+                    ? Yii::t('app', 'You renewed the sponsor auction for <b>{name}</b>!', ['name' => NotificationService::tgEscape($sponsor->name)])
+                    : Yii::t('app', 'You won the sponsor auction for <b>{name}</b>!', ['name' => NotificationService::tgEscape($sponsor->name)]))
+                    . "\n" . Yii::t('app', 'Income: €{amount}/season', ['amount' => $fmtPay])
             ));
         }
         foreach ($bids as $bid) {
