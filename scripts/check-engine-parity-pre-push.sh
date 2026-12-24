@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
-# SIP-0105: Pre-push engine parity and calibration check.
+# SIP-0105: Pre-push Go engine calibration check.
 #
-# 1. Errors if only one of (PHP engine / Go engine) changed in the push range.
-# 2. When the Go engine changes, runs the Go calibration tests automatically.
-# 3. Prints a reminder to run PHP batch when either engine changes.
+# Runs the Go calibration tests automatically when the Go engine changes.
+#
+# Until SIP-0319, this also required components/MatchEngine.php to change in
+# the same push whenever worker-go/engine/match.go did. That 1:1 rule assumed
+# every competition type ran on both engines; since SIP-0319 youth fixtures
+# are played by Go alone, a Go-only engine change is now expected and the
+# rule was removed (confirmed with Sergio, 2026-12-24).
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
 cd "${ROOT}"
 
-PHP_ENGINE="components/MatchEngine.php"
 GO_ENGINE="worker-go/engine/match.go"
 
 if git rev-parse --verify "@{upstream}" >/dev/null 2>&1; then
@@ -24,24 +27,10 @@ else
 fi
 
 CHANGED="$(git diff --name-only "${RANGE}" || true)"
-PHP_CHANGED=0
 GO_CHANGED=0
 
-if echo "${CHANGED}" | grep -qx "${PHP_ENGINE}"; then
-  PHP_CHANGED=1
-fi
 if echo "${CHANGED}" | grep -qx "${GO_ENGINE}"; then
   GO_CHANGED=1
-fi
-
-if [[ "${PHP_CHANGED}" -ne "${GO_CHANGED}" ]]; then
-  echo "[parity] ERROR: engine change not mirrored."
-  echo "[parity] Changed in range: ${RANGE}"
-  echo "[parity] Rule: if one engine changes, verify/update other before push."
-  echo "[parity] Required pair:"
-  echo "  - ${PHP_ENGINE}"
-  echo "  - ${GO_ENGINE}"
-  exit 1
 fi
 
 if [[ "${GO_CHANGED}" -eq 1 ]]; then
