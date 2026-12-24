@@ -203,11 +203,18 @@
     }
 }
 
+/* Below 576px .container spans the whole screen with .75rem gutters: the hero bleeds by
+   exactly that much, or the page scrolls sideways on phones (issue #36). */
+@media (max-width: 575.98px) {
+    .guest-hero {
+        margin-right: -.75rem;
+        margin-left: -.75rem;
+    }
+}
+
 @media (max-width: 420px) {
     .guest-hero {
         min-height: 590px;
-        margin-right: -1rem;
-        margin-left: -1rem;
     }
 
     .guest-hero__title {

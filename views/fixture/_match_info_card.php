@@ -5,9 +5,10 @@ declare(strict_types=1);
 use yii\helpers\Html;
 
 /**
+ * @var \yii\web\View $this
  * @var \app\models\Fixture $fixture
- * @var string $weatherLabel
- * @var string $spectatorsLabel
+ * @var string|null $weatherLabel     null = no data: the row is omitted (finished replay)
+ * @var string|null $spectatorsLabel  null = no data: the row is omitted (finished replay)
  * @var bool $showLiveDebugControls
  * @var \app\models\ClubRivalry|null $rivalry
  */
@@ -24,20 +25,24 @@ $rivalry = $rivalry ?? null;
     <ul class="attribute-list" style="font-size:.75rem">
         <li>
             <span class="text-muted-gm"><?= Yii::t('app', 'Stadium') ?></span>
-            <span class="text-white" style="font-size:.72rem"><?= \yii\helpers\Html::encode($fixture->homeTeam->stadium?->name ?? Yii::t('app', 'Municipal Stadium')) ?></span>
+            <span class="text-white" style="font-size:.72rem"><?= \yii\helpers\Html::encode($fixture->homeTeam->stadium->name ?? Yii::t('app', 'Municipal Stadium')) ?></span>
         </li>
         <li>
             <span class="text-muted-gm"><?= Yii::t('app', 'Competition') ?></span>
             <span class="text-gold" style="font-size:.72rem"><?= \yii\helpers\Html::encode($fixture->competition->name) ?></span>
         </li>
+        <?php if ($weatherLabel !== null): ?>
         <li>
             <span class="text-muted-gm"><?= Yii::t('app', 'Weather') ?></span>
             <span id="info-weather" class="text-white" style="font-size:.72rem"><?= \yii\helpers\Html::encode($weatherLabel) ?></span>
         </li>
+        <?php endif; ?>
+        <?php if ($spectatorsLabel !== null): ?>
         <li>
             <span class="text-muted-gm"><?= Yii::t('app', 'Spectators') ?></span>
             <span id="info-spectators" class="text-white" style="font-size:.72rem"><?= \yii\helpers\Html::encode($spectatorsLabel) ?></span>
         </li>
+        <?php endif; ?>
     </ul>
 
     <?= $this->render('_rivalry_summary', [

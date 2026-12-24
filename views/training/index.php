@@ -477,6 +477,12 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                 'WG' => TrainingPlayerHelper::rolePreset('WG'),
                 'FW' => TrainingPlayerHelper::rolePreset('FW'),
             ],
+            'loadLabels' => [
+                'heavy' => Yii::t('app', 'Heavy'),
+                'moderate' => Yii::t('app', 'Moderate'),
+                'light' => Yii::t('app', 'Light'),
+                'rest' => Yii::t('app', 'Rest'),
+            ],
         ]) ?></script>
     <?php
     $progressUrl = Url::to(['/training/progress']);

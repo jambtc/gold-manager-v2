@@ -39,6 +39,17 @@
     background: #1a2436;
     z-index: 1;
 }
+/* Two sticky columns: position fixed at 52px, team pinned right after it (both used to
+   stick at left 0, so the team cell slid over the position). Team names stay on one line
+   and the table scrolls instead of squeezing them (issue #36). */
+.standing-index .std-pos-cell {
+    width: 52px;
+    min-width: 52px;
+}
+.standing-index .std-team-cell {
+    left: 52px;
+    white-space: nowrap;
+}
 .standing-index tr.standing-user-row {
     background: rgba(245, 158, 11, .1);
 }

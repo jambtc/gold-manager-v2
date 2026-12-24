@@ -319,9 +319,17 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
                 $repIcons  = ['bronze' => 'bi-award', 'silver' => 'bi-award-fill', 'gold' => 'bi-trophy', 'platinum' => 'bi-trophy-fill', 'legend' => 'bi-stars'];
                 $repColor  = $repColors[$reputation->tier] ?? '#94a3b8';
                 $repIcon   = $repIcons[$reputation->tier] ?? 'bi-award';
+                $repLabels = [
+                    \app\models\ManagerReputation::TIER_UNKNOWN   => Yii::t('app', 'Unknown'),
+                    \app\models\ManagerReputation::TIER_RISING    => Yii::t('app', 'Rising'),
+                    \app\models\ManagerReputation::TIER_RELIABLE  => Yii::t('app', 'Reliable'),
+                    \app\models\ManagerReputation::TIER_RESPECTED => Yii::t('app', 'Respected'),
+                    \app\models\ManagerReputation::TIER_ELITE     => Yii::t('app', 'Elite'),
+                ];
+                $repLabel  = $repLabels[(string) $reputation->tier] ?? Yii::t('app', 'Unknown');
                 ?>
                 <?= Html::a(
-                    '<i class="bi ' . $repIcon . ' me-1"></i>' . ucfirst($reputation->tier) . ' · ' . (int) $reputation->score,
+                    '<i class="bi ' . $repIcon . ' me-1"></i>' . Html::encode($repLabel) . ' · ' . (int) $reputation->score,
                     ['/user/profile'],
                     ['class' => 'dash-rep-badge', 'encode' => false, 'style' => "color:{$repColor};border:1px solid {$repColor}40"]
                 ) ?>
@@ -484,11 +492,12 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
                     $opScore = $isHome ? $f->away_score : $f->home_score;
                     $result  = $myScore > $opScore ? 'W' : ($myScore < $opScore ? 'L' : 'D');
                     $colors  = ['W' => '#10b981', 'D' => '#f59e0b', 'L' => '#ef4444'];
+                    $resultLabels = ['W' => Yii::t('app', 'W'), 'D' => Yii::t('app', 'D'), 'L' => Yii::t('app', 'L')];
                     $opponent = $isHome ? $f->awayTeam->name : $f->homeTeam->name;
                     $isFriendly = $f->competition?->type === 'friendly';
                 ?>
                     <div class="dash-ref-row">
-                        <span class="dash-result" style="color:<?= $colors[$result] ?>"><?= $result ?></span>
+                        <span class="dash-result" style="color:<?= $colors[$result] ?>"><?= Html::encode($resultLabels[$result]) ?></span>
                         <span style="color:var(--text-secondary);min-width:2.6rem"><?= date('d/m', $f->match_date) ?></span>
                         <span style="flex:1" class="text-truncate"><?= $isHome ? Yii::t('app', 'vs') . ' ' : '@ ' ?><?= Html::encode($opponent) ?></span>
                         <?php if ($isFriendly): ?><span class="badge bg-dark text-muted-gm" style="font-size:.5rem"><?= Yii::t('app', 'FR') ?></span><?php endif; ?>

@@ -130,7 +130,6 @@ $homeStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($hom
 $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awayStrength);
 
 $initialWeather = null;
-$initialFieldCondition = null;
 $initialSpectators = null;
 foreach ($existingEvents as $seedEvent) {
     if ($seedEvent->type !== 'pre_match' || !$seedEvent->detail) {
@@ -138,13 +137,12 @@ foreach ($existingEvents as $seedEvent) {
     }
     $seedDetail = json_decode((string) $seedEvent->detail, true) ?: [];
     $initialWeather = isset($seedDetail['weather']) ? (string) $seedDetail['weather'] : null;
-    $initialFieldCondition = isset($seedDetail['field_condition']) ? (string) $seedDetail['field_condition'] : null;
     $initialSpectators = isset($seedDetail['spectators']) ? (int) $seedDetail['spectators'] : null;
     break;
 }
-$weatherLabel = $initialWeather ?: Yii::t('app', 'Updating…');
-$fieldLabel = $initialFieldCondition ?: Yii::t('app', 'Updating…');
-$spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectators, 0, ',', '.') : '—';
+// A finished match never updates these again: without pre-match data the rows are omitted (null).
+$weatherLabel = $initialWeather ?: null;
+$spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectators, 0, ',', '.') : null;
 ?>
 
 <div class="fixture-replay fixture-live">
@@ -162,14 +160,16 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
     <!-- Controls -->
     <div class="gm-card py-3 px-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
         <div class="d-flex align-items-center gap-3">
-            <button id="btn-play" class="btn btn-gold fw-bold px-4">
-                <i class="bi bi-play-fill me-1"></i><?= Yii::t('app', 'Start') ?>
+            <button type="button" id="btn-play" class="btn btn-gold fw-bold px-4">
+                <i class="bi bi-play-fill me-1" aria-hidden="true"></i><?= Yii::t('app', 'Start') ?>
             </button>
-            <button id="btn-pause" class="btn btn-outline-secondary px-3" disabled>
-                <i class="bi bi-pause-fill"></i>
+            <button type="button" id="btn-pause" class="btn btn-outline-secondary px-3" disabled
+                    aria-label="<?= Html::encode(Yii::t('app', 'Pause')) ?>" title="<?= Html::encode(Yii::t('app', 'Pause')) ?>">
+                <i class="bi bi-pause-fill" aria-hidden="true"></i>
             </button>
-            <button id="btn-reset" class="btn btn-outline-secondary px-3">
-                <i class="bi bi-skip-start-fill"></i>
+            <button type="button" id="btn-reset" class="btn btn-outline-secondary px-3"
+                    aria-label="<?= Html::encode(Yii::t('app', 'Restart')) ?>" title="<?= Html::encode(Yii::t('app', 'Restart')) ?>">
+                <i class="bi bi-skip-start-fill" aria-hidden="true"></i>
             </button>
         </div>
 
@@ -182,7 +182,7 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
             <?php endforeach; ?>
         </div>
 
-        <div class="text-muted-gm small">
+        <div class="text-muted-gm small" data-replay-reveal hidden>
             <?= Yii::t('app', 'Final result:') ?>
             <strong class="text-gold"><?= $homeScore ?>–<?= $awayScore ?></strong>
         </div>
@@ -303,7 +303,7 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
                 </div>
             </div>
 
-            <div class="row g-3 mt-3 public-replay-events">
+            <div class="row g-3 mt-3 public-replay-events" data-replay-reveal hidden>
                 <div class="col-12">
                     <?= $this->render('//fixture/_match_events_card', [
                         'eventsSheet' => $eventsSheet,
@@ -345,7 +345,6 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
         'events' => $jsEvents,
         'formationsUrl' => '',
         'viewerSide' => null,
-        'autostart' => true,
         'labels' => [
             'phaseFirstHalf' => Yii::t('app', 'FIRST HALF'),
             'phaseHalfTime' => Yii::t('app', 'HALF TIME'),

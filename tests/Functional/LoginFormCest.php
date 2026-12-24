@@ -41,8 +41,17 @@ final class LoginFormCest
     {
         $I->submitForm('#login-form', []);
         $I->expectTo('see validations errors');
-        $I->see('Username cannot be blank.');
+        $I->see('Username or email cannot be blank.');
         $I->see('Password cannot be blank.');
+        // Issue #37: each message is tied to its input.
+        $I->seeElement('#loginform-username[aria-describedby="loginform-username-error"]');
+        $I->seeElement('#loginform-username-error.invalid-feedback');
+    }
+
+    public function loginLabelSaysUsernameOrEmail(FunctionalTester $I)
+    {
+        // Issue #37: the field accepts both, label and error must say so.
+        $I->see('Username or email', 'label[for="loginform-username"]');
     }
 
     public function loginWithWrongCredentials(FunctionalTester $I)
@@ -52,7 +61,7 @@ final class LoginFormCest
             'LoginForm[password]' => 'wrong',
         ]);
         $I->expectTo('see validations errors');
-        $I->see('Incorrect email or password.');
+        $I->see('Incorrect username/email or password.');
     }
 
     public function loginSuccessfully(FunctionalTester $I)

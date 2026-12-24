@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace app\tests\Unit\Views;
+
+use app\models\Competition;
+use app\models\Fixture;
+use app\models\Team;
+use Yii;
+use yii\web\View;
+
+/**
+ * Issue #40: public replay waits for Start, keeps the result for the end, labels its icon buttons
+ * and does not promise weather/spectators that a finished match will never receive.
+ */
+final class PublicReplayViewTest extends \Codeception\Test\Unit
+{
+    private function source(string $path): string
+    {
+        return (string) file_get_contents(dirname(__DIR__, 3) . '/' . $path);
+    }
+
+    public function testReplayDoesNotAutostart(): void
+    {
+        $view = $this->source('views/public/replay.php');
+        $this->assertStringNotContainsString("'autostart'", $view);
+        $this->assertMatchesRegularExpression('/<button type="button" id="btn-play" class="[^"]*">/', $view, 'Start must not be disabled');
+    }
+
+    public function testResultAndScorersAreHiddenUntilTheEnd(): void
+    {
+        $view = $this->source('views/public/replay.php');
+        $this->assertSame(2, substr_count($view, 'data-replay-reveal hidden'));
+        $this->assertMatchesRegularExpression("/data-replay-reveal hidden>\\s*<\\?= Yii::t\\('app', 'Final result:'\\)/", $view);
+        $this->assertMatchesRegularExpression('/public-replay-events" data-replay-reveal hidden>/', $view);
+        $js = $this->source('web/bundles/fixture/replay.js');
+        $this->assertStringContainsString("querySelectorAll('[data-replay-reveal]')", $js);
+    }
+
+    public function testIconButtonsHaveAccessibleNames(): void
+    {
+        $view = $this->source('views/public/replay.php');
+        $this->assertMatchesRegularExpression("/id=\"btn-pause\"[^>]*aria-label=\"<\\?= Html::encode\\(Yii::t\\('app', 'Pause'\\)\\) \\?>\"/", $view);
+        $this->assertMatchesRegularExpression("/id=\"btn-reset\"[^>]*aria-label=\"<\\?= Html::encode\\(Yii::t\\('app', 'Restart'\\)\\) \\?>\"/", $view);
+        $this->assertStringNotContainsString("'Updating…'", $view, 'a finished replay never updates weather');
+    }
+
+    public function testInfoCardOmitsRowsWithoutData(): void
+    {
+        $html = $this->renderInfoCard(null, null);
+        $this->assertStringNotContainsString('id="info-weather"', $html);
+        $this->assertStringNotContainsString('id="info-spectators"', $html);
+        $this->assertStringContainsString('Serie Test', $html);
+    }
+
+    public function testInfoCardShowsRowsWithData(): void
+    {
+        $html = $this->renderInfoCard('nuvoloso <b>', '6.529');
+        $this->assertStringContainsString('id="info-weather" class="text-white" style="font-size:.72rem">nuvoloso &lt;b&gt;</span>', $html);
+        $this->assertStringContainsString('>6.529</span>', $html);
+    }
+
+    private function renderInfoCard(?string $weather, ?string $spectators): string
+    {
+        $home = new Team(['id' => 1, 'name' => 'Home']);
+        $home->populateRelation('stadium', null);
+        $fixture = new Fixture(['id' => 1, 'home_team_id' => 1, 'away_team_id' => 2]);
+        $fixture->populateRelation('homeTeam', $home);
+        $fixture->populateRelation('awayTeam', new Team(['id' => 2, 'name' => 'Away']));
+        $fixture->populateRelation('competition', new Competition(['name' => 'Serie Test']));
+
+        return (new View())->renderFile(Yii::getAlias('@app/views/fixture/_match_info_card.php'), [
+            'fixture' => $fixture,
+            'weatherLabel' => $weather,
+            'spectatorsLabel' => $spectators,
+            'showLiveDebugControls' => false,
+            'rivalry' => null,
+        ]);
+    }
+}
