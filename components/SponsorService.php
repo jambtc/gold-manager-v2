@@ -41,15 +41,15 @@ class SponsorService
             $expired++;
 
             if ($withNews && $contract->team?->user_id && $contract->sponsor) {
-                NewsService::create(
+                UserLanguage::run((int) $contract->team->user_id, static fn () => NewsService::create(
                     (int) $contract->team->user_id,
                     NewsItem::CAT_FINANCE,
                     '!',
-                    'Contratto sponsor scaduto',
+                    Yii::t('app', 'Sponsor contract expired'),
                     sprintf(Yii::t('app', 'The contract with %s has ended. Consider a new sponsor offer.'), $contract->sponsor->name),
                     Yii::$app->urlManager->createUrl(['/sponsor/index']),
                     1
-                );
+                ));
             }
         }
 
@@ -290,7 +290,7 @@ class SponsorService
         foreach ($teamsWithoutOffers as $team) {
             $created = self::ensureOffersForTeam($team, 5);
             if ($created > 0 && $team->user_id) {
-                NewsService::create(
+                UserLanguage::run((int) $team->user_id, static fn () => NewsService::create(
                     (int) $team->user_id,
                     NewsItem::CAT_FINANCE,
                     '🤝',
@@ -298,7 +298,7 @@ class SponsorService
                     Yii::t('app', 'Check the new sponsor offers for your club!'),
                     Yii::$app->urlManager->createUrl(['/sponsor/index']),
                     1
-                );
+                ));
             }
         }
 

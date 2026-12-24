@@ -49,6 +49,11 @@ final class NarrativeNewsService
             return false;
         }
 
+        return UserLanguage::run((int) $team->user_id, static fn (): bool => self::generateInManagerLanguage($team));
+    }
+
+    private static function generateInManagerLanguage(Team $team): bool
+    {
         $candidates = array_filter([
             self::buildRivalryMatchNarrative($team),
             self::buildWinStreakNarrative($team),
@@ -104,8 +109,8 @@ final class NarrativeNewsService
             return null;
         }
 
-        $home = $fixture->homeTeam?->name ?? Yii::t('app', 'Home team');
-        $away = $fixture->awayTeam?->name ?? Yii::t('app', 'Away team');
+        $home = $fixture->homeTeam->name ?? Yii::t('app', 'Home team');
+        $away = $fixture->awayTeam->name ?? Yii::t('app', 'Away team');
         $opponent = ((int) $fixture->home_team_id === (int) $team->id) ? $away : $home;
         $venue = ((int) $fixture->home_team_id === (int) $team->id)
             ? Yii::t('app', 'at home')
@@ -290,7 +295,8 @@ final class NarrativeNewsService
         }
 
         $opponent = Team::findOne($opponentId);
-        $oppName  = $opponent?->name ?? Yii::t('app', 'the opponent');
+        $oppName  = $opponent->name ?? Yii::t('app', 'the opponent');
+        $aId      = (int) $rivalry->team_a_id;
         $myWins   = ((int) $team->id === $aId) ? (int) $rivalry->team_a_wins : (int) $rivalry->team_b_wins;
         $oppWins  = ((int) $team->id === $aId) ? (int) $rivalry->team_b_wins : (int) $rivalry->team_a_wins;
 
@@ -504,7 +510,7 @@ final class NarrativeNewsService
 
     private static function alreadyCreatedToday(int $userId, string $title): bool
     {
-        $start = strtotime('today') ?: time();
+        $start = (int) strtotime('today');
         return NewsItem::find()
             ->where(['user_id' => $userId, 'title' => $title])
             ->andWhere(['>=', 'created_at', $start])

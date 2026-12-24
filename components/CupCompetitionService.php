@@ -766,7 +766,7 @@ final class CupCompetitionService
                 if (!$team->user_id) {
                     continue;
                 }
-                NotificationService::notify(
+                UserLanguage::run((int) $team->user_id, static fn (): int => NotificationService::notify(
                     (int) $team->user_id,
                     NewsItem::CAT_MATCH,
                     'C',
@@ -777,7 +777,7 @@ final class CupCompetitionService
                     '/friendly/index',
                     1,
                     null
-                );
+                ));
             }
         }
     }
@@ -911,7 +911,7 @@ final class CupCompetitionService
             $type = $cup->scope === CupTournament::SCOPE_CHAMPIONS
                 ? ($winner ? ManagerTrophy::TYPE_CHAMPIONS_CUP : ManagerTrophy::TYPE_CHAMPIONS_CUP_RUNNER)
                 : ($winner ? ManagerTrophy::TYPE_NATIONAL_CUP : ManagerTrophy::TYPE_NATIONAL_CUP_RUNNER);
-            TrophyService::award(
+            UserLanguage::run((int) $team->user_id, static fn (): bool => TrophyService::award(
                 (int) $team->user_id,
                 $type,
                 (int) $cup->season,
@@ -921,7 +921,7 @@ final class CupCompetitionService
                     'team' => $team->name,
                     'cup' => $cup->competition->name,
                 ])
-            );
+            ));
         }
     }
 
@@ -941,7 +941,7 @@ final class CupCompetitionService
     {
         $teams = Team::find()->where(['id' => $teamIds])->andWhere(['not', ['user_id' => null]])->all();
         foreach ($teams as $team) {
-            NotificationService::notify(
+            UserLanguage::run((int) $team->user_id, static fn (): int => NotificationService::notify(
                 (int) $team->user_id,
                 NewsItem::CAT_MATCH,
                 'C',
@@ -953,7 +953,7 @@ final class CupCompetitionService
                 $cup->scope === CupTournament::SCOPE_CHAMPIONS ? '/cup/champions' : '/cup/national',
                 1,
                 null
-            );
+            ));
         }
     }
 }

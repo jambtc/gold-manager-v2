@@ -80,9 +80,14 @@ final class RivalBidService
      */
     public static function notifyOutbid(int $userId, Transfer $transfer, int $rivalAmount): void
     {
+        UserLanguage::run($userId, static fn () => self::sendOutbid($userId, $transfer, $rivalAmount));
+    }
+
+    private static function sendOutbid(int $userId, Transfer $transfer, int $rivalAmount): void
+    {
         try {
             $player = Player::findOne($transfer->player_id);
-            $playerName = $player?->name ?? Yii::t('app', 'Unknown player');
+            $playerName = $player->name ?? Yii::t('app', 'Unknown player');
             $rivalFmt = '€' . number_format($rivalAmount, 0, ',', '.');
 
             NotificationService::notify(

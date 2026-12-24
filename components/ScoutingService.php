@@ -234,7 +234,7 @@ class ScoutingService
                 WeeklyMissionService::incrementTeam((int) $report->team_id, 'scout_report');
 
                 if ($team?->user_id) {
-                    NewsService::create(
+                    UserLanguage::run((int) $team->user_id, static fn () => NewsService::create(
                         (int) $team->user_id,
                         NewsItem::CAT_TRANSFER,
                         'S',
@@ -246,7 +246,7 @@ class ScoutingService
                         ]),
                         self::safeUrl('/scouting/index'),
                         1
-                    );
+                    ));
                 }
             } else {
                 $noise = (int) round(30 - $report->scout_eff * 0.25);
@@ -266,15 +266,19 @@ class ScoutingService
 
                 $team = Team::findOne($report->team_id);
                 if ($team?->user_id) {
-                    NewsService::create(
+                    UserLanguage::run((int) $team->user_id, static fn () => NewsService::create(
                         (int) $team->user_id,
                         NewsItem::CAT_TRANSFER,
                         'S',
-                        "Rapporto scout: {$player->name}",
-                        "Skill stimata {$data['general_skill']} — {$data['position']}, {$player->age} anni",
+                        Yii::t('app', 'Scout report: {name}', ['name' => $player->name]),
+                        Yii::t('app', 'Estimated skill {skill} — {position}, {age} years', [
+                            'skill' => $data['general_skill'],
+                            'position' => $data['position'],
+                            'age' => $player->age,
+                        ]),
                         self::safeUrl('/scouting/report', ['id' => (int) $report->id]),
                         1
-                    );
+                    ));
                 }
             }
             $count++;
@@ -693,18 +697,15 @@ class ScoutingService
         $team = Team::findOne($teamId);
         if ($team?->user_id) {
             $summary = trim($result['summary']);
-            if ($summary === '') {
-                $summary = Yii::t('app', 'AI scouting ranking completed.');
-            }
-            NewsService::create(
+            UserLanguage::run((int) $team->user_id, static fn () => NewsService::create(
                 (int) $team->user_id,
                 NewsItem::CAT_TRANSFER,
                 'S',
                 Yii::t('app', 'AI scouting shortlist ready'),
-                $summary,
+                $summary !== '' ? $summary : Yii::t('app', 'AI scouting ranking completed.'),
                 self::safeUrl('/scouting/index'),
                 1
-            );
+            ));
         }
 
         return $updated;
@@ -830,11 +831,11 @@ class ScoutingService
             $alert->created_at = time();
             $alert->save(false);
 
-            NewsService::create(
+            UserLanguage::run($userId, static fn () => NewsService::create(
                 $userId,
                 NewsItem::CAT_TRANSFER,
                 'S',
-                "Scout segnala: {$player->name}",
+                Yii::t('app', 'Scout alert: {name}', ['name' => $player->name]),
                 sprintf(
                     Yii::t('app', 'Interesting %s profile for your scout requests. Skill %d · Age %d · Auction base €%s.'),
                     $position,
@@ -844,7 +845,7 @@ class ScoutingService
                 ),
                 self::safeUrl('/transfer/market', ['tab' => 'listed', 'pos' => $position]),
                 1
-            );
+            ));
             $notified++;
         }
 

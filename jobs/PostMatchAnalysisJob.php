@@ -9,7 +9,7 @@ use app\components\PostMatchAnalysisService;
 use app\models\Fixture;
 use app\models\FixtureOpponentAnalysis;
 use app\models\Team;
-use app\models\User;
+use app\components\UserLanguage;
 use Yii;
 use yii\base\BaseObject;
 use app\components\LlmConfig;
@@ -71,11 +71,12 @@ final class PostMatchAnalysisJob extends BaseObject implements RetryableJobInter
 
         $assistantTeam = Team::findOne(['user_id' => (int) $analysis->user_id]);
 
-        $user = User::findOne((int) $analysis->user_id);
-        if ($user && !empty($user->language)) {
-            Yii::$app->language = (string) $user->language;
-        }
+        // The manager's language for the prompt and the news; the worker's language is restored after.
+        UserLanguage::run((int) $analysis->user_id, fn () => $this->analyse($analysis, $fixture, $assistantTeam));
+    }
 
+    private function analyse(FixtureOpponentAnalysis $analysis, Fixture $fixture, ?Team $assistantTeam): void
+    {
         $analysis->ai_status = FixtureOpponentAnalysis::STATUS_PENDING;
         $analysis->ai_requested_at = time();
         $analysis->save(false, ['ai_status', 'ai_requested_at', 'updated_at']);
@@ -120,11 +121,6 @@ final class PostMatchAnalysisJob extends BaseObject implements RetryableJobInter
 
     private function analysisLanguage(int $userId): string
     {
-        $user = $userId > 0 ? User::findOne($userId) : null;
-        $lang = $user ? (string) ($user->language ?? '') : '';
-        if ($lang === '') {
-            $lang = (string) (Yii::$app->language ?? 'it-IT');
-        }
-        return $lang;
+        return UserLanguage::of($userId);
     }
 }

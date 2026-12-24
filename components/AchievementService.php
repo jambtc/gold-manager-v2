@@ -171,7 +171,7 @@ final class AchievementService
             MissionRewardService::creditStreak($row);
 
             $paid = DailyMissionRewardService::paidToday($row);
-            NewsService::create(
+            UserLanguage::run($userId, static fn () => NewsService::create(
                 $userId,
                 NewsItem::CAT_SYSTEM,
                 '🎯',
@@ -182,7 +182,7 @@ final class AchievementService
                 ]),
                 '/site/objectives',
                 1
-            );
+            ));
         } catch (\Throwable) {
             // streak/news must never block the objective
         }
@@ -225,6 +225,12 @@ final class AchievementService
      * Unlock an achievement if not already earned. Generates a news item on unlock.
      */
     public static function unlock(int $userId, string $code, ?int $season = null): bool
+    {
+        // Titles, descriptions and the related trophy text go to the manager: build them in their language.
+        return UserLanguage::run($userId, static fn (): bool => self::unlockInLanguage($userId, $code, $season));
+    }
+
+    private static function unlockInLanguage(int $userId, string $code, ?int $season): bool
     {
         $catalogue = self::catalogue();
         if (!array_key_exists($code, $catalogue)) {

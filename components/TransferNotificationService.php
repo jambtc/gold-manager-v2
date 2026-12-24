@@ -11,7 +11,6 @@ use app\models\PlayerPool;
 use app\models\Team;
 use app\models\Transfer;
 use app\models\TransferOffer;
-use app\models\User;
 use Yii;
 use yii\helpers\Html;
 
@@ -132,21 +131,21 @@ final class TransferNotificationService
         }
 
         if ($seller?->user_id) {
-            NotificationService::notify(
+            UserLanguage::run((int) $seller->user_id, static fn () => NotificationService::notify(
                 (int) $seller->user_id,
                 NewsItem::CAT_TRANSFER,
                 '↩',
                 Yii::t('app', 'Offer withdrawn for {name}', ['name' => $player->name]),
                 Yii::t('app', '{team} no longer has enough budget and withdrew the offer.', [
-                    'team' => $buyer?->name ?? Yii::t('app', 'The bidding club'),
+                    'team' => $buyer->name ?? Yii::t('app', 'The bidding club'),
                 ]),
                 self::SELLER_MARKET_URL,
                 1
-            );
+            ));
         }
 
         if ($buyer?->user_id) {
-            NotificationService::notify(
+            UserLanguage::run((int) $buyer->user_id, static fn () => NotificationService::notify(
                 (int) $buyer->user_id,
                 NewsItem::CAT_TRANSFER,
                 '↩',
@@ -156,7 +155,7 @@ final class TransferNotificationService
                 ]),
                 '/transfer/market?tab=offers',
                 1
-            );
+            ));
         }
     }
 
@@ -279,16 +278,14 @@ final class TransferNotificationService
             : Yii::t('app', 'Auction #{id}', ['id' => (string) (int) $bid->market_ref_id], $lang);
     }
 
-    /** @return array{int,string|null}|null user id and language of the manager behind a bid */
+    /** @return array{int,string}|null user id and language of the manager behind a bid */
     private static function bidder(MarketBid $bid): ?array
     {
         $userId = (int) ($bid->team->user_id ?? 0);
         if ($userId <= 0) {
             return null;
         }
-        $lang = (string) (User::find()->select('language')->where(['id' => $userId])->scalar() ?: '');
-
-        return [$userId, $lang !== '' ? $lang : null];
+        return [$userId, UserLanguage::of($userId)];
     }
 
     private static function money(int $amount): string
@@ -305,7 +302,8 @@ final class TransferNotificationService
             if (!$seller?->user_id || !$player) {
                 return;
             }
-            $callback((int) $seller->user_id, $player);
+            $userId = (int) $seller->user_id;
+            UserLanguage::run($userId, static fn () => $callback($userId, $player));
         } catch (\Throwable $e) {
             Yii::warning('Transfer seller notification failed: ' . $e->getMessage(), __METHOD__);
         }

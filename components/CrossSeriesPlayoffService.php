@@ -365,6 +365,32 @@ final class CrossSeriesPlayoffService
                 $ach->save(false);
             }
 
+            // Texts in the manager's language; the trophy reuses them, so build them first.
+            [$title, $body] = UserLanguage::run($userId, static function () use ($isWinner, $team, $tierName, $playoff): array {
+                if ($isWinner) {
+                    return [
+                        Yii::t('app', '{team} are absolute champions of {league}!', [
+                            'team'   => $team->name,
+                            'league' => $tierName,
+                        ]),
+                        Yii::t('app', '{team} won the Champions Playoff S{season} and are crowned absolute champions of {league}. A historic achievement!', [
+                            'team'   => $team->name,
+                            'season' => $playoff->season,
+                            'league' => $tierName,
+                        ]),
+                    ];
+                }
+
+                return [
+                    Yii::t('app', '{team} reached the Champions Playoff final', ['team' => $team->name]),
+                    Yii::t('app', '{team} finished as runner-up in the {league} Champions Playoff S{season}. A strong season.', [
+                        'team'   => $team->name,
+                        'league' => $tierName,
+                        'season' => $playoff->season,
+                    ]),
+                ];
+            });
+
             // SIP-0128: also create a trophy with competition context
             \app\components\TrophyService::award(
                 $userId,
@@ -374,25 +400,6 @@ final class CrossSeriesPlayoffService
                 $playoff->playoff_competition_id,
                 $isWinner ? $title : $body
             );
-
-            if ($isWinner) {
-                $title = Yii::t('app', '{team} are absolute champions of {league}!', [
-                    'team'   => $team->name,
-                    'league' => $tierName,
-                ]);
-                $body = Yii::t('app', '{team} won the Champions Playoff S{season} and are crowned absolute champions of {league}. A historic achievement!', [
-                    'team'   => $team->name,
-                    'season' => $playoff->season,
-                    'league' => $tierName,
-                ]);
-            } else {
-                $title = Yii::t('app', '{team} reached the Champions Playoff final', ['team' => $team->name]);
-                $body  = Yii::t('app', '{team} finished as runner-up in the {league} Champions Playoff S{season}. A strong season.', [
-                    'team'   => $team->name,
-                    'league' => $tierName,
-                    'season' => $playoff->season,
-                ]);
-            }
 
             NotificationService::notify($userId, NewsItem::CAT_MATCH, 'C', $title, $body, Url::to(['/site/index']), 2, null);
 
@@ -419,7 +426,7 @@ final class CrossSeriesPlayoffService
             if (!$team || !$team->user_id) {
                 continue;
             }
-            NotificationService::notify(
+            UserLanguage::run((int) $team->user_id, static fn (): int => NotificationService::notify(
                 (int) $team->user_id,
                 NewsItem::CAT_MATCH,
                 'C',
@@ -435,7 +442,7 @@ final class CrossSeriesPlayoffService
                 Url::to(['/site/index']),
                 2,
                 null
-            );
+            ));
         }
     }
 

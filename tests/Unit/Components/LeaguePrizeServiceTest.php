@@ -54,10 +54,19 @@ final class LeaguePrizeServiceTest extends \Codeception\Test\Unit
         $this->cleanup();
     }
 
+    /** Each manager receives the broadcast in their own language. @return list<string> */
+    private function broadcastTitles(): array
+    {
+        return array_values(array_unique(array_map(
+            static fn (string $language): string => Yii::t('app', self::BROADCAST_TITLE, [], $language),
+            \app\components\LanguageBootstrap::SUPPORTED
+        )));
+    }
+
     private function cleanup(): void
     {
         $db = Yii::$app->db;
-        $db->createCommand()->delete('{{%news_item}}', ['title' => self::BROADCAST_TITLE])->execute();
+        $db->createCommand()->delete('{{%news_item}}', ['title' => $this->broadcastTitles()])->execute();
         $db->createCommand()->delete('{{%news_item}}', ['user_id' => [self::U1, self::U2]])->execute();
         $db->createCommand()->delete('{{%team_transaction}}', ['team_id' => [self::H1, self::H2, self::CPU]])->execute();
         $db->createCommand()->delete('{{%league_prize_payout}}', ['competition_id' => self::COMP])->execute();
@@ -164,12 +173,12 @@ final class LeaguePrizeServiceTest extends \Codeception\Test\Unit
         verify($result['changed'])->equals(1);
         verify($result['notified'])->greaterThanOrEqual(2);
         verify(GameSetting::getInt('prize.season.tier3.pos3'))->equals(151_000);
-        verify((int) NewsItem::find()->where(['title' => self::BROADCAST_TITLE])->count())
+        verify((int) NewsItem::find()->where(['title' => $this->broadcastTitles()])->count())
             ->equals($result['notified']);
 
         $noOp = LeaguePrizeService::updateSettings(LeaguePrizeSettingsForm::fromCurrentSettings(), self::U1);
         verify($noOp)->equals(['changed' => 0, 'notified' => 0]);
-        verify((int) NewsItem::find()->where(['title' => self::BROADCAST_TITLE])->count())
+        verify((int) NewsItem::find()->where(['title' => $this->broadcastTitles()])->count())
             ->equals($result['notified']);
 
         GameSetting::setInt('prize.season.tier3.pos3', 150_000, self::U1);
