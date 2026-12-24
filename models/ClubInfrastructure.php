@@ -47,8 +47,9 @@ class ClubInfrastructure extends ActiveRecord
     // UPGRADE_GROUP_STADIUM_AMENITY), not "Impianti tecnici". Parking/museum/shopping_mall give
     // passive weekly revenue (StadiumAmenityService); gates/roof_upgrade/screen_upgrade feed a
     // shared matchday attendance bonus (SIP-0289 DEP-09, see getTeamBonuses() below). heated_pitch
-    // remains visual-only — its intended effect (mitigating bad weather) has nothing to mitigate
-    // yet: weather is cosmetic commentary text only (worker-go), not a gameplay mechanic.
+    // halves the rain and cold penalties on the home side's trained tactic (SIP-0315 phase 2/3,
+    // MatchWeather::tacticMultiplier and worker-go/engine/weather.go); any built level counts,
+    // a structure in failure gives no mitigation.
     public const TYPE_PARKING        = 'parking';
     public const TYPE_MUSEUM         = 'museum';
     public const TYPE_SHOPPING_MALL  = 'shopping_mall';
@@ -269,7 +270,7 @@ class ClubInfrastructure extends ActiveRecord
             self::TYPE_GATES,
             self::TYPE_ROOF_UPGRADE,
             self::TYPE_SCREEN_UPGRADE   => Yii::t('app', 'Improves matchday attendance. Small shared bonus per level (capped across gates, roof and screen).'),
-            self::TYPE_HEATED_PITCH     => Yii::t('app', 'Visual upgrade for the stadium. No gameplay bonus for now.'),
+            self::TYPE_HEATED_PITCH     => Yii::t('app', 'Halves the rain and cold penalties on your trained tactic in home matches. No effect while the structure is broken.'),
             default                     => '',
         };
     }

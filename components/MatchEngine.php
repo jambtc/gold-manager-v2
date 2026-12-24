@@ -40,9 +40,10 @@ use yii\base\Component;
  *   egoista    → −5% team midfield but +10% individual shot
  *   fantasioso → +10% midfield creativity (rg/pa)
  *
- * Weather (SIP-0315): fixture.weather is a stored code (MatchWeather). Phase 1 only
- * changes the Go pre-match narration; neither engine applies it to the simulation
- * yet. Phase 3 mirrors here the pitch multipliers added to the Go engine in phase 2.
+ * Weather (SIP-0315 phase 3): fixture.weather scales the trained tactic level and the
+ * offside-trap level with the same table as the Go engine (MatchWeather constants ↔
+ * worker-go/engine/weather.go). The home side's heated pitch halves cold/rain penalties.
+ * The Go long-shot factor has no counterpart here: this engine has no long-shot phase.
  */
 class MatchEngine extends Component
 {
@@ -160,6 +161,8 @@ class MatchEngine extends Component
                 $state->away_effort_level = (int)($af->effort_level ?? 50);
             }
             MatchKitService::freeze($fixture, $state);
+            // SIP-0315: a youth fixture that reaches kickoff without weather gets it now.
+            MatchWeather::ensureFor($fixture);
             $kickoffSide = $this->kickoffSideForFixture((int) $fixture->id);
             $kickoffTeam = $kickoffSide === 'away'
                 ? ((string) ($fixture->awayTeam->name ?? Yii::t('app', 'Away')))
@@ -861,8 +864,12 @@ class MatchEngine extends Component
         // ── SIP-0040: Injuries ──
         $events = array_merge($events, $this->resolveInjuries($fixture, $state, $min));
 
-        $homeProfile = $this->buildFormationTacticProfile($homeFormation, $homeTactics, $homeStaffProfile);
-        $awayProfile = $this->buildFormationTacticProfile($awayFormation, $awayTactics, $awayStaffProfile);
+        // SIP-0315 phase 3: same pitch effect as the Go engine; only the home side can
+        // play on its own heated pitch.
+        $weatherCode = MatchWeather::simulationCode($fixture->weather);
+        $homeHeatedPitch = $this->homeHeatedPitch($fixture);
+        $homeProfile = $this->buildFormationTacticProfile($homeFormation, $homeTactics, $homeStaffProfile, $weatherCode, $homeHeatedPitch);
+        $awayProfile = $this->buildFormationTacticProfile($awayFormation, $awayTactics, $awayStaffProfile, $weatherCode, false);
         $homeTalents = $this->teamActionTalentLevels($homeFormation, $fixture, 'home');
         $awayTalents = $this->teamActionTalentLevels($awayFormation, $fixture, 'away');
 
@@ -922,7 +929,7 @@ class MatchEngine extends Component
 
         // SIP-0038: fuorigioco trap — negate attack
         // Fine-tune: reduce hard cancellation from offside trap to avoid excess 0-0.
-        $offsideChance = (int) (($defTactics['fuorigioco'] ?? 0) * 0.10 * $defProfile['offside_mult']);
+        $offsideChance = (int) (($defTactics['fuorigioco'] ?? 0) * $defProfile['weather_trap_mult'] * 0.10 * $defProfile['offside_mult']);
         if ($defProfile['offside_enabled'] && $offsideChance > 0 && mt_rand(1, 100) <= $offsideChance) {
             return $events;
         }
@@ -2556,13 +2563,19 @@ class MatchEngine extends Component
      *   attack_mult:float,
      *   def_mult:float,
      *   mid_mult:float,
-     *   offside_mult:float
+     *   offside_mult:float,
+     *   longball_mult:float,
+     *   weather_tactic_mult:float,
+     *   weather_trap_mult:float,
+     *   staff:array<string,mixed>
      * }
      */
     protected function buildFormationTacticProfile(
         ?Formation $formation,
         array $training,
-        ?array $staffProfile = null
+        ?array $staffProfile = null,
+        string $weatherCode = MatchWeather::NEUTRAL,
+        bool $heatedPitch = false
     ): array
     {
         $style = 'balanced';
@@ -2577,7 +2590,10 @@ class MatchEngine extends Component
 
         $offsideEnabled = $formation ? ((int) ($formation->offside_trap ?? 1) > 0) : true;
         $focus = $formation ? (string) ($formation->trained_tactic ?? '') : '';
-        $focusLevel = (int) ($focus !== '' ? ($training[$focus] ?? 0) : 0);
+        // SIP-0315: the weather scales the trained level (up to 150 when favoured).
+        $weatherTacticMult = MatchWeather::tacticMultiplier($weatherCode, $focus, $heatedPitch);
+        $trainedLevel = min(100, (int) ($focus !== '' ? ($training[$focus] ?? 0) : 0)) * $weatherTacticMult;
+        $focusLevel = (int) round($trainedLevel);
 
         $staffProfile ??= $formation
             ? StaffMatchProfile::forTeamId((int) $formation->team_id)
@@ -2595,6 +2611,8 @@ class MatchEngine extends Component
             'mid_mult' => 1.0,
             'offside_mult' => 1.0,
             'longball_mult' => 1.0,
+            'weather_tactic_mult' => $weatherTacticMult,
+            'weather_trap_mult' => MatchWeather::offsideTrapMultiplier($weatherCode),
             'staff' => $staffProfile,
         ];
 
@@ -2611,8 +2629,8 @@ class MatchEngine extends Component
             $profile[$k] *= $v;
         }
 
-        if ($focusLevel > 0) {
-            $focusPct = min(100, $focusLevel) / 100;
+        if ($trainedLevel > 0) {
+            $focusPct = $trainedLevel / 100;
             // Values mirror Go SIP-0206 phase multipliers — keep in sync with worker-go/engine/match.go
             switch ($focus) {
                 case 'pressing':
@@ -2649,6 +2667,19 @@ class MatchEngine extends Component
         $profile = $this->applyStaffGateToTacticProfile($profile, $staffProfile);
 
         return $profile;
+    }
+
+    /** @var array<int, bool> SIP-0315: heated pitch per fixture, read once per match */
+    private array $heatedPitchByFixture = [];
+
+    private function homeHeatedPitch(Fixture $fixture): bool
+    {
+        $id = (int) $fixture->id;
+        if (!array_key_exists($id, $this->heatedPitchByFixture)) {
+            $this->heatedPitchByFixture[$id] = MatchWeather::teamHasHeatedPitch((int) $fixture->home_team_id);
+        }
+
+        return $this->heatedPitchByFixture[$id];
     }
 
     protected function applyStaffGateToTacticProfile(array $profile, array $staffProfile): array

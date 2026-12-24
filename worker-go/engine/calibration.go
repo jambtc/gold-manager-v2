@@ -53,6 +53,10 @@ type BatchCalibrationConfig struct {
 	// depth factor on vs off. Has no effect on the flat-scalar path (HomeStrength/AwayStrength),
 	// which never carried the factor in the first place.
 	DisableDepthFactor bool `json:"disable_depth_factor,omitempty"`
+	// SIP-0315 phase 2: weather code (empty = neutral) and the home heated pitch, applied
+	// to both sides' trained tactics exactly as the live tick does.
+	Weather         string `json:"weather,omitempty"`
+	HomeHeatedPitch bool   `json:"home_heated_pitch,omitempty"`
 }
 
 // BatchCalibrationResult contains one append-safe calibration record.
@@ -160,6 +164,11 @@ func RunBatchCalibration(config BatchCalibrationConfig) (BatchCalibrationResult,
 	}
 	homeTactics := calibrationTactics(config.HomeTactic, config.HomeTacticLevel, config.HomeOffside, config.HomeOffsideLevel)
 	awayTactics := calibrationTactics(config.AwayTactic, config.AwayTacticLevel, config.AwayOffside, config.AwayOffsideLevel)
+	if config.Weather != "" {
+		code := NormalizeWeatherCode(config.Weather)
+		applyWeatherToTactics(&homeTactics, code, config.HomeHeatedPitch)
+		applyWeatherToTactics(&awayTactics, code, false)
+	}
 
 	result := BatchCalibrationResult{
 		Engine:             "go",

@@ -13,7 +13,11 @@ use Yii;
  * A fixture carries a stable, untranslated weather code. It is decided ahead of
  * kickoff (when the match enters the 24h window, or at creation when closer) and
  * never changes once set. Label and pitch text are translated at display time in
- * the viewer's language. Phase 1 has no effect on the simulation.
+ * the viewer's language.
+ *
+ * Phase 2/3: the pitch condition scales how well each side's trained tactic works.
+ * The Go engine (worker-go/engine/weather.go) and the youth engine (MatchEngine)
+ * use the same table; keep the two in sync.
  */
 final class MatchWeather
 {
@@ -47,6 +51,72 @@ final class MatchWeather
         'summer' => ['sunny' => 55, 'overcast' => 20, 'windy' => 10, 'rain' => 14, 'fog' => 1, 'cold' => 0],
         'autumn' => ['sunny' => 20, 'overcast' => 28, 'windy' => 14, 'rain' => 24, 'fog' => 12, 'cold' => 2],
     ];
+
+    /**
+     * Effectiveness multiplier of the trained tactic per weather (absent = 1). The
+     * training level is multiplied before any tactic gate reads it, so two sides with
+     * the same tactic stay level. Mirror of weatherTacticMultipliers in weather.go.
+     *
+     * @var array<string, array<string, float>>
+     */
+    public const TACTIC_MULTIPLIERS = [
+        self::SUNNY => ['possesso' => 1.5, 'palla_bassa' => 1.5, 'ampiezza_fasce' => 1.5, 'pressing' => 0.5],
+        self::RAIN => ['pressing' => 1.5, 'possesso' => 0.5, 'palla_bassa' => 0.5, 'contropiede' => 0.5],
+        self::WINDY => ['palla_bassa' => 1.5, 'attacco_centrale' => 1.5, 'lancio_lungo' => 0.25],
+        self::FOG => ['pressing' => 1.5, 'attacco_centrale' => 1.5, 'lancio_lungo' => 0.5],
+        self::COLD => ['catenaccio' => 1.5, 'palla_bassa' => 1.5, 'contropiede' => 0.5, 'pressing' => 0.5],
+    ];
+
+    /** @var array<string, float> offside-trap level multiplier (harder to hold the line) */
+    public const OFFSIDE_TRAP_MULTIPLIERS = [self::FOG => 0.5];
+
+    /**
+     * Long-shot window multiplier of the Go engine. The youth engine has no long-shot
+     * phase, so this is listed for the record and for the tactic hints of phase 4.
+     *
+     * @var array<string, float>
+     */
+    public const LONG_SHOT_MULTIPLIERS = [self::RAIN => 1.25, self::WINDY => 0.75];
+
+    /** A heated pitch halves the cold and rain penalties of the side playing at home on it. */
+    public static function tacticMultiplier(?string $code, string $tactic, bool $heatedPitch = false): float
+    {
+        $multiplier = self::TACTIC_MULTIPLIERS[(string) $code][$tactic] ?? 1.0;
+        if ($heatedPitch && $multiplier < 1.0 && in_array($code, [self::COLD, self::RAIN], true)) {
+            $multiplier = 1.0 - (1.0 - $multiplier) / 2;
+        }
+
+        return $multiplier;
+    }
+
+    public static function offsideTrapMultiplier(?string $code): float
+    {
+        return self::OFFSIDE_TRAP_MULTIPLIERS[(string) $code] ?? 1.0;
+    }
+
+    /** Code the engines simulate with: the stored one, or the neutral one when missing. */
+    public static function simulationCode(?string $code): string
+    {
+        return self::isValid($code) ? (string) $code : self::NEUTRAL;
+    }
+
+    /** Built heated pitch that is not in failure (same rule as the Go engine). */
+    public static function teamHasHeatedPitch(int $teamId): bool
+    {
+        if ($teamId <= 0) {
+            return false;
+        }
+
+        return (new \yii\db\Query())
+            ->from('{{%club_infrastructure}}')
+            ->where([
+                'team_id' => $teamId,
+                'type' => \app\models\ClubInfrastructure::TYPE_HEATED_PITCH,
+                'failure_active' => 0,
+            ])
+            ->andWhere(['>', 'level', 0])
+            ->exists();
+    }
 
     public static function isValid(?string $code): bool
     {
