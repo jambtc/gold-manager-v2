@@ -327,6 +327,7 @@ var jobEndpoint = map[string]string{
 	"economy.daily_digest":   "/orchestrator/daily-digest",
 	// economy
 	"economy.pay_wages":              "/orchestrator/pay-wages",
+	"economy.settle_wages":           "/orchestrator/settle-wages",
 	"economy.daily_training":         "/orchestrator/daily-training",
 	"economy.weekly_recovery":        "/orchestrator/weekly-recovery",
 	"economy.loan_returns":           "/orchestrator/loan-returns",
