@@ -66,10 +66,7 @@ if ($isAdmin):
 <?php else:
     $pending = 0;
     if ($identityTeam) {
-        $pending = (int) TransferOffer::find()
-            ->where(['to_team_id' => $identityTeam->id, 'status' => 'pending'])
-            ->andWhere(['>', 'expires_at', time()])
-            ->count();
+        $pending = TransferOffer::pendingIncomingCount((int) $identityTeam->id);
     }
     $unreadNews = NewsService::unreadCount((int) $identity->id);
     $unreadMessages = ManagerMessage::unreadCount((int) $identity->id);
@@ -136,11 +133,11 @@ if ($isAdmin):
             ['route' => 'economy/movements', 'url' => ['/economy/movements'], 'icon' => 'bi-receipt', 'label' => Yii::t('app', 'Movements')],
             ['route' => 'bank/index', 'url' => ['/bank/index'], 'icon' => 'bi-bank', 'label' => Yii::t('app', 'Bank')],
         ]],
-        ['type' => 'group', 'key' => 'club', 'icon' => 'bi-building-gear', 'label' => Yii::t('app', 'Club'), 'children' => array_values(array_filter([
+        ['type' => 'group', 'key' => 'club', 'icon' => 'bi-building-gear', 'label' => Yii::t('app', 'Club'), 'children' => array_filter([
             ['route' => 'staff/view', 'url' => ['/staff/view'], 'icon' => 'bi-person-badge', 'label' => Yii::t('app', 'Staff')],
             ['route' => 'sponsor/index', 'url' => ['/sponsor/index'], 'icon' => 'bi-briefcase', 'label' => Yii::t('app', 'Sponsor')],
             $identityTeam ? ['route' => 'team/profile', 'url' => ['/team/profile', 'id' => $identityTeam->id], 'icon' => 'bi-person-vcard', 'label' => Yii::t('app', 'Public profile')] : null,
-        ]))],
+        ])],
         ['type' => 'direct', 'key' => 'infra', 'controller' => 'stadium', 'url' => ['/stadium/view'], 'icon' => 'bi-buildings', 'label' => Yii::t('app', 'Infrastructure')],
         ['type' => 'group', 'key' => 'market', 'icon' => 'bi-shop', 'label' => Yii::t('app', 'Market'), 'badge' => $pending, 'children' => [
             ['route' => 'transfer/market', 'url' => ['/transfer/market'], 'icon' => 'bi-shop', 'label' => Yii::t('app', 'Market')],

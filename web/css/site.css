@@ -834,6 +834,17 @@ h1, h2, h3, h4 {
 .gm-rivalry-record { font-size: .72rem; color: #fff; font-weight: 700; min-width: 0; overflow-wrap: anywhere; text-align: center; }
 .gm-rivalry-summary-compact .gm-rivalry-record { text-align: left; }
 
+/* SIP-0318: mortgaged / foreclosed badge on club buildings */
+.gm-asset-lock {
+    background: rgba(239, 68, 68, .08);
+    border: 1px solid rgba(239, 68, 68, .25);
+    border-radius: .5rem;
+    padding: .65rem;
+    font-size: .76rem;
+    color: var(--accent-red);
+    font-weight: 700;
+}
+
 /* SIP-0315 phase 4: forecast weather and its effect on the tactics */
 .gm-weather-hint {
     border: 1px solid var(--border);

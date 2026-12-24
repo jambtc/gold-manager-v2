@@ -68,7 +68,9 @@ class ClubInfrastructureController extends Controller
         $building = ClubInfrastructure::findOne(['team_id' => $team->id, 'type' => $type]);
         if (!$building) throw new NotFoundHttpException();
 
-        if ($building->isUnderConstruction()) {
+        if ($building->isForeclosed()) {
+            Yii::$app->session->setFlash('error', Yii::t('app', 'Foreclosed by the bank: sell it to clear the debt.'));
+        } elseif ($building->isUnderConstruction()) {
             Yii::$app->session->setFlash('error', Yii::t('app', 'Construction already in progress.'));
         } elseif ($building->isAtMaxLevel()) {
             Yii::$app->session->setFlash('error', Yii::t('app', 'Structure already at maximum level.'));
@@ -176,6 +178,8 @@ class ClubInfrastructureController extends Controller
 
         if (!$building->failure_active) {
             return $this->redirectAfterAction((string) $building->type);
+        } elseif ($building->isForeclosed()) {
+            Yii::$app->session->setFlash('error', Yii::t('app', 'Foreclosed by the bank: sell it to clear the debt.'));
         } elseif ($team->budget < $building->repairCost()) {
             Yii::$app->session->setFlash('error', Yii::t('app', 'Insufficient budget. Required: €{amount}.', ['amount' => number_format($building->repairCost(), 0, ',', '.')]));
         } elseif ($building->repair($team)) {

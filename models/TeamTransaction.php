@@ -54,6 +54,8 @@ class TeamTransaction extends ActiveRecord
     public const CAT_ACHIEVEMENT_REWARD   = 'achievement_reward'; // SIP-0224: achievement money reward
     public const CAT_CUP_PRIZE            = 'cup_prize';
     public const CAT_STADIUM_AMENITY_REVENUE = 'stadium_amenity_revenue'; // SIP-0279
+    public const CAT_FORECLOSURE_SALE     = 'foreclosure_sale';   // SIP-0318
+    public const CAT_BOARD_MANDATE        = 'board_mandate';      // issue #39: board bonus/penalty
 
     public static function tableName(): string
     {
@@ -127,6 +129,8 @@ class TeamTransaction extends ActiveRecord
             self::CAT_MAINTENANCE           => ['icon' => '🔧', 'label' => 'Maintenance'],
             self::CAT_LOAN_DISBURSEMENT     => ['icon' => '🏦', 'label' => 'Loan disbursement'],
             self::CAT_LOAN_INSTALLMENT      => ['icon' => '🏦', 'label' => 'Loan installment'],
+            self::CAT_FORECLOSURE_SALE      => ['icon' => '🔨', 'label' => 'Foreclosed asset sale'],
+            self::CAT_BOARD_MANDATE         => ['icon' => '🏛️', 'label' => 'Board objective'],
             self::CAT_ACADEMY_FUNDING       => ['icon' => '🎓', 'label' => 'Academy funding'],
             self::CAT_ACADEMY_SCOUTING      => ['icon' => '🔭', 'label' => 'Academy scouting'],
             self::CAT_ACADEMY_SIGNING       => ['icon' => '🎓', 'label' => 'Academy signing'],

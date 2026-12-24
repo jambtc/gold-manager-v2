@@ -26,7 +26,7 @@ final class HeavyRequestGuard
      */
     public static function run(callable $fn, string $memoryLimit = '512M')
     {
-        @ini_set('memory_limit', $memoryLimit);
+        MemoryLimit::raiseTo($memoryLimit);
 
         $db = Yii::$app->db;
         $prevLogging = $db->enableLogging;

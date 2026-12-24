@@ -3706,4 +3706,25 @@ return [
     'Scout report: {name}' => 'Rapporto scout: {name}',
     'Estimated skill {skill} — {position}, {age} years' => 'Skill stimata {skill} — {position}, {age} anni',
     'Scout alert: {name}' => 'Scout segnala: {name}',
+    // SIP-0318: pignoramento degli asset ipotecati
+    'Asset foreclosed' => 'Asset pignorato',
+    '{assets} foreclosed by the bank: no upgrades, repairs or demolition. The only way out is to sell it from the Stadium page; the proceeds pay the debt first.' => '{assets} pignorato dalla banca: niente miglioramenti, riparazioni o demolizioni. L\'unica via d\'uscita è venderlo dalla pagina Stadio; il ricavato paga prima il debito.',
+    'This asset is not foreclosed.' => 'Questo asset non è pignorato.',
+    '{asset} sold for €{proceeds}: €{debt} paid the loan, which is now closed; €{budget} added to the budget.' => '{asset} venduto per €{proceeds}: €{debt} hanno saldato il prestito, ora chiuso; €{budget} aggiunti al budget.',
+    '{asset} sold for €{proceeds}, all to the debt. €{remaining} still owed to the bank.' => '{asset} venduto per €{proceeds}, tutto al debito. Restano €{remaining} da restituire alla banca.',
+    'Foreclosed by the bank: sell it to clear the debt.' => 'Pignorato dalla banca: vendilo per saldare il debito.',
+    '{asset} foreclosed' => '{asset} pignorato',
+    'The loan is in default: upgrades, repairs and demolition are blocked. Sale value {value}, debt still owed {debt}. The proceeds pay the debt first, the rest goes to the budget.' => 'Il prestito è in default: miglioramenti, riparazioni e demolizione sono bloccati. Valore di vendita {value}, debito residuo {debt}. Il ricavato paga prima il debito, il resto va al budget.',
+    'After the sale the stadium goes back to level 1 with up to 5,000 seats.' => 'Dopo la vendita lo stadio torna al livello 1 con al massimo 5.000 posti.',
+    'After the sale the building goes back to level 0.' => 'Dopo la vendita la struttura torna al livello 0.',
+    'Sell for {value}' => 'Vendi per {value}',
+    'Sell {asset} for {value}? The sale cannot be undone.' => 'Vendere {asset} per {value}? La vendita non si può annullare.',
+    'Foreclosed: sell it from the notice at the top' => 'Pignorato: vendilo dall\'avviso in cima',
+    'Foreclosed asset sale' => 'Vendita asset pignorato',
+    // Issue #42: Rosa a fine stagione
+    'Current season' => 'Stagione in corso',
+    'Morale: {value}/100' => 'Morale: {value}/100',
+    'Injured: condition returns to 50% once healed.' => 'Infortunato: la condizione torna al 50% alla guarigione.',
+    // Issue #39: movimenti del consiglio
+    'Board objective' => 'Obiettivo del consiglio',
 ];

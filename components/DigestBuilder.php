@@ -34,7 +34,7 @@ final class DigestBuilder
     {
         $allPlayers   = Player::find()->where(['team_id' => $team->id])->all();
         $players      = array_filter($allPlayers, fn($p) => !(int)$p->is_youth);
-        $youthPlayers = array_filter($allPlayers, fn($p) => (int)$p->is_youth);
+        $youthPlayers = array_filter($allPlayers, fn($p) => (int)$p->is_youth === 1);
         $count        = count($players);
 
         // ── Squad stats (main team only) ───────────────────────────────────
@@ -77,9 +77,7 @@ final class DigestBuilder
             ->count();
 
         // Incoming transfer bids on the team's listed players
-        $incomingBids = (int) Transfer::find()
-            ->where(['from_team_id' => $team->id, 'status' => Transfer::STATUS_BID_MADE])
-            ->count();
+        $incomingBids = \app\models\TransferOffer::pendingIncomingCount((int) $team->id);
 
         // ── Next match ─────────────────────────────────────────────────────
         $nextFixture = Yii::$app->db->createCommand(

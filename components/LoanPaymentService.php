@@ -166,6 +166,9 @@ class LoanPaymentService
         $loan->defaulted_at = time();
         $loan->save(false, ['status', 'defaulted_at', 'updated_at']);
 
+        // SIP-0318: the pledged assets are foreclosed; selling them is the only way out.
+        ForeclosureService::forecloseLoan($loan);
+
         $team = $loan->team;
         if ($team && $team->user_id) {
             UserLanguage::run((int) $team->user_id, static fn () => NotificationService::notify(

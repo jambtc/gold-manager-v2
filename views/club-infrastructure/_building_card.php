@@ -37,6 +37,7 @@ $formId   = 'frmBuild_' . $type;
 $demolishFormId = 'frmDemolish_' . $building->id;
 $repairFormId = 'frmRepair_' . $building->id;
 $isMortgaged = $building->isMortgaged();
+$isForeclosed = $isMortgaged && $building->isForeclosed();
 $refund = $building->demolitionRefund();
 $refundRate = (int) round(ClubInfrastructure::demolitionRefundRate() * 100);
 $demolishDays    = $building->demolitionDays();
@@ -111,8 +112,8 @@ $demolishConfirm = Yii::t('app', 'Demolish {name} from level {old} to {new}? Dem
         <?php endif; ?>
 
         <?php if ($isMortgaged): ?>
-        <div class="mb-3" style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:.5rem;padding:.65rem;font-size:.76rem;color:var(--accent-red);font-weight:700">
-            <i class="bi bi-lock me-1"></i><?= Yii::t('app', 'Mortgaged') ?>
+        <div class="gm-asset-lock mb-3">
+            <i class="bi <?= $isForeclosed ? 'bi-hammer' : 'bi-lock' ?> me-1" aria-hidden="true"></i><?= $isForeclosed ? Yii::t('app', 'Foreclosed: sell it from the notice at the top') : Yii::t('app', 'Mortgaged') ?>
         </div>
         <?php endif; ?>
 
