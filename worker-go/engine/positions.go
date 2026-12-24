@@ -466,6 +466,9 @@ func (e *MatchEngine) positionFrame(fixtureID, minute int, attackSide, branch, l
 		if awayManMarking {
 			applyManMarking(&frame, "away", away, awayMarkings)
 		}
+		// SIP-0312: man marking above can move a player the ball route (built earlier in this
+		// function) already froze a stop at -- re-derive every stop from the final positions.
+		reconcileBallPathAfterManMarking(&frame)
 	}
 	return frame
 }
