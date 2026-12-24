@@ -8,7 +8,7 @@ use yii\web\AssetBundle;
 
 class DashboardAsset extends AssetBundle
 {
-    public $sourcePath = '@webroot/bundles/site';
+    public $sourcePath = '@app/web/bundles/site';
     public $css = ['guest-home.css'];
     public $js = ['stats.js'];
     public $depends = [AppAsset::class];

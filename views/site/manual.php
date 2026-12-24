@@ -139,6 +139,9 @@ $sections = [
 <div class="mn-wrap py-2">
     <h1><i class="bi bi-book-half"></i><?= Html::encode($this->title) ?></h1>
     <p class="mn-lead"><?= Yii::t('app', 'What every value means: skills, player states, talents and characters.') ?></p>
+    <?php if (!Yii::$app->user->isGuest): ?>
+        <p class="mn-lead"><?= Html::a('<i class="bi bi-door-open me-1" aria-hidden="true"></i>' . Yii::t('app', 'First time here? Read the welcome page'), ['/site/welcome'], ['encode' => false]) ?></p>
+    <?php endif; ?>
 
     <!-- Skills -->
     <div class="gm-card">
@@ -193,8 +196,8 @@ $sections = [
             <div class="mn-character">
                 <div class="mn-t"><?= Html::encode(Yii::t('app', $def['label'])) ?></div>
                 <div class="mn-d">
-                    <span class="mn-match"><?= Yii::t('app', 'Match') ?>:</span> <?= Html::encode(Yii::t('app', $def['match'] ?? '')) ?><br>
-                    <span class="mn-training"><?= Yii::t('app', 'Training') ?>:</span> <?= Html::encode(Yii::t('app', $def['training'] ?? '')) ?>
+                    <span class="mn-match"><?= Yii::t('app', 'Match') ?>:</span> <?= Html::encode(Yii::t('app', $def['match'])) ?><br>
+                    <span class="mn-training"><?= Yii::t('app', 'Training') ?>:</span> <?= Html::encode(Yii::t('app', $def['training'])) ?>
                 </div>
             </div>
             <?php endforeach; ?>

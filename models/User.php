@@ -59,6 +59,7 @@ use yii\filters\RateLimitInterface;
  * @property string|null $last_login_ip
  * @property int|null    $last_activity_at
  * @property string|null $last_activity_ip
+ * @property int|null    $welcome_seen_at  issue #38: null until the welcome page is opened
  * @property int|null    $deletion_notice_sent_at
  * @property int|null    $scheduled_deletion_at
  * @property string|null $scheduled_deletion_reason  'inactivity' | 'user_request' | 'admin'
