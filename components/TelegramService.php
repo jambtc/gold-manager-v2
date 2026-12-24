@@ -30,6 +30,15 @@ class TelegramService
         );
     }
 
+    /**
+     * Telegram's HTML mode rejects the whole message on a <br> tag; a line break there
+     * is a plain newline. Also rescues rows queued before the texts were fixed.
+     */
+    public static function normalizeHtml(string $text): string
+    {
+        return (string) preg_replace('/<br\s*\/?>/i', "\n", $text);
+    }
+
     public static function send(string $token, string $chatId, string $text, bool $silent = false): bool
     {
         if (empty($token) || empty($chatId)) return false;
@@ -38,7 +47,7 @@ class TelegramService
             // Use direct HTTP call to support parse_mode=HTML (library doesn't set it)
             $payload = json_encode([
                 'chat_id'                  => $chatId,
-                'text'                     => $text,
+                'text'                     => self::normalizeHtml($text),
                 'parse_mode'               => 'HTML',
                 'disable_web_page_preview' => true,
                 'disable_notification'     => $silent,
@@ -46,7 +55,7 @@ class TelegramService
 
             $ctx = stream_context_create(['http' => [
                 'method'  => 'POST',
-                'header'  => "Content-Type: application/json\r\nContent-Length: " . strlen($payload ?? '') . "\r\n",
+                'header'  => "Content-Type: application/json\r\nContent-Length: " . strlen((string) $payload) . "\r\n",
                 'content' => $payload,
                 'timeout' => 5,
                 'ignore_errors' => true,
