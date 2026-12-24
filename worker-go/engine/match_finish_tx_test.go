@@ -222,6 +222,10 @@ func TestSavePlayerStatsTxCountsAssistFromGoalDetail(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta("SELECT player_id FROM match_event WHERE fixture_id = ? AND type = 'gk_save' AND player_id IS NOT NULL")).
 		WithArgs(fixtureID).
 		WillReturnRows(sqlmock.NewRows([]string{"player_id"}))
+	// SIP-0319: missed penalties are counted too (the away player 3 misses one).
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT player_id, team_side FROM match_event WHERE fixture_id = ? AND type = 'penalty_miss' AND player_id IS NOT NULL")).
+		WithArgs(fixtureID).
+		WillReturnRows(sqlmock.NewRows([]string{"player_id", "team_side"}).AddRow(3, "away"))
 	mock.ExpectQuery(regexp.QuoteMeta("SELECT id FROM player WHERE team_id = ? ORDER BY general_skill DESC, id ASC LIMIT 11")).
 		WithArgs(homeTeamID).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
@@ -246,6 +250,9 @@ func TestSavePlayerStatsTxCountsAssistFromGoalDetail(t *testing.T) {
 	mock.ExpectExec(regexp.QuoteMeta("INSERT INTO player_stat")).
 		WithArgs(fixtureID, 2, homeTeamID, 0, 1, 0, 0, 0, 0, 0, 0, 0, sqlmock.AnyArg()).
 		WillReturnResult(sqlmock.NewResult(2, 1))
+	mock.ExpectExec(regexp.QuoteMeta("INSERT INTO player_stat")).
+		WithArgs(fixtureID, 3, awayTeamID, 0, 0, 0, 0, 0, 0, 1, 0, 0, sqlmock.AnyArg()).
+		WillReturnResult(sqlmock.NewResult(3, 1))
 	mock.ExpectRollback()
 
 	tx, err := e.DB.Beginx()
