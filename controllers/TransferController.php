@@ -968,7 +968,7 @@ class TransferController extends Controller
                 "Offerta rifiutata: {$playerName}",
                 "{$team->name} ha rifiutato la tua offerta di €{$fmtFee}",
                 Yii::$app->urlManager->createUrl(['/transfer/market']), 0,
-                "❌ <b>Offerta rifiutata</b> per {$playerName}\n{$team->name} ha rifiutato €{$fmtFee}"
+                "❌ <b>Offerta rifiutata</b> per " . NotificationService::tgEscape($playerName) . "\n" . NotificationService::tgEscape($team->name) . " ha rifiutato €{$fmtFee}"
             );
         }
 
