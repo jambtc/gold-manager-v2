@@ -88,6 +88,24 @@ func TestComputeNextRun_UnknownType_FallsBackToInterval(t *testing.T) {
 	}
 }
 
+// SIP-0319: youth fixtures are a local Go job; the PHP endpoint must not be called.
+func TestYouthFixturesScheduleRunsLocalJobNotPHP(t *testing.T) {
+	if _, ok := jobEndpoint["game.run_youth_fixtures"]; ok {
+		t.Fatal("game.run_youth_fixtures must not map to a PHP endpoint")
+	}
+	called := 0
+	r := &Runner{LocalJobs: map[string]func() (map[string]any, error){
+		"game.run_youth_fixtures": func() (map[string]any, error) {
+			called++
+			return map[string]any{"started": true}, nil
+		},
+	}}
+	out, err := r.execScheduleJob(scheduleRow{JobName: "game.run_youth_fixtures"})
+	if err != nil || called != 1 || out["started"] != true {
+		t.Fatalf("execScheduleJob = %v, %v (calls %d); want local job once", out, err, called)
+	}
+}
+
 func TestReputationScheduleHasInternalEndpoint(t *testing.T) {
 	got, ok := jobEndpoint["engagement.rebuild_reputation"]
 	if !ok {
@@ -115,6 +133,16 @@ func TestAssignWeatherScheduleHasInternalEndpoint(t *testing.T) {
 	}
 	if got != "/orchestrator/assign-weather" {
 		t.Fatalf("got %q want %q", got, "/orchestrator/assign-weather")
+	}
+}
+
+func TestSettleWagesScheduleHasInternalEndpoint(t *testing.T) {
+	got, ok := jobEndpoint["economy.settle_wages"]
+	if !ok {
+		t.Fatal("economy.settle_wages missing from orchestrator job map")
+	}
+	if got != "/orchestrator/settle-wages" {
+		t.Fatalf("got %q want %q", got, "/orchestrator/settle-wages")
 	}
 }
 

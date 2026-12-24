@@ -22,6 +22,9 @@ declare(strict_types=1);
 /** @var \app\models\Player[] $players */
 /** @var \app\models\BoardMandate|null $activeMandate */
 /** @var array{competition: ?\app\models\Competition, team: ?\app\models\Team, fixture: ?\app\models\Fixture}|null $featuredMatch */
+/** @var array<string, mixed>|null $seasonStatus */
+/** @var array<string, mixed>|null $seasonReview */
+$seasonEnded = !empty($seasonStatus['ended']);
 
 use app\assets\DashboardAsset;
 use app\components\FixtureViewHelper;
@@ -278,7 +281,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
     $urgentContracts = [];
     $laterContracts = [];
     foreach ($expiringContracts as $ec) {
-        $rem = (int) $ec->season_end - (int) ($expiringContractsSeason ?? 1);
+        $rem = (int) $ec->season_end - (int) $expiringContractsSeason;
         if ($rem <= 1) {
             $urgentContracts[] = [$ec, $rem];
         } else {
@@ -378,6 +381,12 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
                 <h2><i class="bi bi-exclamation-diamond-fill"></i> <?= Yii::t('app', 'Today') ?></h2>
             </div>
 
+            <?php if ($seasonEnded): ?>
+                <?= $this->render('_season_end', ['status' => $seasonStatus]) ?>
+            <?php elseif (!empty($seasonReview)): ?>
+                <?= $this->render('_season_review', ['review' => $seasonReview]) ?>
+            <?php endif; ?>
+
             <?php if ($isLiveNow): ?>
                 <div class="dash-live-banner">
                     <div class="msg"><span class="badge-live"><?= Yii::t('app', 'LIVE') ?></span> <?= Yii::t('app', 'Match in progress — your team is on the pitch!') ?></div>
@@ -400,13 +409,13 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
                     </div>
                     <?= Html::a('<i class="bi bi-calendar-event me-1"></i>' . Yii::t('app', 'Calendar'), $route, ['class' => 'btn-ghost', 'encode' => false]) ?>
                 </div>
-            <?php else: ?>
+            <?php elseif (!$seasonEnded): ?>
                 <p class="text-muted-gm small mb-0"><?= Yii::t('app', 'No matches scheduled.') ?></p>
             <?php endif; ?>
 
             <?php if (!empty($dailyActions)): ?>
                 <div class="dash-today-section">
-                    <h3><?= Yii::t('app', 'Recommended actions') ?> <span class="count"><?= count($dailyActions) ?></span></h3>
+                    <h3><?= $seasonEnded ? Yii::t('app', 'To do before the start') : Yii::t('app', 'Recommended actions') ?> <span class="count"><?= count($dailyActions) ?></span></h3>
                     <?php foreach ($dailyActions as $action):
                         $color = $urgencyColor[$action['urgency']] ?? 'var(--text-secondary)';
                         $ico   = $urgencyIcon[$action['urgency']] ?? 'bi-circle';
@@ -431,7 +440,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
                                 <?php else: ?>
                                     <span class="name">-</span>
                                 <?php endif; ?>
-                                <span class="pos"><?= Html::encode($contractPlayer?->position ?? '') ?></span>
+                                <span class="pos"><?= Html::encode($contractPlayer->position ?? '') ?></span>
                             </span>
                             <span class="left"><?= $rem <= 0 ? Yii::t('app', 'Expired') : $rem . ' ' . Yii::t('app', 'season(s) left') ?></span>
                         </div>
@@ -588,7 +597,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
                 <h4><span><i class="bi bi-file-earmark-text"></i><?= Yii::t('app', 'Expiring contracts') ?> — <?= Yii::t('app', 'later') ?></span><?= Html::a(Yii::t('app', 'Manage'), ['/contract/index']) ?></h4>
                 <?php foreach ($laterContracts as [$ec, $rem]): $contractPlayer = $ec->player; ?>
                     <div class="dash-ref-row">
-                        <span style="flex:1"><?= Html::encode($contractPlayer->name ?? '-') ?> <span style="color:var(--text-secondary);font-size:.68rem"><?= Html::encode($contractPlayer?->position ?? '') ?></span></span>
+                        <span style="flex:1"><?= Html::encode($contractPlayer->name ?? '-') ?> <span style="color:var(--text-secondary);font-size:.68rem"><?= Html::encode($contractPlayer->position ?? '') ?></span></span>
                         <span style="color:#f97316"><?= $rem ?> <?= Yii::t('app', 'season(s) left') ?></span>
                     </div>
                 <?php endforeach; ?>

@@ -88,6 +88,12 @@ final class OrchestratorTaskBridge
         return ['exit_code' => 0, 'assigned' => MatchWeather::assignDue()];
     }
 
+    /** SIP-0317: player wages left unpaid after the 48h window are charged late. */
+    public static function settleWages(): array
+    {
+        return ['exit_code' => 0, 'settled' => WagePaymentService::settleOverdue()];
+    }
+
     public static function cupProgress(): array
     {
         return CupCompetitionService::progressAll();

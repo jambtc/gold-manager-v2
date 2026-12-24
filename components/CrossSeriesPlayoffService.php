@@ -403,17 +403,13 @@ final class CrossSeriesPlayoffService
 
             NotificationService::notify($userId, NewsItem::CAT_MATCH, 'C', $title, $body, Url::to(['/site/index']), 2, null);
 
-            if ($isWinner) {
-                Yii::$app->db->createCommand(
-                    'UPDATE {{%team}} SET budget = budget + :prize WHERE id = :id',
-                    [':prize' => 1_000_000, ':id' => $teamId]
-                )->execute();
-            } else {
-                Yii::$app->db->createCommand(
-                    'UPDATE {{%team}} SET budget = budget + :prize WHERE id = :id',
-                    [':prize' => 400_000, ':id' => $teamId]
-                )->execute();
-            }
+            $prize = $isWinner ? 1_000_000 : 400_000;
+            Yii::$app->db->createCommand(
+                'UPDATE {{%team}} SET budget = budget + :prize WHERE id = :id',
+                [':prize' => $prize, ':id' => $teamId]
+            )->execute();
+            // Issue #39: every budget change shows up in the movements.
+            \app\models\TeamTransaction::log($teamId, \app\models\TeamTransaction::CAT_SEASON_PRIZE, $prize, $isWinner ? 'Premio vincitore Champions Playoff' : 'Premio finalista Champions Playoff');
         }
     }
 

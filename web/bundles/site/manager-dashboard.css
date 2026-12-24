@@ -130,3 +130,45 @@
   .dash-ref-grid { grid-template-columns: 1fr; }
   .dash-idbar .id-budget { margin-left: 0; text-align: left; }
 }
+
+/* Issue #38: league season over, waiting for the next one. */
+.dash-season-end { display: grid; gap: 1.2rem; padding: 1.15rem 1.2rem; border-radius: .9rem; background: rgba(255,255,255,.035);
+  border: 1px solid var(--border); margin-bottom: 1.3rem; }
+@media (min-width: 860px) { .dash-season-end { grid-template-columns: 1.1fr 1fr; align-items: start; } }
+.dash-season-end h3 { margin: 0 0 .25rem; font-size: 1.12rem; font-weight: 900; letter-spacing: -.01em; text-wrap: balance; color: var(--text-primary); }
+.dash-season-end .result { color: var(--text-secondary); font-size: .86rem; margin: 0 0 .9rem; }
+.dash-season-end .result strong { color: var(--text-primary); }
+.dash-season-end .result strong.is-promoted { color: var(--accent-green); }
+.dash-season-end .result strong.is-relegated,
+.dash-season-end .result strong.is-replaced { color: var(--accent-red); }
+.dash-season-end .restart { display: flex; align-items: center; gap: .7rem; padding: .75rem .9rem; border-radius: .7rem;
+  border: 1px solid rgba(245,158,11,.35); background: rgba(245,158,11,.08); }
+.dash-season-end .restart i { color: var(--gold); font-size: 1.15rem; }
+.dash-season-end .restart strong { display: block; font-size: .92rem; color: var(--text-primary); }
+.dash-season-end .restart span { font-size: .78rem; color: var(--text-secondary); }
+.dash-season-end h4 { margin: 0 0 .5rem; font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); font-weight: 700; }
+.dash-season-end .rollover-list { list-style: none; margin: 0; padding: 0; font-size: .84rem; }
+.dash-season-end .rollover-list li { display: flex; gap: .6rem; padding: .38rem 0; color: #cbd5e1; }
+.dash-season-end .rollover-list li i { color: var(--text-secondary); width: 1.1rem; text-align: center; flex-shrink: 0; margin-top: .1rem; }
+.dash-season-end .rollover-list li strong { color: var(--text-primary); }
+
+/* First days of a new season: how the previous one ended. */
+.dash-season-review h3.is-promoted { color: var(--accent-green); }
+.dash-season-review h3.is-relegated,
+.dash-season-review h3.is-replaced { color: var(--accent-red); }
+@media (min-width: 860px) { .dash-season-review { grid-template-columns: 1fr 1.4fr; } }
+.dash-season-review .review-tiers { display: grid; gap: .85rem; }
+.dash-season-review .review-tier h5 { margin: 0 0 .3rem; font-size: .9rem; font-weight: 800; color: var(--text-primary); }
+.dash-season-review dl { display: grid; grid-template-columns: 12.5rem 1fr; gap: .3rem .8rem; margin: 0; font-size: .84rem; }
+.dash-season-review dt { display: flex; align-items: baseline; gap: .45rem; font-weight: 600; color: var(--text-secondary); }
+.dash-season-review dt i { width: 1rem; text-align: center; flex-shrink: 0; }
+.dash-season-review dt:not(.is-up):not(.is-down):not(.is-out) i { color: var(--gold); }
+.dash-season-review dt.is-up i { color: var(--accent-green); }
+.dash-season-review dt.is-down i,
+.dash-season-review dt.is-out i { color: var(--accent-red); }
+.dash-season-review dd { margin: 0; color: #cbd5e1; overflow-wrap: anywhere; }
+.dash-season-review dd .is-you { color: var(--gold); font-weight: 800; }
+@media (max-width: 420px) {
+  .dash-season-review dl { grid-template-columns: 1fr; gap: .1rem; }
+  .dash-season-review dd { margin-bottom: .35rem; }
+}

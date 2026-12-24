@@ -306,7 +306,7 @@ class GameController extends Controller
         // La simulazione di una giornata è leggera (~24MB), ma il container gira a 128M e il
         // modulo debug in dev accumula: alziamo il limite per questo tool dev/test.
         if ($mode === 'simulate') {
-            @ini_set('memory_limit', '512M');
+            \app\components\MemoryLimit::raiseTo('512M');
         }
 
         $maxMatchdays = $count > 0 ? $count : 100; // 0 = fino a fine stagione

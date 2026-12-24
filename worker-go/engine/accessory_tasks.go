@@ -54,7 +54,7 @@ func (e *MatchEngine) runNotificationTask(task func()) {
 }
 
 func (e *MatchEngine) notifyMatchAsync(fixtureID, userID int, category, icon, title, body, telegramText, telegramCategory string) {
-	if fixtureID <= 0 || userID <= 0 {
+	if fixtureID <= 0 || userID <= 0 || !instantNotificationAllowed(fixtureID, telegramCategory) {
 		return
 	}
 	e.runNotificationTask(func() {
@@ -76,6 +76,9 @@ func (e *MatchEngine) streamTemplateEventAsync(fixtureID int, eventID int64, eve
 }
 
 func (e *MatchEngine) enrichOrStreamAnalysisAsync(fixtureID int, eventID int64, eventType string, minute int, teamSide, prompt, fallback string) bool {
+	if isInstantFixture(fixtureID) {
+		return false // SIP-0319: no LLM text for instant fixtures
+	}
 	return e.tryOptionalTask(func() {
 		e.enrichOrStreamAnalysis(fixtureID, eventID, eventType, minute, teamSide, prompt, fallback)
 	})

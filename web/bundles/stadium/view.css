@@ -1,4 +1,64 @@
 /* SIP-0307 lotto 8 (Club): regole mobile della pagina Stadio, spostate dal blocco <style> inline di views/stadium/view.php. */
+/* SIP-0318: foreclosed asset notice (same shape as the economy alerts) */
+.stadium-foreclosure {
+    border: 1px solid rgba(239, 68, 68, .4);
+    border-radius: 1rem;
+    background: radial-gradient(ellipse 120% 100% at 0% 0%, rgba(239, 68, 68, .12), transparent 55%), var(--card-bg);
+    padding: 1.3rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.stadium-foreclosure-icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: rgba(239, 68, 68, .16);
+    color: #fca5a5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+}
+
+.stadium-foreclosure-text {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.stadium-foreclosure-text h2 {
+    margin: 0 0 .25rem;
+    font-size: .95rem;
+    font-weight: 800;
+    color: #fca5a5;
+}
+
+.stadium-foreclosure-text p {
+    margin: 0;
+    font-size: .82rem;
+    color: var(--text-secondary);
+    max-width: 65ch;
+}
+
+.stadium-foreclosure-text .stadium-foreclosure-note {
+    margin-top: .35rem;
+    color: var(--text-primary);
+}
+
+.stadium-foreclosure-actions .btn {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 576px) {
+    .stadium-foreclosure-actions,
+    .stadium-foreclosure-actions form,
+    .stadium-foreclosure-actions .btn { width: 100%; }
+}
+
 @media (max-width: 576px) {
     .stadium-stat-box { padding: .6rem .4rem; }
     .stadium-stat-value { font-size: 1rem; }

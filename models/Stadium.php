@@ -140,6 +140,12 @@ class Stadium extends ActiveRecord
     }
 
     /** True while the countdown is running (not yet complete). */
+    /** SIP-0318: pledged to a defaulted loan; only the sale is allowed. */
+    public function isForeclosed(): bool
+    {
+        return BankLoanCollateral::isAssetForeclosed((int) $this->team_id, BankLoanCollateral::ASSET_STADIUM, (int) $this->id);
+    }
+
     public function isUnderConstruction(): bool
     {
         return $this->construction_ends_at !== null && (int)$this->construction_ends_at > time();
@@ -242,7 +248,7 @@ class Stadium extends ActiveRecord
             }
             $stadium = self::findBySql('SELECT * FROM {{%stadium}} WHERE id = :id AND team_id = :team FOR UPDATE', [':id' => $this->id, ':team' => $team->id])->one();
             $cost = $stadium !== null ? $stadium->pendingUpgradeCost() : 0;
-            if ($stadium === null || $stadium->construction_ends_at !== null || $cost <= 0 || (int) $team->budget < $cost) {
+            if ($stadium === null || $stadium->construction_ends_at !== null || $cost <= 0 || (int) $team->budget < $cost || $stadium->isForeclosed()) {
                 return null;
             }
             if (!$team->consumeSeasonUpgrade(\app\components\SeasonHelper::currentSeason(), Team::UPGRADE_GROUP_STADIUM)) {
@@ -487,7 +493,7 @@ class Stadium extends ActiveRecord
                 return null;
             }
             $stadium = self::findBySql('SELECT * FROM {{%stadium}} WHERE id = :id AND team_id = :team FOR UPDATE', [':id' => $this->id, ':team' => $wallet->id])->one();
-            if ($stadium === null || !$stadium->failure_active) {
+            if ($stadium === null || !$stadium->failure_active || $stadium->isForeclosed()) {
                 return null;
             }
             $cost = $stadium->repairCost();

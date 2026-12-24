@@ -12,7 +12,7 @@ use yii\web\AssetBundle;
  */
 class ManagerDashboardAsset extends AssetBundle
 {
-    public $sourcePath = '@webroot/bundles/site';
+    public $sourcePath = '@app/web/bundles/site';
     public $css = ['manager-dashboard.css'];
     public $depends = [AppAsset::class];
 }

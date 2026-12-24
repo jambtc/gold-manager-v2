@@ -38,6 +38,18 @@ class TransferOffer extends ActiveRecord
         return '{{%transfer_offer}}';
     }
 
+    /**
+     * Offers waiting for the team's answer: pending and not expired. The one
+     * count shown in the Market badge, the Dashboard and the digest (issue #39).
+     */
+    public static function pendingIncomingCount(int $teamId, ?int $now = null): int
+    {
+        return (int) static::find()
+            ->where(['to_team_id' => $teamId, 'status' => self::STATUS_PENDING])
+            ->andWhere(['>', 'expires_at', $now ?? time()])
+            ->count();
+    }
+
     public function behaviors(): array
     {
         return [TimestampBehavior::class];

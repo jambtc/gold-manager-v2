@@ -9,6 +9,7 @@ declare(strict_types=1);
 /** @var app\models\ClubInfrastructure[] $infrastructure */
 /** @var app\models\StadiumDamageIncident[] $damageIncidents */
 /** @var app\models\ClubInfrastructureIncident[] $buildingIncidentsByBuilding */
+/** @var list<array{collateral: app\models\BankLoanCollateral, value: int, debt: int}> $foreclosures */
 
 use app\assets\StadiumAsset;
 use app\components\ClubInfrastructureIncidentService;
@@ -55,6 +56,34 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
         <h1 class="h3 fw-black mb-0"><i class="bi bi-building text-gold me-2"></i><?= Html::encode($stadium->name) ?></h1>
         <span style="font-size:.75rem;color:var(--text-secondary)"><?= Yii::t('app', 'Level') ?> <span class="text-gold fw-bold"><?= $stadium->level ?></span></span>
     </div>
+
+    <?php foreach ($foreclosures as $foreclosure):
+        $collateral = $foreclosure['collateral'];
+        $isStadiumAsset = $collateral->asset_type === \app\models\BankLoanCollateral::ASSET_STADIUM;
+        $saleLabel = '€' . number_format($foreclosure['value'], 0, ',', '.');
+        $debtLabel = '€' . number_format($foreclosure['debt'], 0, ',', '.');
+        $titleId = 'foreclosure-title-' . (int) $collateral->id;
+    ?>
+        <section class="stadium-foreclosure mb-4" aria-labelledby="<?= $titleId ?>">
+            <div class="stadium-foreclosure-icon" aria-hidden="true"><i class="bi bi-hammer"></i></div>
+            <div class="stadium-foreclosure-text">
+                <h2 id="<?= $titleId ?>"><?= Html::encode(Yii::t('app', '{asset} foreclosed', ['asset' => $collateral->asset_label])) ?></h2>
+                <p><?= Html::encode(Yii::t('app', 'The loan is in default: upgrades, repairs and demolition are blocked. Sale value {value}, debt still owed {debt}. The proceeds pay the debt first, the rest goes to the budget.', ['value' => $saleLabel, 'debt' => $debtLabel])) ?></p>
+                <p class="stadium-foreclosure-note"><?= Html::encode($isStadiumAsset
+                    ? Yii::t('app', 'After the sale the stadium goes back to level 1 with up to 5,000 seats.')
+                    : Yii::t('app', 'After the sale the building goes back to level 0.')) ?></p>
+            </div>
+            <div class="stadium-foreclosure-actions">
+                <?= Html::beginForm(['/stadium/sell-foreclosed'], 'post') ?>
+                <?= Html::hiddenInput('collateral_id', (string) $collateral->id) ?>
+                <?= Html::submitButton('<i class="bi bi-cash-stack me-1" aria-hidden="true"></i>' . Html::encode(Yii::t('app', 'Sell for {value}', ['value' => $saleLabel])), [
+                    'class' => 'btn btn-outline-danger',
+                    'data-gm-confirm' => Yii::t('app', 'Sell {asset} for {value}? The sale cannot be undone.', ['asset' => $collateral->asset_label, 'value' => $saleLabel]),
+                ]) ?>
+                <?= Html::endForm() ?>
+            </div>
+        </section>
+    <?php endforeach; ?>
 
     <div class="row g-4 mb-4">
         <div class="col-lg-9 d-flex flex-column gap-4" id="stadium-main-column">

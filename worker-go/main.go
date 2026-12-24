@@ -68,6 +68,10 @@ func initDB() {
 	// snapshot immediately, instead of leaving the pitch stale until the next logical tick.
 	sseHub.SetOnSubscribe(matchEngine.InitialSnapshot)
 	orchestratorRunner = orchestrator.NewRunnerFromEnv(db)
+	// SIP-0319 phase 3: Primavera fixtures are played by the Go engine, not by PHP.
+	orchestratorRunner.LocalJobs = map[string]func() (map[string]any, error){
+		"game.run_youth_fixtures": startYouthFixturesJob,
+	}
 
 	// SIP-0291: separate hub/auth endpoint, no state shared with sseHub.
 	notificationAuthURL := os.Getenv("GM_NOTIFICATIONS_STREAM_AUTH_URL")
@@ -87,6 +91,13 @@ func main() {
 	initDB()
 	defer db.Close()
 	defer matchEngine.DrainAccessoryTasks()
+	// SIP-0319 phase 2: one-off instant youth fixture, for local checks only.
+	if len(os.Args) > 1 && os.Args[1] == "youth-instant" {
+		code := runYouthInstantCommand(os.Args[2:])
+		matchEngine.DrainAccessoryTasks()
+		db.Close()
+		os.Exit(code)
+	}
 	if err := requireTimelineSchema(context.Background()); err != nil {
 		log.Fatalf("Match timeline schema unavailable; stop worker, apply timeline and m261111_120000_add_pending_tick_effects migrations, then start updated worker: %v", err)
 	}

@@ -38,7 +38,7 @@ class SiteController extends Controller
         return [
             'access' => [
                 'class' => AccessControl::class,
-                'only' => ['logout', 'register', 'objectives'],
+                'only' => ['logout', 'register', 'objectives', 'welcome'],
                 'rules' => [
                     [
                         'actions' => ['logout'],
@@ -51,7 +51,7 @@ class SiteController extends Controller
                         'roles' => ['?'],
                     ],
                     [
-                        'actions' => ['pending', 'objectives'],
+                        'actions' => ['pending', 'objectives', 'welcome'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -104,6 +104,11 @@ class SiteController extends Controller
             $team = \app\models\Team::findOne(['user_id' => $identity->id]);
             if ($team) {
                 $team->ensureUiColors();
+            }
+
+            // Issue #38: a new manager sees the welcome page once, before the dashboard.
+            if ($team && $identity->welcome_seen_at === null) {
+                return $this->redirect(['/site/welcome']);
             }
 
             if ($team) {
@@ -244,6 +249,8 @@ class SiteController extends Controller
             'featuredContractPlayerId' => $featuredContractPlayerId,
             'activeMandate'           => $activeMandate,
             'featuredMatch'           => $featuredMatch,
+            'seasonStatus'            => $team ? \app\components\SeasonStatusService::forTeam($team) : null,
+            'seasonReview'            => $team ? \app\components\SeasonStatusService::reviewForTeam($team) : null,
         ]);
     }
 
@@ -475,6 +482,33 @@ class SiteController extends Controller
         }
 
         return $this->render('register', ['model' => $model]);
+    }
+
+    /**
+     * Issue #38: welcome page for a new manager. Explains why this club, where the
+     * season stands and where to start. Marked as seen on first view; it stays
+     * reachable from the manual.
+     */
+    public function actionWelcome(): Response|string
+    {
+        /** @var \app\models\User $identity */
+        $identity = Yii::$app->user->identity;
+        if ($identity->isAdmin()) {
+            return $this->redirect(['/admin/index']);
+        }
+        $team = \app\models\Team::findOne(['user_id' => $identity->id]);
+        if ($team === null) {
+            return $this->redirect(['/site/pending']);
+        }
+        if ($identity->welcome_seen_at === null) {
+            $identity->updateAttributes(['welcome_seen_at' => time()]);
+        }
+
+        return $this->render('welcome', [
+            'team' => $team,
+            'status' => \app\components\SeasonStatusService::forTeam($team),
+            'managerName' => (string) $identity->username,
+        ]);
     }
 
     /**

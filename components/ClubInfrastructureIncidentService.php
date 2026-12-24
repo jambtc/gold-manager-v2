@@ -73,6 +73,9 @@ final class ClubInfrastructureIncidentService
             if ($locked === null || $locked->status !== ClubInfrastructureIncident::STATUS_ACTIVE) {
                 return null;
             }
+            if (\app\models\BankLoanCollateral::isAssetForeclosed((int) $wallet->id, \app\models\BankLoanCollateral::ASSET_INFRA, (int) $locked->club_infrastructure_id)) {
+                return null; // SIP-0318
+            }
 
             $quote = self::quoteRepair($locked, $mode);
             if ($quote['cost'] <= 0 || (int) $wallet->budget < $quote['cost']) {

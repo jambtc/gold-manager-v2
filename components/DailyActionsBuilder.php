@@ -12,7 +12,7 @@ use app\models\Player;
 use app\models\ScoutingReport;
 use app\models\Team;
 use app\models\TeamSponsor;
-use app\models\Transfer;
+use app\models\TransferOffer;
 use Yii;
 use yii\helpers\Url;
 
@@ -136,9 +136,7 @@ final class DailyActionsBuilder
         }
 
         // ── 8. Incoming transfer offers ────────────────────────────────────
-        $incomingBids = (int) Transfer::find()
-            ->where(['from_team_id' => $teamId, 'status' => Transfer::STATUS_BID_MADE])
-            ->count();
+        $incomingBids = TransferOffer::pendingIncomingCount($teamId);
         if ($incomingBids > 0) {
             $actions[] = [
                 'icon'    => 'bi-envelope-open',
@@ -149,7 +147,8 @@ final class DailyActionsBuilder
         }
 
         // ── 9. Low budget warning ─────────────────────────────────────────
-        $weeklyWages = $team->totalWageBill();
+        // Issue #39: totalWageBill() is the season total; compare the weekly share.
+        $weeklyWages = SeasonHelper::periodicWage($team->totalWageBill());
         if ($weeklyWages > 0 && (int) $team->budget < $weeklyWages * 2) {
             $actions[] = [
                 'icon'    => 'bi-exclamation-triangle',

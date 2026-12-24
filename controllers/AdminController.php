@@ -1011,7 +1011,7 @@ class AdminController extends Controller
         // Simulare più partite in una sola richiesta è pesante: alziamo il limite per questo tool
         // dev/test (il servizio disattiva comunque il logging DB e libera memoria per partita).
         if ($mode === 'simulate') {
-            @ini_set('memory_limit', '512M');
+            \app\components\MemoryLimit::raiseTo('512M');
         }
 
         $result = MatchdayRunner::runMatchdays($competitionId, $mode, $count);

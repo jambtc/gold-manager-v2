@@ -309,6 +309,9 @@ func (e *MatchEngine) logMatchDiagnostics(fixtureID int, diag matchDiagnostic) {
 }
 
 func (e *MatchEngine) broadcast(fixtureID int, payload streamPayload) {
+	if isInstantFixture(fixtureID) {
+		return // SIP-0319: instant fixtures have no live viewers
+	}
 	if clock, ok := e.clocks.Load(fixtureID); ok && clock.(matchClock).Version > 0 {
 		c := clock.(matchClock)
 		if _, present := payload["added_minute"]; !present {
@@ -1387,6 +1390,9 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	var shotAssisterID int
 	var goalNotifications []func()
 	queueGoalNotification := func(fixtureID, userID int, category, icon, title, body, telegramText, telegramCategory string) {
+		if !instantNotificationAllowed(fixtureID, telegramCategory) {
+			return // SIP-0319: no goal notifications for instant fixtures
+		}
 		goalNotifications = append(goalNotifications, func() {
 			e.insertMatchNotification(fixtureID, userID, category, icon, title, body, telegramText, telegramCategory)
 		})
@@ -4028,6 +4034,9 @@ func (e *MatchEngine) enrichEventAsync(
 	prompt string,
 	fallback string,
 ) {
+	if isInstantFixture(fixtureID) {
+		return // SIP-0319: no LLM text for instant fixtures
+	}
 	if !shouldEnrichMatchAnalysis(eventType) {
 		log.Printf("[MATCH %d] LLM skip for unsupported analysis type %s", fixtureID, eventType)
 		return
@@ -5771,11 +5780,14 @@ func (e *MatchEngine) endMatch(fixtureID int) error {
 		return fmt.Errorf("fixture %d changed status before finalization", fixtureID)
 	}
 	isAdminTest := fx.CompetitionType == "admin_test"
+	// SIP-0319: youth fixtures keep the post-match effects they had in the PHP engine
+	// (standings, stats, youth growth, result notification) and nothing else.
+	isYouth := fx.CompetitionType == "youth"
 	if _, err = tx.Exec("UPDATE fixture SET status = 2, home_score = ?, away_score = ? WHERE id = ?", state.HomeScore, state.AwayScore, fixtureID); err != nil { // 2 = STATUS_FINISHED
 		tx.Rollback()
 		return err
 	}
-	if !isAdminTest {
+	if !isAdminTest && !isYouth {
 		if err = e.creditMatchRevenueTx(tx, fixtureID); err != nil {
 			tx.Rollback()
 			return err
@@ -5790,13 +5802,23 @@ func (e *MatchEngine) endMatch(fixtureID int) error {
 		return err
 	}
 
-	if !isAdminTest {
+	if !isAdminTest && !isYouth {
 		if err = e.applyFixtureExperienceTx(tx, fixtureID, &state, fx.CompetitionType == "friendly"); err != nil {
 			tx.Rollback()
 			return err
 		}
 	}
-	if !isAdminTest {
+	if isYouth {
+		if err = applyYouthStandingsTx(tx, fixtureID, fx.CompetitionID, fx.HomeTeamID, fx.AwayTeamID, state.HomeScore, state.AwayScore); err != nil {
+			tx.Rollback()
+			return err
+		}
+		if err = applyYouthMatchGrowthTx(tx, fixtureID); err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+	if !isAdminTest && !isYouth {
 		if err = e.applyMatchFreshnessCostTx(tx, fixtureID, state.HomeFreshnessSpent, state.AwayFreshnessSpent, fx.HomeTeamID); err != nil {
 			return err
 		}
@@ -5830,7 +5852,7 @@ func (e *MatchEngine) endMatch(fixtureID int) error {
 		return err
 	}
 	penaltyWinner := fx.HomePenalties.Valid && fx.AwayPenalties.Valid && fx.HomePenalties.Int64 != fx.AwayPenalties.Int64
-	if !isAdminTest && fx.CompetitionType != "friendly" && (state.HomeScore != state.AwayScore || penaltyWinner) {
+	if !isAdminTest && !isYouth && fx.CompetitionType != "friendly" && (state.HomeScore != state.AwayScore || penaltyWinner) {
 		winner := fx.HomeTeamID
 		if state.AwayScore > state.HomeScore || (state.HomeScore == state.AwayScore && fx.AwayPenalties.Int64 > fx.HomePenalties.Int64) {
 			winner = fx.AwayTeamID
@@ -5886,6 +5908,9 @@ func (e *MatchEngine) endMatch(fixtureID int) error {
 		scope := e.telegramMatchScope(fixtureID)
 		e.notifyMatchAsync(fixtureID, e.teamUserID(fixtureID, "home"), "match", "🏁", ftTitle, "", ftTg, telegramMatchCategory(scope, "results"))
 		e.notifyMatchAsync(fixtureID, e.teamUserID(fixtureID, "away"), "match", "🏁", ftTitle, "", ftTg, telegramMatchCategory(scope, "results"))
+	}
+	if isYouth {
+		return nil // SIP-0319: no post-match analysis for youth fixtures
 	}
 
 	// SIP-0230: persistent analysis is separate from concise full-time event.
@@ -6507,6 +6532,27 @@ func (e *MatchEngine) savePlayerStatsTx(tx *sqlx.Tx, fixtureID int, state *model
 		row.Saves++
 	}
 
+	// Missed penalties: the column existed but was never filled by the Go engine.
+	// SIP-0319: the PHP youth engine counted them, so youth stats stay the same.
+	type missRow struct {
+		PlayerID *int   `db:"player_id"`
+		TeamSide string `db:"team_side"`
+	}
+	var misses []missRow
+	if err := e.DB.Select(&misses, "SELECT player_id, team_side FROM match_event WHERE fixture_id = ? AND type = 'penalty_miss' AND player_id IS NOT NULL", fixtureID); err != nil {
+		return err
+	}
+	for _, m := range misses {
+		if m.PlayerID == nil || *m.PlayerID <= 0 {
+			continue
+		}
+		teamID := awayTeamID
+		if m.TeamSide == "home" {
+			teamID = homeTeamID
+		}
+		ensure(*m.PlayerID, teamID).PenaltiesMissed++
+	}
+
 	homeMinutes := e.computeMinutesPlayedForSideTx(tx, fixtureID, state.HomeFormationID, homeTeamID, "home")
 	awayMinutes := e.computeMinutesPlayedForSideTx(tx, fixtureID, state.AwayFormationID, awayTeamID, "away")
 	for pid, mins := range homeMinutes {
@@ -6992,7 +7038,8 @@ func (e *MatchEngine) applyMatchRatingsTx(tx *sqlx.Tx, fixtureID, homeScore, awa
 	}
 
 	// Capture immutable arguments now; dispatch only after finalization commits.
-	if motmPlayerID > 0 {
+	// SIP-0319: instant (youth) fixtures send no man-of-the-match notification.
+	if motmPlayerID > 0 && !isInstantFixture(fixtureID) {
 		notify := func(pid, tid, fid, hs, as int, rating float64) {
 			var playerName string
 			_ = e.DB.Get(&playerName, "SELECT CONCAT(name, ' ', surname) FROM player WHERE id = ?", pid)

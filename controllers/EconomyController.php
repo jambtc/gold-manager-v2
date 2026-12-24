@@ -8,6 +8,8 @@ use app\components\TeamAccessTrait;
 use app\components\SeasonHelper;
 use app\components\MatchRevenueService;
 use app\components\SponsorService;
+use app\components\WagePaymentService;
+use yii\filters\VerbFilter;
 use Yii;
 use app\models\Competition;
 use app\models\Team;
@@ -38,7 +40,21 @@ class EconomyController extends Controller
                     ],
                 ],
             ],
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => ['pay-wages' => ['post']],
+            ],
         ];
+    }
+
+    /** SIP-0317: the manager pays the open player wages due. */
+    public function actionPayWages(): Response
+    {
+        $team = $this->requireTeam();
+        $result = WagePaymentService::payNow($team, time());
+        Yii::$app->session->setFlash($result['ok'] ? 'success' : 'error', $result['message']);
+
+        return $this->redirect(['index']);
     }
 
     /**
@@ -112,6 +128,7 @@ class EconomyController extends Controller
             'seasonDays' => SeasonHelper::seasonDays(),
             'actualIncome' => $actualIncome,
             'actualExpenses' => $actualExpenses,
+            'wageDue' => WagePaymentService::pendingFor((int) $team->id),
         ]);
     }
 

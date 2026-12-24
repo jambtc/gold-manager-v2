@@ -26,6 +26,9 @@ type Runner struct {
 	MaxAttempts     int
 	RetryBackoffSec int
 	HTTPClient      *http.Client
+	// LocalJobs are schedule jobs the worker runs itself instead of calling a PHP
+	// endpoint (SIP-0319: game.run_youth_fixtures). A local job wins over jobEndpoint.
+	LocalJobs map[string]func() (map[string]any, error)
 }
 
 type scheduleRow struct {
@@ -316,8 +319,7 @@ var jobEndpoint = map[string]string{
 	"market.resolve_auctions": "/orchestrator/market-resolve",
 	"economy.market_refresh":  "/orchestrator/market-refresh",
 	"economy.flash_refresh":   "/orchestrator/flash-refresh",
-	// fixtures
-	"game.run_youth_fixtures":       "/orchestrator/run-youth-fixtures",
+	// fixtures (game.run_youth_fixtures is a LocalJobs entry since SIP-0319)
 	"game.cup_progress":             "/orchestrator/cup-progress",
 	"game.assign_weather":           "/orchestrator/assign-weather",
 	"engagement.rebuild_reputation": "/orchestrator/rebuild-reputation",
@@ -327,6 +329,7 @@ var jobEndpoint = map[string]string{
 	"economy.daily_digest":   "/orchestrator/daily-digest",
 	// economy
 	"economy.pay_wages":              "/orchestrator/pay-wages",
+	"economy.settle_wages":           "/orchestrator/settle-wages",
 	"economy.daily_training":         "/orchestrator/daily-training",
 	"economy.weekly_recovery":        "/orchestrator/weekly-recovery",
 	"economy.loan_returns":           "/orchestrator/loan-returns",
@@ -352,6 +355,9 @@ var jobEndpoint = map[string]string{
 }
 
 func (r *Runner) execScheduleJob(row scheduleRow) (map[string]any, error) {
+	if job, ok := r.LocalJobs[row.JobName]; ok {
+		return job()
+	}
 	endpoint, ok := jobEndpoint[row.JobName]
 	if !ok {
 		return map[string]any{"job": row.JobName}, fmt.Errorf("unknown schedule job: %s", row.JobName)
