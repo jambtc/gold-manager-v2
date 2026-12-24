@@ -42,6 +42,19 @@ class LoginForm extends Model
         ];
     }
 
+    /**
+     * The login field accepts a username or an email (User::findByEmailOrUsername),
+     * so its label and the "cannot be blank" message say both.
+     */
+    public function attributeLabels(): array
+    {
+        return [
+            'username'   => Yii::t('app', 'Username or email'),
+            'password'   => Yii::t('app', 'Password'),
+            'rememberMe' => Yii::t('app', 'Remember me'),
+        ];
+    }
+
     public function beforeValidate(): bool
     {
         $this->syncLoginIdentifier();
@@ -67,7 +80,7 @@ class LoginForm extends Model
 
             if (!$user || !$this->security->validatePassword($this->password, $user->password_hash)) {
                 $this->registerFailedAttempt();
-                $this->addError($attribute, Yii::t('app', 'Incorrect email or password.'));
+                $this->addError($attribute, Yii::t('app', 'Incorrect username/email or password.'));
                 Yii::warning(
                     sprintf('Login failed for email="%s" ip="%s"', $this->email, $this->clientIp()),
                     'security.auth'
@@ -83,7 +96,7 @@ class LoginForm extends Model
                 // SIP-0207 Phase 1b: correct credentials but the account is suspended.
                 $this->addError($attribute, Yii::t('app', 'This account has been suspended.'));
             } elseif (!$user->canAuthenticate()) {
-                $this->addError($attribute, Yii::t('app', 'Incorrect email or password.'));
+                $this->addError($attribute, Yii::t('app', 'Incorrect username/email or password.'));
             }
         }
     }

@@ -11,6 +11,8 @@ $config = [
     'id' => 'basic',
     'name' => 'Gold Manager',
     'basePath' => dirname(__DIR__),
+    // Fallback before LanguageBootstrap runs; it then picks the manager's or the browser's language.
+    'language' => 'it-IT',
     'bootstrap' => ['log', 'webSecurityBootstrap', 'languageBootstrap', 'timezoneBootstrap', 'activityTrackerBootstrap'],
     'as accountAccess' => ['class' => \app\components\AccountAccessFilter::class],
     'as bankruptcyCheck' => ['class' => \app\components\BankruptcyCheckFilter::class],

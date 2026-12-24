@@ -19,7 +19,6 @@ use yii\helpers\Json;
 use yii\helpers\Url;
 use app\components\CharacterTraitHelper;
 use app\components\FormationAutoHelper;
-use app\components\FormationRoleHelper;
 use app\components\FormationStrengthHelper;
 use app\components\PitchZoneHelper;
 use app\components\PlayerAttributeHelper;
@@ -123,10 +122,10 @@ $currentMarking = in_array((string) $formation->marking, ['zone', 'man'], true)
     : 'zone';
 $currentOffside = ((int) ($formation->offside_trap ?? 1)) > 0 ? 1 : 0;
 $markingLevels = [
-    'man' => max(0, min(100, (int) ($markingLevels['man'] ?? 0))),
-    'zone' => max(0, min(100, (int) ($markingLevels['zone'] ?? 0))),
+    'man' => max(0, min(100, $markingLevels['man'])),
+    'zone' => max(0, min(100, $markingLevels['zone'])),
 ];
-$fuorigiocoLevel = max(0, min(100, (int) ($fuorigiocoLevel ?? 0)));
+$fuorigiocoLevel = max(0, min(100, $fuorigiocoLevel));
 $trainingLevelColor = static function (int $level): string {
     return match (true) {
         $level >= 75 => '#4ade80',
@@ -138,13 +137,10 @@ $trainingLevelColor = static function (int $level): string {
 $currentEffortLevel = in_array((int)($formation->effort_level ?? 50), [0, 25, 50, 75, 100], true)
     ? (int)$formation->effort_level
     : 50;
-$trainedTactics = is_array($trainedTactics ?? null) ? $trainedTactics : [];
 $currentTrainedTactic = (string) ($formation->trained_tactic ?? '');
 if ($currentTrainedTactic === '' || !isset($trainedTactics[$currentTrainedTactic])) {
     $currentTrainedTactic = (string) (array_key_first($trainedTactics) ?? '');
 }
-
-$roleSummary = is_array($roleSummary ?? null) ? $roleSummary : (new FormationRoleHelper())->resolveRolePlayers($formation);
 
 // SIP-0068: pre-load exp bonuses for all starters (no N+1)
 // keyed by player_id => ['bonusQ' => float, 'bonusC' => float]
@@ -537,8 +533,8 @@ if ($opponentFlash) {
                         $badges = '';
                         foreach (PlayerAttributeHelper::talents($player, 2) as $talent) {
                             $badges .= $skillBadge(
-                                (string) ($talent['code'] ?? ''),
-                                (string) ($talent['label'] ?? ''),
+                                $talent['code'],
+                                $talent['label'],
                                 (int) $talent['level']
                             );
                         }
@@ -804,6 +800,13 @@ if ($opponentFlash) {
                                     <?php endforeach; ?>
                                 </select>
                             </div>
+                            <?php if ($nextFixture && ($weatherHint = \app\components\MatchWeather::tacticHint(
+                                $nextFixture->weather,
+                                (int) $nextFixture->home_team_id === (int) $team->id
+                                    && \app\components\MatchWeather::teamHasHeatedPitch((int) $team->id)
+                            )) !== null): ?>
+                                <div class="mb-3"><?= $this->render('/fixture/_weather_hint', ['hint' => $weatherHint]) ?></div>
+                            <?php endif; ?>
 
                             <!-- Marking -->
                             <?php if ($nextFixture): ?>
@@ -846,9 +849,9 @@ if ($opponentFlash) {
                                         <?php foreach ($nextMarkings as $m): ?>
                                             <div style="display:flex;align-items:center;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid rgba(255,255,255,.03)">
                                                 <div style="font-size:.72rem">
-                                                    <span class="fw-bold text-white"><?= Html::encode($m->marker?->name ?? '#' . $m->marker_id) ?></span>
+                                                    <span class="fw-bold text-white"><?= Html::encode($m->marker->name ?? '#' . $m->marker_id) ?></span>
                                                     <span class="text-muted-gm mx-2">→</span>
-                                                    <span style="color:var(--accent-red)"><?= Html::encode($m->marked?->name ?? '#' . $m->marked_id) ?></span>
+                                                    <span style="color:var(--accent-red)"><?= Html::encode($m->marked->name ?? '#' . $m->marked_id) ?></span>
                                                 </div>
                                             </div>
                                         <?php endforeach; ?>
@@ -886,15 +889,15 @@ if ($opponentFlash) {
                                         <?= Yii::t('app', 'No') ?>
                                     </button>
                                 </div>
-                                <?php if ($currentOffside === 1 && ($fuorigiocoLevel ?? 0) < 50): ?>
+                                <?php if ($currentOffside === 1 && $fuorigiocoLevel < 50): ?>
                                     <div id="offside-warning" style="font-size:.65rem;color:#f87171;margin-top:.3rem;display:flex;align-items:center;gap:.3rem">
                                         <i class="bi bi-exclamation-triangle-fill"></i>
-                                        <?= Yii::t('app', 'Offside trap trained at {level}/50 — may backfire in match', ['level' => $fuorigiocoLevel ?? 0]) ?>
+                                        <?= Yii::t('app', 'Offside trap trained at {level}/50 — may backfire in match', ['level' => $fuorigiocoLevel]) ?>
                                     </div>
                                 <?php else: ?>
                                     <div id="offside-warning" style="font-size:.65rem;color:#f87171;margin-top:.3rem;display:none;align-items:center;gap:.3rem">
                                         <i class="bi bi-exclamation-triangle-fill"></i>
-                                        <?= Yii::t('app', 'Offside trap trained at {level}/50 — may backfire in match', ['level' => $fuorigiocoLevel ?? 0]) ?>
+                                        <?= Yii::t('app', 'Offside trap trained at {level}/50 — may backfire in match', ['level' => $fuorigiocoLevel]) ?>
                                     </div>
                                 <?php endif; ?>
                             </div>

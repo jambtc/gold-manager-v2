@@ -319,6 +319,7 @@ var jobEndpoint = map[string]string{
 	// fixtures
 	"game.run_youth_fixtures":       "/orchestrator/run-youth-fixtures",
 	"game.cup_progress":             "/orchestrator/cup-progress",
+	"game.assign_weather":           "/orchestrator/assign-weather",
 	"engagement.rebuild_reputation": "/orchestrator/rebuild-reputation",
 	// notifications
 	"notification.dispatch":  "/orchestrator/notification-dispatch",

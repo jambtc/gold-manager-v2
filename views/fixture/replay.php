@@ -24,7 +24,7 @@ FixtureReplayAsset::register($this);
 
 $this->registerJsFile('https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js');
 
-$sideLabel = ['L' => 'fascia sx', 'C' => 'centro', 'R' => 'fascia dx'];
+$sideLabel = ['L' => Yii::t('app', 'left wing'), 'C' => Yii::t('app', 'centre'), 'R' => Yii::t('app', 'right wing')];
 
 // SIP-0267 (2026-09-29): the pitch now starts on the kickoff XI (see FixtureViewHelper::
 // kickoffSubstitutionMap), so replay playback needs the incoming player's own number/position to
@@ -102,23 +102,14 @@ foreach ($existingEvents as $ev) {
     ];
 }
 
-// Compute final score and match stats from events (shown before "Avvia" is pressed)
+// Final score for the reveal at the end of the replay (issue #40: hidden until then, no spoiler).
 $homeScore = 0;
 $awayScore = 0;
-$repSaves = 0;
-$repNearMiss = 0;
 foreach ($existingEvents as $ev) {
     if ($ev->type === 'goal') {
         $ev->team_side === 'home' ? $homeScore++ : $awayScore++;
     }
-    if ($ev->type === 'gk_save') {
-        $repSaves++;
-    }
-    if ($ev->type === 'near_miss') {
-        $repNearMiss++;
-    }
 }
-$repMinute = $state ? (int) $state->current_minute : 90;
 
 $eventsSheet = \app\components\ScorerSheetService::buildEventsFromEvents($existingEvents);
 
@@ -167,7 +158,6 @@ $homeStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($hom
 $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awayStrength);
 
 $initialWeather = null;
-$initialFieldCondition = null;
 $initialSpectators = null;
 foreach ($existingEvents as $seedEvent) {
     if ($seedEvent->type !== 'pre_match' || !$seedEvent->detail) {
@@ -175,15 +165,14 @@ foreach ($existingEvents as $seedEvent) {
     }
     $seedDetail = json_decode((string) $seedEvent->detail, true) ?: [];
     $initialWeather = isset($seedDetail['weather']) ? (string) $seedDetail['weather'] : null;
-    $initialFieldCondition = isset($seedDetail['field_condition']) ? (string) $seedDetail['field_condition'] : null;
     $initialSpectators = isset($seedDetail['spectators']) ? (int) $seedDetail['spectators'] : null;
     break;
 }
-$weatherLabel = $initialWeather ?: Yii::t('app', 'Updating…');
-$fieldLabel = $initialFieldCondition ?: Yii::t('app', 'Updating…');
-$spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectators, 0, ',', '.') : '—';
-
-
+// SIP-0315: a stored weather code wins over the narrated text and is shown in the viewer's language.
+$initialWeather = \app\components\MatchWeather::label($fixture->weather) ?? $initialWeather;
+// A finished match never updates these again: without pre-match data the rows are omitted (null).
+$weatherLabel = $initialWeather ?: null;
+$spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectators, 0, ',', '.') : null;
 ?>
 
 <div class="fixture-replay fixture-live">
@@ -191,27 +180,29 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
     <!-- Controls -->
     <div class="gm-card py-3 px-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
         <div class="d-flex align-items-center gap-3">
-            <button id="btn-play" class="btn btn-gold fw-bold px-4">
-                <i class="bi bi-play-fill me-1"></i><?= Yii::t('app', 'Start') ?>
+            <button type="button" id="btn-play" class="btn btn-gold fw-bold px-4">
+                <i class="bi bi-play-fill me-1" aria-hidden="true"></i><?= Yii::t('app', 'Start') ?>
             </button>
-            <button id="btn-pause" class="btn btn-outline-secondary px-3" disabled>
-                <i class="bi bi-pause-fill"></i>
+            <button type="button" id="btn-pause" class="btn btn-outline-secondary px-3" disabled
+                    aria-label="<?= Html::encode(Yii::t('app', 'Pause')) ?>" title="<?= Html::encode(Yii::t('app', 'Pause')) ?>">
+                <i class="bi bi-pause-fill" aria-hidden="true"></i>
             </button>
-            <button id="btn-reset" class="btn btn-outline-secondary px-3">
-                <i class="bi bi-skip-start-fill"></i>
+            <button type="button" id="btn-reset" class="btn btn-outline-secondary px-3"
+                    aria-label="<?= Html::encode(Yii::t('app', 'Restart')) ?>" title="<?= Html::encode(Yii::t('app', 'Restart')) ?>">
+                <i class="bi bi-skip-start-fill" aria-hidden="true"></i>
             </button>
         </div>
 
         <div class="d-flex align-items-center gap-2">
             <span class="text-muted-gm small"><?= Yii::t('app', 'Speed:') ?></span>
             <?php foreach ([['1×', 1500], ['2×', 500], ['5×', 200], ['10×', 100]] as [$lbl, $ms]): ?>
-                <button
+                <button type="button"
                     class="btn btn-sm speed-btn <?= $ms === 1500 ? 'btn-gold' : 'btn-outline-secondary' ?>"
                     data-speed-ms="<?= $ms ?>"><?= $lbl ?></button>
             <?php endforeach; ?>
         </div>
 
-        <div class="text-muted-gm small">
+        <div class="text-muted-gm small" data-replay-reveal hidden>
             <?= Yii::t('app', 'Final result:') ?>
             <strong class="text-gold"><?= $homeScore ?>–<?= $awayScore ?></strong>
         </div>
@@ -254,16 +245,16 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
                             </div>
                             <div class="col-12 col-md-2 order-3 order-md-0 mt-2 mt-md-0 scoreboard-score-col">
                                 <div class="score-display" id="score-text">
-                                    <span id="home-score"><?= $state ? $state->home_score : 0 ?></span>:<span id="away-score"><?= $state ? $state->away_score : 0 ?></span>
+                                    <span id="home-score">0</span>:<span id="away-score">0</span>
                                 </div>
                                 <?php if ($fixture->home_penalties !== null && $fixture->away_penalties !== null): ?>
-                                    <div class="text-muted-gm" style="font-size:.66rem"><?= Html::encode(Yii::t('app', 'Penalties {home}-{away}', ['home' => (int) $fixture->home_penalties, 'away' => (int) $fixture->away_penalties])) ?></div>
+                                    <div class="text-muted-gm" style="font-size:.66rem" data-replay-reveal hidden><?= Html::encode(Yii::t('app', 'Penalties {home}-{away}', ['home' => (int) $fixture->home_penalties, 'away' => (int) $fixture->away_penalties])) ?></div>
                                 <?php endif; ?>
                                 <div class="match-clock mb-2" id="match-clock">
-                                    <span id="match-minute"><?= $state ? $state->current_minute : 0 ?></span>'
+                                    <span id="match-minute">0</span>'
                                 </div>
                                 <div id="match-phase" class="text-gold small fw-bold text-uppercase">
-                                    <?= $state ? str_replace('_', ' ', $state->phase) : 'IN ATTESA' ?>
+                                    <?= Yii::t('app', 'NOT STARTED') ?>
                                 </div>
                             </div>
                             <div class="col-6 col-md-5 order-2 order-md-0 scoreboard-team-col scoreboard-away-col">
@@ -349,11 +340,11 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
             <div class="gm-card">
                 <h3 class="h5 mb-3 text-white"><i class="bi bi-pie-chart text-gold me-2"></i><?= Yii::t('app', 'Statistics') ?></h3>
                 <ul class="attribute-list">
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Home goals') ?></span> <span id="stat-home-goals" class="text-white fw-bold"><?= $homeScore ?></span></li>
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Away goals') ?></span> <span id="stat-away-goals" class="text-white fw-bold"><?= $awayScore ?></span></li>
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Saves') ?></span> <span id="stat-saves" class="text-white"><?= $repSaves ?></span></li>
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Shots off target') ?></span> <span id="stat-near" class="text-white"><?= $repNearMiss ?></span></li>
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Minute') ?></span> <span id="stat-minute" class="text-muted-gm"><?= $repMinute ?>'</span></li>
+                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Home goals') ?></span> <span id="stat-home-goals" class="text-white fw-bold">0</span></li>
+                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Away goals') ?></span> <span id="stat-away-goals" class="text-white fw-bold">0</span></li>
+                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Saves') ?></span> <span id="stat-saves" class="text-white">0</span></li>
+                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Shots off target') ?></span> <span id="stat-near" class="text-white">0</span></li>
+                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Minute') ?></span> <span id="stat-minute" class="text-muted-gm">—</span></li>
                 </ul>
             </div>
             <div>
@@ -361,7 +352,7 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
             </div>
         </div>
 
-        <div class="replay-events-slot">
+        <div class="replay-events-slot" data-replay-reveal hidden>
             <?= $this->render('_match_events_card', [
                 'eventsSheet' => $eventsSheet,
                 'userSide'    => $userSide ?? null,

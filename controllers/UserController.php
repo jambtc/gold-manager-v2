@@ -445,7 +445,7 @@ class UserController extends Controller
         Yii::$app->response->format = Response::FORMAT_JSON;
         $token = trim((string) Yii::$app->request->post('token', ''));
         if (!$token) {
-            return $this->asJson(['ok' => false, 'error' => 'Token vuoto.']);
+            return $this->asJson(['ok' => false, 'error' => Yii::t('app', 'Empty token.')]);
         }
 
         $result = TelegramService::verifyBot($token);
@@ -465,12 +465,12 @@ class UserController extends Controller
         $user  = Yii::$app->user->identity;
         $token = trim((string) ($user->telegram_bot_token ?? Yii::$app->request->post('token', '')));
         if (!$token) {
-            return $this->asJson(['ok' => false, 'error' => 'Verifica prima il bot.']);
+            return $this->asJson(['ok' => false, 'error' => Yii::t('app', 'Verify the bot first.')]);
         }
 
         $verify = TelegramService::verifyBot($token);
         if (!($verify['ok'] ?? false)) {
-            return $this->asJson(['ok' => false, 'error' => 'Bot non valido.']);
+            return $this->asJson(['ok' => false, 'error' => Yii::t('app', 'Invalid bot.')]);
         }
 
         $data = TelegramService::buildDeepLink((string) $verify['username'], (int) $user->id);
@@ -485,7 +485,7 @@ class UserController extends Controller
         $token     = trim((string) ($user->telegram_bot_token ?? ''));
         $tokenHash = trim((string) Yii::$app->request->post('token_hash', ''));
         if (!$token || !$tokenHash) {
-            return $this->asJson(['found' => false, 'error' => 'Dati mancanti.']);
+            return $this->asJson(['found' => false, 'error' => Yii::t('app', 'Missing data.')]);
         }
 
         $result = TelegramService::findChatForToken($token, $tokenHash);
@@ -503,12 +503,12 @@ class UserController extends Controller
         /** @var User $user */
         $user = Yii::$app->user->identity;
         if (empty($user->telegram_bot_token) || empty($user->telegram_chat_id)) {
-            return $this->asJson(['ok' => false, 'error' => 'Telegram non ancora collegato.']);
+            return $this->asJson(['ok' => false, 'error' => Yii::t('app', 'Telegram is not linked yet.')]);
         }
         $ok = TelegramService::send(
             (string) $user->telegram_bot_token,
             (string) $user->telegram_chat_id,
-            "✅ <b>Gold Manager</b>\nTelegram collegato correttamente! Riceverai notifiche su questo canale."
+            "✅ <b>Gold Manager</b>\n" . Yii::t('app', 'Telegram linked successfully! You will receive notifications on this channel.')
         );
         return $this->asJson(['ok' => $ok]);
     }
@@ -545,7 +545,7 @@ class UserController extends Controller
         $cat   = trim((string) Yii::$app->request->post('category', ''));
 
         if (!in_array($cat, $valid, true)) {
-            return $this->asJson(['ok' => false, 'error' => 'Invalid category']);
+            return $this->asJson(['ok' => false, 'error' => Yii::t('app', 'Invalid category.')]);
         }
 
         $col         = 'tg_notify_' . $cat;

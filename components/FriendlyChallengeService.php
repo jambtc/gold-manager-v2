@@ -231,13 +231,18 @@ class FriendlyChallengeService
             $count++;
 
             if ($challenge->challenger && $challenge->challenger->user_id) {
-                NotificationService::notify(
-                    (int) $challenge->challenger->user_id, NewsItem::CAT_FRIENDLY, 'T',
-                    'Sfida amichevole scaduta',
-                    'La tua sfida non ha ricevuto risposta entro 24 ore.',
-                    \Yii::$app->urlManager->createUrl(['/friendly/index']), 0,
-                    "📩 <b>Sfida amichevole scaduta</b>\nLa tua sfida non ha ricevuto risposta entro 24 ore."
-                );
+                $userId = (int) $challenge->challenger->user_id;
+                UserLanguage::run($userId, static function () use ($userId): void {
+                    $title = \Yii::t('app', 'Friendly challenge expired');
+                    $body = \Yii::t('app', 'Your challenge received no reply within 24 hours.');
+                    NotificationService::notify(
+                        $userId, NewsItem::CAT_FRIENDLY, 'T',
+                        $title,
+                        $body,
+                        \Yii::$app->urlManager->createUrl(['/friendly/index']), 0,
+                        "📩 <b>" . NotificationService::tgEscape($title) . "</b>\n" . NotificationService::tgEscape($body)
+                    );
+                });
             }
         }
 
@@ -267,7 +272,7 @@ class FriendlyChallengeService
         $comp = self::ensureFriendlyCompetition();
 
         $stadium = \app\models\Stadium::findOne(['team_id' => $challenge->challenger_id]);
-        $ticketPrice = (int) ($stadium?->friendly_ticket_price ?? 10);
+        $ticketPrice = (int) ($stadium->friendly_ticket_price ?? 10);
 
         $fixture = new Fixture();
         $fixture->competition_id = (int) $comp->id;

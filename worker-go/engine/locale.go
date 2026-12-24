@@ -115,7 +115,8 @@ type matchLocale struct {
 	StandingPosFull string // %d pos, %d total, %d pts
 
 	// ── Weather ───────────────────────────────────────────────────────────────
-	WeatherOptions []weatherOption
+	// SIP-0315: keyed by the stable fixture.weather code.
+	Weather map[string]weatherOption
 
 	// ── Man of the Match ──────────────────────────────────────────────────────
 	MotmNotifTitle string // %s playerName, %.1f rating
@@ -145,7 +146,7 @@ type matchLocale struct {
 	PlayerFallback string
 }
 
-type weatherOption struct{ weather, field string }
+type weatherOption struct{ label, field string }
 
 func getLocale(lang string) matchLocale {
 	if lang == "en-US" {
@@ -321,13 +322,13 @@ var localeEN = matchLocale{
 	StandingPos:     "%d. place, %d pts",
 	StandingPosFull: "%d/%d, %d pts",
 
-	WeatherOptions: []weatherOption{
-		{"sunny", "dry and fast pitch"},
-		{"overcast", "firm, even surface"},
-		{"gusty", "swirling wind — long balls risky"},
-		{"rainy", "heavy, slippery pitch"},
-		{"foggy", "low visibility — caution needed"},
-		{"cold", "frozen turf — tricky footing"},
+	Weather: map[string]weatherOption{
+		"sunny":    {"sunny", "dry and fast pitch"},
+		"overcast": {"overcast", "firm, even surface"},
+		"windy":    {"windy", "swirling wind across the pitch"},
+		"rain":     {"rainy", "heavy, slippery pitch"},
+		"fog":      {"foggy", "low visibility on the pitch"},
+		"cold":     {"cold", "frozen turf, tricky footing"},
 	},
 
 	MotmNotifTitle: "Man of the Match: %s (%.1f)",
@@ -563,13 +564,13 @@ var localeIT = matchLocale{
 	StandingPos:     "%d° posto, %d punti",
 	StandingPosFull: "%d°/%d, %d punti",
 
-	WeatherOptions: []weatherOption{
-		{"soleggiato", "terreno asciutto e rapido"},
-		{"nuvoloso", "manto regolare e compatto"},
-		{"ventoso", "vento a raffiche, palloni lunghi più insidiosi"},
-		{"piovoso", "terreno pesante e scivoloso"},
-		{"nebbioso", "scarsa visibilità — partita da leggere"},
-		{"freddo", "terreno ghiacciato — cautela nei contrasti"},
+	Weather: map[string]weatherOption{
+		"sunny":    {"soleggiato", "terreno asciutto e rapido"},
+		"overcast": {"nuvoloso", "manto regolare e compatto"},
+		"windy":    {"ventoso", "vento a raffiche sul terreno di gioco"},
+		"rain":     {"piovoso", "terreno pesante e scivoloso"},
+		"fog":      {"nebbioso", "scarsa visibilità in campo"},
+		"cold":     {"freddo", "terreno ghiacciato, appoggi incerti"},
 	},
 
 	MotmNotifTitle: "MVP della partita: %s (%.1f)",

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\jobs;
 
+use app\components\UserLanguage;
 use app\models\User;
 use Yii;
 use yii\base\BaseObject;
@@ -45,14 +46,15 @@ final class AccountRetentionMailJob extends BaseObject implements JobInterface
 
         $sent = false;
         try {
-            $sent = (bool) Yii::$app->mailer->compose($this->template, array_merge([
+            // The body is rendered in the recipient's language; the subject was translated when queued.
+            $sent = (bool) UserLanguage::run($user ?? $this->userId, fn (): bool => Yii::$app->mailer->compose($this->template, array_merge([
                 'user' => $user,
                 'username' => $this->username,
             ], $this->params))
                 ->setFrom([Yii::$app->params['senderEmail'] => Yii::$app->params['senderName'] ?? 'Gold Manager'])
                 ->setTo($this->email)
                 ->setSubject($this->subject)
-                ->send();
+                ->send());
         } catch (\Throwable $e) {
             Yii::warning('AccountRetentionMailJob send failed: ' . $e->getMessage(), 'retention');
         }

@@ -172,17 +172,17 @@ class FormationController extends Controller
                 return $this->asJson(['success' => false, 'message' => Yii::t('app', 'Invalid player for this team.')]);
             }
             $playerName = (string) $player->name;
-            if ($player && (int) $player->injury_weeks > 0) {
+            if ((int) $player->injury_weeks > 0) {
                 return $this->asJson(['success' => false, 'message' => Yii::t('app', 'Player injured ({type}, {weeks} week(s) remaining).', ['type' => $player->injury_type, 'weeks' => $player->injury_weeks])]);
             }
-            if ($player && (int) $player->suspended_matches > 0) {
+            if ((int) $player->suspended_matches > 0) {
                 return $this->asJson(['success' => false, 'message' => Yii::t('app', 'Player suspended ({matches} match(es)).', ['matches' => $player->suspended_matches])]);
             }
             $isGkZone = $zoneId === PitchZoneHelper::DISPLAY_GK_ZONE;
-            if ($player && $isGkZone && strtoupper((string) $player->position) !== 'GK') {
+            if ($isGkZone && strtoupper((string) $player->position) !== 'GK') {
                 return $this->asJson(['success' => false, 'message' => Yii::t('app', 'The goalkeeper slot only accepts a goalkeeper (GK).')]);
             }
-            if ($player && !$isGkZone && strtoupper((string) $player->position) === 'GK') {
+            if (!$isGkZone && strtoupper((string) $player->position) === 'GK') {
                 return $this->asJson(['success' => false, 'message' => Yii::t('app', 'Goalkeepers can only be placed in the goalkeeper slot.')]);
             }
             $tx = Yii::$app->db->beginTransaction();
@@ -291,7 +291,7 @@ class FormationController extends Controller
             $helper = new FormationAutoHelper();
             $result = $helper->autoAssign($formation, $team, $module, $tactic, $marking, $offsideTrap, $trainedTactic);
 
-            if (($result['total_players'] ?? 0) === 0) {
+            if ($result['total_players'] === 0) {
                 return $this->asJson([
                     'success' => false,
                     'message' => Yii::t('app', 'Auto-lineup unavailable: empty squad.'),
@@ -299,9 +299,9 @@ class FormationController extends Controller
             }
 
             $warning = null;
-            $missing = (int) ($result['missing'] ?? 0);
+            $missing = $result['missing'];
             if ($missing > 0) {
-                $missingByRole = is_array($result['missing_by_role'] ?? null) ? $result['missing_by_role'] : [];
+                $missingByRole = $result['missing_by_role'];
                 $parts = [];
                 foreach (['GK' => 'GK', 'DF' => 'DF', 'MF' => 'MF', 'WG' => 'WG', 'FW' => 'FW'] as $key => $label) {
                     $value = (int) ($missingByRole[$key] ?? 0);
@@ -312,7 +312,7 @@ class FormationController extends Controller
                 $roleHint = empty($parts) ? '' : (' ' . Yii::t('app', 'Missing roles: {roles}.', ['roles' => implode(', ', $parts)]));
                 $warning = Yii::t('app', 'Auto-lineup completed but only {assigned}/11 slots were filled (current squad: {total}). Missing {missing} players: complete manually or sign new ones.{hint}', [
                     'assigned' => (int) $result['assigned'],
-                    'total'    => (int) ($result['total_players'] ?? 0),
+                    'total'    => $result['total_players'],
                     'missing'  => $missing,
                     'hint'     => $roleHint,
                 ]);
@@ -354,7 +354,7 @@ class FormationController extends Controller
                 'module' => $result['module'],
                 'tactic' => $result['tactic'],
                 'warning' => $warning,
-                'total_players' => $result['total_players'] ?? 0,
+                'total_players' => $result['total_players'],
             ]);
         } catch (\Throwable $e) {
             Yii::error('Formation auto-assign failed: ' . $e->getMessage(), __METHOD__);
@@ -689,16 +689,7 @@ class FormationController extends Controller
             [':teamId' => $teamId]
         )->queryOne();
 
-        $labels = [
-            'pressing'           => Yii::t('app', 'Pressing'),
-            'contropiede'        => Yii::t('app', 'Counter-attack'),
-            'possesso'           => Yii::t('app', 'Ball Possession'),
-            'palla_bassa'        => Yii::t('app', 'Low Ball'),
-            'lancio_lungo'       => Yii::t('app', 'Long Ball'),
-            'catenaccio'         => Yii::t('app', 'Catenaccio'),
-            'ampiezza_fasce'     => Yii::t('app', 'Wing Play'),
-            'attacco_centrale'   => Yii::t('app', 'Central Attack'),
-        ];
+        $labels = \app\components\MatchWeather::tacticLabels();
 
         $result = [];
         foreach ($labels as $key => $label) {

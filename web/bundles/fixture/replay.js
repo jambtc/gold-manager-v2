@@ -52,6 +52,8 @@
     var awayGoals = 0;
     var saves = 0;
     var nearMiss = 0;
+    // Bumped by resetReplay so a goal celebration still on screen cannot restart the clock afterwards.
+    var replayRun = 0;
 
     var clock = window.GMMatchClock;
     var timeline = clock ? clock.timeline(EVENTS) : { at: function (ev) { return Number(ev.minute); }, display: function (tick) { return { minute: tick, added: 0 }; } };
@@ -94,6 +96,7 @@
 
     function triggerReplayGoalCelebration(goalEvent) {
         var wasPlaying = (timer !== null);
+        var celebrationRun = replayRun;
         if (wasPlaying) {
             clearInterval(timer);
             timer = null;
@@ -145,6 +148,7 @@
         setTimeout(function () {
             if (chantInterval !== null) { clearInterval(chantInterval); }
             banner.remove();
+            if (celebrationRun !== replayRun) { return; }
             if (window.GMCombiPitch && currentMin === goalEvent._clockTick) {
                 window.GMCombiPitch.moveBall(50, '', '');
             }
@@ -324,9 +328,18 @@
         if (el('btn-pause')) { el('btn-pause').disabled = true; }
     };
 
+    // Elements marked data-replay-reveal (final result, scorer list) stay hidden until the replay ends.
+    function setResultRevealed(revealed) {
+        document.querySelectorAll('[data-replay-reveal]').forEach(function (node) {
+            node.hidden = !revealed;
+        });
+    }
+
     window.resetReplay = function () {
         clearInterval(timer);
         timer = null;
+        replayRun++;
+        setResultRevealed(false);
         currentMin = 0;
         evIdx = 0;
         homeGoals = 0;
@@ -360,6 +373,7 @@
         timer = null;
         if (el('btn-play')) { el('btn-play').disabled = true; }
         if (el('btn-pause')) { el('btn-pause').disabled = true; }
+        setResultRevealed(true);
     }
 
     window.setSpeed = function (ms, btn) {

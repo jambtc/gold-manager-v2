@@ -266,7 +266,7 @@ final class PromotionRelegationService
                 $new->user_id = $userId;
                 $new->is_cpu = 0;
                 $new->save(false, ['user_id', 'is_cpu', 'updated_at']);
-                NotificationService::notify(
+                UserLanguage::run($userId, static fn (): int => NotificationService::notify(
                     $userId,
                     NewsItem::CAT_SYSTEM,
                     'refresh',
@@ -274,7 +274,7 @@ final class PromotionRelegationService
                     Yii::t('app', 'Your former club left the professional pyramid. You have been assigned {team}.', ['team' => $new->name]),
                     '/team/view',
                     1
-                );
+                ));
             }
             $replacementIds[] = (int) $new->id;
         }
@@ -293,7 +293,7 @@ final class PromotionRelegationService
         foreach ($moves as [$teamIds, $target, $promotion]) {
             foreach (Team::find()->where(['id' => $teamIds])->andWhere(['not', ['user_id' => null]])->all() as $team) {
                 $division = Competition::TIER_NAMES[(int) $target->tier] ?? $target->name;
-                NotificationService::notify(
+                UserLanguage::run((int) $team->user_id, static fn (): int => NotificationService::notify(
                     (int) $team->user_id,
                     NewsItem::CAT_SYSTEM,
                     $promotion ? 'arrow-up' : 'arrow-down',
@@ -305,7 +305,7 @@ final class PromotionRelegationService
                         : Yii::t('app', '{team} finished in the relegation places and will play in {division}.', ['team' => $team->name, 'division' => $division]),
                     '/standing/index?competitionId=' . (int) $target->id,
                     1
-                );
+                ));
             }
         }
     }

@@ -84,10 +84,10 @@ $markingSlots = [];
 foreach (array_slice(array_values($markings), 0, 3) as $marking) {
     $markingSlots[] = [
         'marking' => $marking,
-        'marker' => ['name' => $marking->marker?->name ?? '#' . $marking->marker_id,
-            'number' => (int) ($marking->marker?->number ?? 0), 'position' => (string) ($marking->marker?->position ?? '?')],
-        'target' => ['name' => $marking->marked?->name ?? '#' . $marking->marked_id,
-            'number' => (int) ($marking->marked?->number ?? 0), 'position' => (string) ($marking->marked?->position ?? '?')],
+        'marker' => ['name' => $marking->marker->name ?? '#' . $marking->marker_id,
+            'number' => (int) ($marking->marker->number ?? 0), 'position' => (string) ($marking->marker->position ?? '?')],
+        'target' => ['name' => $marking->marked->name ?? '#' . $marking->marked_id,
+            'number' => (int) ($marking->marked->number ?? 0), 'position' => (string) ($marking->marked->position ?? '?')],
     ];
 }
 $config = [

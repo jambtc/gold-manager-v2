@@ -19,8 +19,16 @@ $this->title = Yii::t('app', 'Login');
         <p class="auth-subtitle"><?= Yii::t('app', 'Log in to your account to continue') ?></p>
 
         <?php $form = ActiveForm::begin([
-            'id'      => 'login-form',
-            'options' => ['novalidate' => true],
+            'id'          => 'login-form',
+            'options'     => ['novalidate' => true],
+            // Issue #37: tie each error message to its input for screen readers.
+            'fieldConfig' => static function (\yii\base\Model $model, string $attribute): array {
+                $errorId = Html::getInputId($model, $attribute) . '-error';
+                return [
+                    'inputOptions' => ['aria-describedby' => $errorId],
+                    'errorOptions' => ['id' => $errorId, 'aria-live' => 'polite'],
+                ];
+            },
         ]); ?>
 
         <div class="auth-input-group">
@@ -29,10 +37,10 @@ $this->title = Yii::t('app', 'Login');
                 'labelOptions' => [],
                 'inputOptions' => [
                     'class'       => 'form-control',
-                    'placeholder' => Yii::t('app', 'your username'),
+                    'placeholder' => Yii::t('app', 'your username or email'),
                     'autofocus'   => true,
                 ],
-            ])->label(Yii::t('app', 'Username')) ?>
+            ])->label(Yii::t('app', 'Username or email')) ?>
         </div>
 
         <div class="auth-input-group">

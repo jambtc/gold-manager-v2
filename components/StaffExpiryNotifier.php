@@ -41,7 +41,7 @@ final class StaffExpiryNotifier
             }
 
             $names = implode(', ', array_map(static fn(Staff $s): string => (string) $s->name, $expiring));
-            NotificationService::notify(
+            UserLanguage::run((int) $team->user_id, static fn (): int => NotificationService::notify(
                 (int) $team->user_id,
                 NewsItem::CAT_STAFF,
                 '📄',
@@ -51,7 +51,7 @@ final class StaffExpiryNotifier
                     'names' => $names,
                 ]),
                 '/staff/view'
-            );
+            ));
 
             foreach ($expiring as $member) {
                 $member->expiry_notified_season = $season;

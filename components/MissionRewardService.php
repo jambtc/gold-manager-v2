@@ -78,7 +78,7 @@ final class MissionRewardService
                 throw $e;
             }
 
-            NewsService::create(
+            UserLanguage::run((int) $row->user_id, static fn () => NewsService::create(
                 (int) $row->user_id,
                 NewsItem::CAT_SYSTEM,
                 '🎯',
@@ -88,7 +88,7 @@ final class MissionRewardService
                 ]),
                 '/site/objectives',
                 1
-            );
+            ));
 
             return $amount;
         } catch (\Throwable $e) {
@@ -137,7 +137,7 @@ final class MissionRewardService
                 throw $e;
             }
 
-            NewsService::create(
+            UserLanguage::run((int) $row->user_id, static fn () => NewsService::create(
                 (int) $row->user_id,
                 NewsItem::CAT_SYSTEM,
                 '🏆',
@@ -147,7 +147,7 @@ final class MissionRewardService
                 ]),
                 '/site/objectives',
                 1
-            );
+            ));
 
             return $amount;
         } catch (\Throwable $e) {
@@ -194,7 +194,7 @@ final class MissionRewardService
                 throw $e;
             }
 
-            NewsService::create(
+            UserLanguage::run((int) $row->user_id, static fn () => NewsService::create(
                 (int) $row->user_id,
                 NewsItem::CAT_SYSTEM,
                 '🔥',
@@ -204,7 +204,7 @@ final class MissionRewardService
                 ]),
                 '/site/objectives',
                 1
-            );
+            ));
 
             return $amount;
         } catch (\Throwable $e) {

@@ -344,11 +344,12 @@ class SiteController extends Controller
                         'token' => $user->password_reset_token,
                     ]);
                     try {
-                        Yii::$app->mailer->compose('passwordResetToken', ['user' => $user, 'resetUrl' => $resetUrl])
+                        // The email goes out in the language the user saved, not the visitor's browser one.
+                        \app\components\UserLanguage::run($user, fn () => $this->mailer->compose('passwordResetToken', ['user' => $user, 'resetUrl' => $resetUrl])
                             ->setFrom([Yii::$app->params['senderEmail'] => Yii::$app->params['senderName'] ?? 'Gold Manager'])
                             ->setTo($user->email)
                             ->setSubject(Yii::t('app', 'Password reset — Gold Manager'))
-                            ->send();
+                            ->send());
                     } catch (\Throwable $e) {
                         Yii::warning('Reset email failed for user ' . (int) $user->id . ': ' . $e->getMessage(), 'auth');
                     }

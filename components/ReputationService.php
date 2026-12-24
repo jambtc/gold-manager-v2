@@ -341,7 +341,7 @@ final class ReputationService
 
     private static function createReputationNews(int $userId, Team $team, string $tier, int $score): void
     {
-        NewsService::create(
+        UserLanguage::run($userId, static fn () => NewsService::create(
             $userId,
             NewsItem::CAT_SYSTEM,
             'REP',
@@ -349,7 +349,7 @@ final class ReputationService
             Yii::t('app', 'Your reputation score has reached {score}/100. Results, clean sheets and promotions shape how the football world sees you.', ['score' => $score]),
             Url::to(['/site/index']),
             1
-        );
+        ));
     }
 
     private static function createRivalryNews(ClubRivalry $rivalry): int
@@ -366,7 +366,7 @@ final class ReputationService
             if (!$team->user_id) {
                 continue;
             }
-            NewsService::create(
+            UserLanguage::run((int) $team->user_id, static fn () => NewsService::create(
                 (int) $team->user_id,
                 NewsItem::CAT_MATCH,
                 'RIV',
@@ -377,7 +377,7 @@ final class ReputationService
                 ]),
                 Url::to(['/fixture/index']),
                 1
-            );
+            ));
             $created++;
         }
 

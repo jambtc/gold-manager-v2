@@ -24,8 +24,16 @@ $this->title = Yii::t('app', 'Create account');
         </div>
 
         <?php $form = ActiveForm::begin([
-            'id'      => 'register-form',
-            'options' => ['novalidate' => true],
+            'id'          => 'register-form',
+            'options'     => ['novalidate' => true],
+            // Issue #37: tie each error message to its input for screen readers.
+            'fieldConfig' => static function (\yii\base\Model $model, string $attribute): array {
+                $errorId = Html::getInputId($model, $attribute) . '-error';
+                return [
+                    'inputOptions' => ['aria-describedby' => $errorId],
+                    'errorOptions' => ['id' => $errorId, 'aria-live' => 'polite'],
+                ];
+            },
         ]); ?>
 
         <div class="auth-input-group">
@@ -40,14 +48,17 @@ $this->title = Yii::t('app', 'Create account');
 
         <div class="auth-input-group">
             <?= $form->field($model, 'username', [
-                'template'     => "{label}\n{input}\n{error}",
+                'template'     => "{label}\n{input}\n{hint}\n{error}",
                 'labelOptions' => [],
+                // Issue #36: the rule lives in a hint, the placeholder stays short enough for 390px.
+                'hintOptions'  => ['class' => 'form-text', 'id' => 'registerform-username-hint'],
                 'inputOptions' => [
-                    'class'       => 'form-control',
-                    'placeholder' => Yii::t('app', 'Choose a username (letters, numbers, _)'),
-                    'autofocus'   => true,
+                    'class'            => 'form-control',
+                    'placeholder'      => Yii::t('app', 'your username'),
+                    'autofocus'        => true,
+                    'aria-describedby' => 'registerform-username-hint registerform-username-error',
                 ],
-            ])->label(Yii::t('app', 'Username')) ?>
+            ])->hint(Yii::t('app', 'Choose a username (letters, numbers, _)'))->label(Yii::t('app', 'Username')) ?>
         </div>
 
         <div class="auth-input-group">

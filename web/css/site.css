@@ -16,14 +16,39 @@
 body {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--bg-dark);
-    background-image:
-        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.1) 0px, transparent 50%),
-        radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.05) 0px, transparent 50%);
-    background-attachment: fixed;
     color: var(--text-primary);
     min-height: 100vh;
     display: flex;
-    flex-column: column;
+    flex-direction: column;
+}
+
+/* Ambient glows on a fixed, screen-sized layer. As a fixed background-attachment on body
+   they were ignored by mobile browsers and painted only over the first screen (body is
+   h-100), leaving a cut-off light-blue shape and plain dark below it (issue #36). */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.1) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.05) 0px, transparent 50%);
+}
+
+/* Horizontally scrollable tables: fade the edge that still hides columns (class set by
+   layout/app.js), so a cut-off table reads as "scroll for more" on phones (issue #36). */
+.table-responsive.gm-more-right {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.table-responsive.gm-more-left {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+.table-responsive.gm-more-left.gm-more-right {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
 }
 
 /* Glassmorphism Cards */
@@ -565,13 +590,9 @@ h1, h2, h3, h4 {
     overflow: hidden;
 }
 
-.auth-card::before {
-    content: '';
-    position: absolute;
-    top: -80px; right: -80px;
-    width: 250px; height: 250px;
-    background: radial-gradient(circle, rgba(245, 158, 11, 0.08) 0%, transparent 70%);
-    pointer-events: none;
+/* Issue #36: less side padding on narrow phones, so placeholders fit. */
+@media (max-width: 420px) {
+    .auth-card { padding: 2rem 1.25rem; }
 }
 
 .auth-logo {
@@ -641,6 +662,18 @@ h1, h2, h3, h4 {
 .auth-input-group .invalid-feedback {
     font-size: 0.8rem;
     color: #f87171;
+}
+
+/* Issue #37: show the message whenever it has text, not only when the
+   input is its sibling with .is-invalid. */
+.auth-input-group .invalid-feedback:not(:empty) {
+    display: block;
+}
+
+.auth-input-group .form-text {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 0.35rem;
 }
 
 .btn-auth {
@@ -768,3 +801,60 @@ h1, h2, h3, h4 {
     margin-left: 0.5rem;
     vertical-align: middle;
 }
+
+/* Rivalry summary (match card and live): wraps on narrow screens instead of overflowing */
+.gm-rivalry-summary {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem .75rem;
+    max-width: 100%;
+    margin-top: .8rem;
+    padding: .42rem .75rem;
+    border: 1px solid rgba(245, 158, 11, .25);
+    border-radius: .4rem;
+    background: rgba(245, 158, 11, .06);
+}
+.gm-rivalry-summary.gm-rivalry-summary-compact {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: .75rem;
+    padding: .55rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+}
+.gm-rivalry-heat { font-size: .76rem; font-weight: 800; white-space: nowrap; }
+.gm-rivalry-heat.is-derby { color: #f87171; }
+.gm-rivalry-heat.is-heated { color: #fb923c; }
+.gm-rivalry-heat.is-rivalry { color: #facc15; }
+.gm-rivalry-count { font-size: .7rem; color: var(--text-secondary); white-space: nowrap; }
+.gm-rivalry-record { font-size: .72rem; color: #fff; font-weight: 700; min-width: 0; overflow-wrap: anywhere; text-align: center; }
+.gm-rivalry-summary-compact .gm-rivalry-record { text-align: left; }
+
+/* SIP-0315 phase 4: forecast weather and its effect on the tactics */
+.gm-weather-hint {
+    border: 1px solid var(--border);
+    border-radius: .6rem;
+    background: rgba(255, 255, 255, .03);
+    padding: .6rem .75rem;
+    font-size: .8rem;
+    color: var(--text-primary);
+}
+.gm-weather-hint p { margin: 0; }
+.gm-weather-hint-head { font-weight: 700; display: flex; align-items: center; gap: .45rem; }
+.gm-weather-hint-head .bi { color: var(--gold); font-size: 1rem; }
+.gm-weather-hint-none { margin-top: .25rem !important; color: var(--text-secondary); }
+.gm-weather-hint-list { margin: .4rem 0 0; display: grid; gap: .25rem; }
+.gm-weather-hint-list > div { display: flex; flex-wrap: wrap; column-gap: .45rem; }
+.gm-weather-hint-list dt { font-weight: 600; color: var(--text-secondary); display: inline-flex; align-items: center; }
+.gm-weather-hint-list dt .bi { font-size: 1.1rem; line-height: 1; margin-left: -.2rem; }
+.gm-weather-hint-list .is-up dt .bi { color: var(--accent-green); }
+.gm-weather-hint-list .is-down dt .bi { color: var(--accent-red); }
+.gm-weather-hint-list dt::after { content: ':'; }
+.gm-weather-hint-list dd { margin: 0; }
+.gm-weather-hint-note { margin-top: .4rem !important; color: var(--text-secondary); }
+.gm-weather-inline { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.gm-weather-inline .bi { color: var(--gold); }

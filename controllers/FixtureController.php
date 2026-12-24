@@ -112,11 +112,11 @@ class FixtureController extends Controller
         Yii::$app->response->headers->set('Cache-Control', 'no-store');
         $day = Yii::$app->request->get('day');
         if (!is_string($day) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $day)) {
-            throw new BadRequestHttpException('Invalid matchday.');
+            throw new BadRequestHttpException(Yii::t('app', 'Invalid matchday.'));
         }
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
         if (!$date || $date->format('Y-m-d') !== $day) {
-            throw new BadRequestHttpException('Invalid matchday.');
+            throw new BadRequestHttpException(Yii::t('app', 'Invalid matchday.'));
         }
         [$query] = $this->calendarScope();
         $ids = $query->select('fixture.id')->andWhere(['>=', 'fixture.match_date', $date->getTimestamp()])
@@ -130,14 +130,14 @@ class FixtureController extends Controller
         /** @var \app\models\User|null $identity */
         $identity = Yii::$app->user->identity;
         if (!$identity) {
-            throw new ForbiddenHttpException('Authentication required.');
+            throw new ForbiddenHttpException(Yii::t('app', 'Authentication required.'));
         }
         $isAdmin = $identity->isAdmin();
 
         // Find user's competition to filter fixtures
         $myTeam = $isAdmin ? null : $this->currentTeam();
         if (!$isAdmin && !$myTeam) {
-            throw new ForbiddenHttpException('A team is required.');
+            throw new ForbiddenHttpException(Yii::t('app', 'A team is required.'));
         }
         $myStanding = $myTeam
             ? \app\models\Standing::find()
@@ -150,11 +150,11 @@ class FixtureController extends Controller
 
         $type   = Yii::$app->request->get('type', 'league'); // legacy friendly route remains available from Friendly page
         if (!in_array($type, ['league', 'friendly'], true)) {
-            throw new BadRequestHttpException('Invalid competition type.');
+            throw new BadRequestHttpException(Yii::t('app', 'Invalid competition type.'));
         }
         $rawSeason = Yii::$app->request->get('season', 0);
         if ((!is_int($rawSeason) && !is_string($rawSeason)) || !preg_match('/^\d{1,6}$/D', (string) $rawSeason)) {
-            throw new BadRequestHttpException('Invalid season.');
+            throw new BadRequestHttpException(Yii::t('app', 'Invalid season.'));
         }
         $requestedSeason = (int) $rawSeason;
         $selectedSeason = null;

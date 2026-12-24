@@ -44,6 +44,9 @@ func main() {
 	homeRoster := flag.String("home-roster", "", "named roster from -rosters-file for the home side")
 	awayRoster := flag.String("away-roster", "", "named roster from -rosters-file for the away side")
 	disableDepthFactor := flag.Bool("disable-depth-factor", false, "reproduce the pre-SIP-0269 aggregation (2.2.0, no depth factor) — for A/B comparisons")
+	// SIP-0315 phase 2: weather calibration.
+	weather := flag.String("weather", "", "weather code: sunny, overcast, windy, rain, fog, cold (empty = neutral)")
+	homeHeatedPitch := flag.Bool("home-heated-pitch", false, "home side plays on a heated pitch (halves cold/rain penalties)")
 	flag.Parse()
 
 	if *seed == 0 {
@@ -84,6 +87,8 @@ func main() {
 		HomeRosterName:       *homeRoster,
 		AwayRosterName:       *awayRoster,
 		DisableDepthFactor:   *disableDepthFactor,
+		Weather:              *weather,
+		HomeHeatedPitch:      *homeHeatedPitch,
 	}
 
 	result, err := engine.RunBatchCalibration(config)

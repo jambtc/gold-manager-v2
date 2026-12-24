@@ -33,6 +33,7 @@ use app\components\WorldData;
 use app\components\WorldSeeder;
 use app\components\NewsService;
 use app\components\NotificationService;
+use app\components\UserLanguage;
 use app\components\MatchRevenueService;
 use app\components\SponsorService;
 use app\components\TelegramService;
@@ -233,23 +234,22 @@ class EconomyController extends Controller
 
             // SIP-0050: finance news for human managers
             if ($team->user_id) {
-                \app\components\NewsService::create(
+                UserLanguage::run((int) $team->user_id, static fn () => NewsService::create(
                     (int)$team->user_id,
                     \app\models\NewsItem::CAT_FINANCE,
                     $delta >= 0 ? '$' : '!',
                     $delta >= 0
-                        ? sprintf('Bilancio settimanale: +€%s', number_format($delta, 0, ',', '.'))
-                        : sprintf('Bilancio settimanale: −€%s', number_format(abs($delta), 0, ',', '.')),
-                    sprintf(
-                        'Giocatori −€%s | Staff −€%s | Biglietti +€%s | Sponsor +€%s | TV +€%s | Ampliamenti +€%s',
-                        number_format($playerWages, 0, ',', '.'),
-                        number_format($staffWages, 0, ',', '.'),
-                        number_format($matchRev, 0, ',', '.'),
-                        number_format($sponsorRev, 0, ',', '.'),
-                        number_format($tvRev, 0, ',', '.'),
-                        number_format($amenityRev, 0, ',', '.')
-                    )
-                );
+                        ? Yii::t('app', 'Weekly balance: +€{amount}', ['amount' => number_format($delta, 0, ',', '.')])
+                        : Yii::t('app', 'Weekly balance: −€{amount}', ['amount' => number_format(abs($delta), 0, ',', '.')]),
+                    Yii::t('app', 'Players −€{players} | Staff −€{staff} | Tickets +€{tickets} | Sponsor +€{sponsor} | TV +€{tv} | Expansions +€{expansions}', [
+                        'players' => number_format($playerWages, 0, ',', '.'),
+                        'staff' => number_format($staffWages, 0, ',', '.'),
+                        'tickets' => number_format($matchRev, 0, ',', '.'),
+                        'sponsor' => number_format($sponsorRev, 0, ',', '.'),
+                        'tv' => number_format($tvRev, 0, ',', '.'),
+                        'expansions' => number_format($amenityRev, 0, ',', '.'),
+                    ])
+                ));
             }
 
             $sign = $delta >= 0 ? '+' : '';
@@ -369,7 +369,6 @@ class EconomyController extends Controller
     private function tickMaintenance(Stadium|ClubInfrastructure $structure, Team $team): array
     {
         $wasFailure = (bool) $structure->failure_active;
-        $label      = $structure->typeLabel();
 
         // SIP-0174 #10: applyWeeklyMaintenance() is a no-op while under
         // construction — don't report stale unpaid/failure state for this tick.
@@ -384,27 +383,30 @@ class EconomyController extends Controller
         $newFailure = !$wasFailure && (bool) $structure->failure_active;
 
         if ((int) $team->user_id > 0) {
-            if ($unpaid) {
-                NewsService::create(
-                    (int) $team->user_id,
-                    NewsItem::CAT_FINANCE,
-                    '⚠️',
-                    Yii::t('app', 'Maintenance unpaid: condition is dropping.'),
-                    $label
-                );
-            }
+            UserLanguage::run((int) $team->user_id, static function () use ($structure, $team, $unpaid, $newFailure): void {
+                $label = $structure->typeLabel();
+                if ($unpaid) {
+                    NewsService::create(
+                        (int) $team->user_id,
+                        NewsItem::CAT_FINANCE,
+                        '⚠️',
+                        Yii::t('app', 'Maintenance unpaid: condition is dropping.'),
+                        $label
+                    );
+                }
 
-            if ($newFailure) {
-                NewsService::create(
-                    (int) $team->user_id,
-                    NewsItem::CAT_FINANCE,
-                    '🚨',
-                    Yii::t('app', 'Failure! {name} is damaged and underperforming until repaired.', ['name' => $label]),
-                    '',
-                    '',
-                    1
-                );
-            }
+                if ($newFailure) {
+                    NewsService::create(
+                        (int) $team->user_id,
+                        NewsItem::CAT_FINANCE,
+                        '🚨',
+                        Yii::t('app', 'Failure! {name} is damaged and underperforming until repaired.', ['name' => $label]),
+                        '',
+                        '',
+                        1
+                    );
+                }
+            });
         }
 
         return ['unpaid' => $unpaid, 'newFailure' => $newFailure];
@@ -484,7 +486,7 @@ class EconomyController extends Controller
                 continue;
             }
             try {
-                $digest = \app\components\DigestBuilder::build($team);
+                $digest = UserLanguage::run((int) $team->user_id, static fn () => \app\components\DigestBuilder::build($team));
                 NotificationService::notify(
                     (int) $team->user_id,
                     \app\models\NewsItem::CAT_SYSTEM,
@@ -1317,14 +1319,14 @@ class EconomyController extends Controller
                 if ($player->morale < 25) {
                     $player->morale_low_weeks = (int) $player->morale_low_weeks + 1;
                     if ((int) $player->morale_low_weeks >= 3 && (int) $team->user_id > 0) {
-                        NewsService::create(
+                        UserLanguage::run((int) $team->user_id, static fn () => NewsService::create(
                             (int) $team->user_id,
                             'transfer',
                             '😠',
                             Yii::t('app', 'Transfer request'),
                             Yii::t('app', '{name} is very unhappy and wants to leave.', ['name' => $player->name]),
                             '/player/view?id=' . $player->id
-                        );
+                        ));
                         $player->morale_low_weeks = 0;
                     }
                 } else {
@@ -1638,7 +1640,7 @@ class EconomyController extends Controller
 
                         // Champion trophy for position 1 (rankedTeamIds[0] = first place)
                         if ($idx === 0) {
-                            \app\components\TrophyService::award(
+                            UserLanguage::run((int) $uid, static fn () => \app\components\TrophyService::award(
                                 (int) $uid,
                                 \app\models\ManagerTrophy::TYPE_CHAMPION,
                                 (int) $newSeason - 1,
@@ -1648,7 +1650,7 @@ class EconomyController extends Controller
                                     'comp'   => $competition->name,
                                     'season' => $newSeason - 1,
                                 ])
-                            );
+                            ));
                         }
                     }
                 } catch (\Throwable) {
@@ -1841,23 +1843,21 @@ class EconomyController extends Controller
             $demand->status = WageDemand::STATUS_PENDING;
             $demand->save(false);
 
-            $awardLabel = $awardType === WageDemand::AWARD_TOP_SCORER
-                ? Yii::t('app', 'Top Scorer')
-                : Yii::t('app', 'Top Assist');
-
-            NewsService::create(
+            UserLanguage::run((int) $team->user_id, static fn () => NewsService::create(
                 (int) $team->user_id,
                 'contract',
                 '🏆',
                 Yii::t('app', 'Wage increase request'),
                 Yii::t('app', '{name} was {award} of {comp} and wants a new contract at €{amount}/season. Renew within 14 days or morale will drop.', [
                     'name'   => $player->name,
-                    'award'  => $awardLabel,
+                    'award'  => $awardType === WageDemand::AWARD_TOP_SCORER
+                        ? Yii::t('app', 'Top Scorer')
+                        : Yii::t('app', 'Top Assist'),
                     'comp'   => $competition->getLabel(),
                     'amount' => number_format($marketSalary, 0, ',', '.'),
                 ]),
                 '/player/view?id=' . $playerId
-            );
+            ));
         } else {
             $demand->status = WageDemand::STATUS_ACCEPTED;
             $demand->save(false);
@@ -2634,7 +2634,7 @@ class EconomyController extends Controller
             return;
         }
 
-        NotificationService::notify(
+        UserLanguage::run((int) $buyer->user_id, fn () => NotificationService::notify(
             (int) $buyer->user_id,
             NewsItem::CAT_TRANSFER,
             '🚫',
@@ -2649,7 +2649,7 @@ class EconomyController extends Controller
                 'team' => $lendingTeam->name,
                 'player' => $player->name,
             ])
-        );
+        ));
     }
 
     /**
@@ -3313,24 +3313,26 @@ class EconomyController extends Controller
             ['accept' => $canAccept, 'reason' => $reason] = $this->cpuFriendlyDecision($challenged, (int) $challenge->proposed_at, (int) $challenge->id);
             if (!$canAccept) {
                 $challenge->status = FriendlyChallenge::STATUS_DECLINED;
-                $challenge->decline_reason = $reason;
+                $challenge->decline_reason = Yii::t('app', $reason);
                 $challenge->responded_at = $now;
                 $challenge->save(false, ['status', 'decline_reason', 'responded_at']);
                 $declined++;
 
                 if ($challenger->user_id) {
-                    $title = $challenged->name . " ha declinato l'amichevole";
-                    $body  = (string) $reason;
-                    NotificationService::notify(
-                        (int) $challenger->user_id,
-                        NewsItem::CAT_FRIENDLY,
-                        '-',
-                        $title,
-                        $body,
-                        $this->safeUrl('/friendly/index'),
-                        0,
-                        "📩 <b>{$title}</b>\n{$body}"
-                    );
+                    UserLanguage::run((int) $challenger->user_id, function () use ($challenger, $challenged, $reason): void {
+                        $title = Yii::t('app', '{name} declined the friendly', ['name' => $challenged->name]);
+                        $body  = Yii::t('app', $reason);
+                        NotificationService::notify(
+                            (int) $challenger->user_id,
+                            NewsItem::CAT_FRIENDLY,
+                            '-',
+                            $title,
+                            $body,
+                            $this->safeUrl('/friendly/index'),
+                            0,
+                            "📩 <b>" . NotificationService::tgEscape($title) . "</b>\n" . NotificationService::tgEscape($body)
+                        );
+                    });
                 }
                 continue;
             }
@@ -3343,18 +3345,20 @@ class EconomyController extends Controller
             $accepted++;
 
             if ($challenger->user_id) {
-                $title = $challenged->name . " ha accettato l'amichevole";
-                $body  = sprintf('Partita programmata per %s.', date('d/m H:i', (int) $challenge->proposed_at));
-                NotificationService::notify(
-                    (int) $challenger->user_id,
-                    NewsItem::CAT_FRIENDLY,
-                    '+',
-                    $title,
-                    $body,
-                    $this->safeUrl('/fixture/live', ['id' => (int) $fixture->id]),
-                    1,
-                    "📩 <b>{$title}</b>\n{$body}"
-                );
+                UserLanguage::run((int) $challenger->user_id, function () use ($challenger, $challenged, $challenge, $fixture): void {
+                    $title = Yii::t('app', '{name} accepted the friendly', ['name' => $challenged->name]);
+                    $body  = sprintf(Yii::t('app', 'Match scheduled for %s.'), date('d/m H:i', (int) $challenge->proposed_at));
+                    NotificationService::notify(
+                        (int) $challenger->user_id,
+                        NewsItem::CAT_FRIENDLY,
+                        '+',
+                        $title,
+                        $body,
+                        $this->safeUrl('/fixture/live', ['id' => (int) $fixture->id]),
+                        1,
+                        "📩 <b>" . NotificationService::tgEscape($title) . "</b>\n" . NotificationService::tgEscape($body)
+                    );
+                });
             }
         }
 
@@ -3367,12 +3371,12 @@ class EconomyController extends Controller
     private function cpuFriendlyDecision(Team $team, int $proposedAt, ?int $excludeChallengeId = null): array
     {
         if (FriendlyChallengeService::hasWeeklyFriendlyCommitment((int) $team->id, $proposedAt, $excludeChallengeId)) {
-            return ['accept' => false, 'reason' => "Abbiamo gia' un'amichevole questa settimana"];
+            return ['accept' => false, 'reason' => 'We already have a friendly this week'];
         }
 
         $avgFreshness = FriendlyChallengeService::averageFreshness($team);
         if ($avgFreshness < 70.0) {
-            return ['accept' => false, 'reason' => 'I nostri giocatori hanno bisogno di riposo'];
+            return ['accept' => false, 'reason' => 'Our players need rest'];
         }
 
         $acceptChance = 82;
@@ -3383,7 +3387,7 @@ class EconomyController extends Controller
         }
 
         if (random_int(1, 100) > $acceptChance) {
-            return ['accept' => false, 'reason' => 'Preferiamo concentrarci sul campionato'];
+            return ['accept' => false, 'reason' => 'We prefer to focus on the league'];
         }
 
         return ['accept' => true, 'reason' => ''];
@@ -3488,18 +3492,20 @@ class EconomyController extends Controller
             if ($challenge->save(false)) {
                 $initiated++;
                 if ($target->user_id) {
-                    $title = 'Invito amichevole ricevuto';
-                    $body  = sprintf('%s ti sfida per %s.', $cpuTeam->name, date('d/m H:i', $slot));
-                    NotificationService::notify(
-                        (int) $target->user_id,
-                        NewsItem::CAT_FRIENDLY,
-                        'I',
-                        $title,
-                        $body,
-                        $this->safeUrl('/friendly/index'),
-                        1,
-                        "📩 <b>{$title}</b>\n{$body}"
-                    );
+                    UserLanguage::run((int) $target->user_id, function () use ($target, $cpuTeam, $slot): void {
+                        $title = Yii::t('app', 'Friendly challenge received');
+                        $body  = sprintf(Yii::t('app', '%s challenges you for %s.'), $cpuTeam->name, date('d/m H:i', $slot));
+                        NotificationService::notify(
+                            (int) $target->user_id,
+                            NewsItem::CAT_FRIENDLY,
+                            'I',
+                            $title,
+                            $body,
+                            $this->safeUrl('/friendly/index'),
+                            1,
+                            "📩 <b>" . NotificationService::tgEscape($title) . "</b>\n" . NotificationService::tgEscape($body)
+                        );
+                    });
                 }
             }
         }
@@ -3747,7 +3753,7 @@ class EconomyController extends Controller
 
                 // Notify owner manager
                 if ($ownerTeam?->user_id) {
-                    NotificationService::notify(
+                    UserLanguage::run((int) $ownerTeam->user_id, static fn () => NotificationService::notify(
                         (int) $ownerTeam->user_id,
                         \app\models\NewsItem::CAT_TRANSFER,
                         '↩️',
@@ -3760,12 +3766,12 @@ class EconomyController extends Controller
                         1,
                         '↩️ <b>' . Yii::t('app', 'Loan return') . ":</b> {$player->name}\n"
                         . Yii::t('app', 'Back from {club}.', ['club' => $loanTeam->name ?? '—'])
-                    );
+                    ));
                 }
 
                 // Notify loan club manager
                 if ($loanTeam?->user_id && $loanTeam->user_id !== $ownerTeam?->user_id) {
-                    NotificationService::notify(
+                    UserLanguage::run((int) $loanTeam->user_id, static fn () => NotificationService::notify(
                         (int) $loanTeam->user_id,
                         \app\models\NewsItem::CAT_TRANSFER,
                         '↩️',
@@ -3778,7 +3784,7 @@ class EconomyController extends Controller
                         0,
                         '↩️ <b>' . Yii::t('app', 'Loan ended') . ":</b> {$player->name} "
                         . Yii::t('app', 'returned to {club}.', ['club' => $ownerTeam->name ?? '—'])
-                    );
+                    ));
                 }
             }
 
@@ -3818,13 +3824,13 @@ class EconomyController extends Controller
             ])->execute();
 
             if ($team && $team->user_id) {
-                \app\components\NewsService::create(
+                UserLanguage::run((int) $team->user_id, static fn () => NewsService::create(
                     (int) $team->user_id,
                     \app\models\NewsItem::CAT_SYSTEM,
                     '🧓',
-                    "{$player->name} annuncia il ritiro",
-                    'Il giocatore lascia il calcio professionistico al termine della stagione.'
-                );
+                    Yii::t('app', '{name} announces retirement', ['name' => $player->name]),
+                    Yii::t('app', 'The player is leaving professional football at the end of the season.')
+                ));
             }
 
             PlayerPool::deleteAll(['player_id' => (int) $player->id]);
@@ -3930,7 +3936,7 @@ class EconomyController extends Controller
             $created++;
 
             if ($team->user_id && $offer->sponsor) {
-                NotificationService::notify(
+                UserLanguage::run((int) $team->user_id, fn () => NotificationService::notify(
                     (int) $team->user_id,
                     NewsItem::CAT_FINANCE,
                     '🤝',
@@ -3939,9 +3945,9 @@ class EconomyController extends Controller
                     $this->safeUrl('/sponsor/index'),
                     1,
                     Yii::t('app', '<b>{name}</b> wants to sponsor your club! Check the offer before it expires.', [
-                        'name' => $offer->sponsor->name,
+                        'name' => NotificationService::tgEscape($offer->sponsor->name),
                     ])
-                );
+                ));
             }
         }
 
@@ -4297,25 +4303,34 @@ class EconomyController extends Controller
         }
 
         if ($team->user_id) {
-            $fmtStaff = number_format((int) $winner->bid_amount, 0, ',', '.');
-            if ($existingName !== null) {
-                $fmtFee = number_format($terminationFee, 0, ',', '.');
-                $body = "Ruolo {$staff->role} · costo asta €{$fmtStaff}.\n{$existingName} esonerato (fee €{$fmtFee}).";
-                $push = "✅ Hai vinto l'asta staff per <b>{$staff->name}</b>!\nCosto: €{$fmtStaff}\n{$existingName} esonerato (fee €{$fmtFee}).";
-            } else {
-                $body = "Ruolo {$staff->role} · costo asta €{$fmtStaff}.";
-                $push = "✅ Hai vinto l'asta staff per <b>{$staff->name}</b>!\nCosto: €{$fmtStaff}";
-            }
-            NotificationService::notify(
-                (int) $team->user_id,
-                NewsItem::CAT_STAFF,
-                '🧑‍💼',
-                "Staff assunto: {$staff->name}",
-                $body,
-                $this->safeUrl('/staff/view'),
-                0,
-                $push
-            );
+            UserLanguage::run((int) $team->user_id, function () use ($team, $staff, $winner, $existingName, $terminationFee): void {
+                $fmtStaff = number_format((int) $winner->bid_amount, 0, ',', '.');
+                $body = Yii::t('app', 'Role {role} · auction cost €{amount}.', ['role' => $staff->role, 'amount' => $fmtStaff]);
+                $push = "✅ " . Yii::t('app', 'You won the staff auction for <b>{name}</b>!', ['name' => NotificationService::tgEscape($staff->name)])
+                    . "\n" . Yii::t('app', 'Cost: €{amount}', ['amount' => $fmtStaff]);
+                if ($existingName !== null) {
+                    $dismissed = Yii::t('app', '{name} dismissed (fee €{fee}).', [
+                        'name' => $existingName,
+                        'fee' => number_format($terminationFee, 0, ',', '.'),
+                    ]);
+                    $dismissedTg = Yii::t('app', '{name} dismissed (fee €{fee}).', [
+                        'name' => NotificationService::tgEscape($existingName),
+                        'fee' => number_format($terminationFee, 0, ',', '.'),
+                    ]);
+                    $body .= "\n" . $dismissed;
+                    $push .= "\n" . $dismissedTg;
+                }
+                NotificationService::notify(
+                    (int) $team->user_id,
+                    NewsItem::CAT_STAFF,
+                    '🧑‍💼',
+                    Yii::t('app', 'Staff hired: {name}', ['name' => $staff->name]),
+                    $body,
+                    $this->safeUrl('/staff/view'),
+                    0,
+                    $push
+                );
+            });
         }
         foreach ($bids as $bid) {
             if ((int) $bid->id === (int) $winner->id) {
@@ -4323,16 +4338,20 @@ class EconomyController extends Controller
             }
             $loserTeam = Team::findOne($bid->team_id);
             if ($loserTeam && $loserTeam->user_id) {
-                NotificationService::notify(
-                    (int) $loserTeam->user_id,
-                    NewsItem::CAT_STAFF,
-                    '❌',
-                    "Asta staff persa: {$staff->name}",
-                    "Vincitore: {$team->name}",
-                    '',
-                    0,
-                    "❌ Hai perso l'asta staff per <b>{$staff->name}</b>.\nVincitore: {$team->name}"
-                );
+                UserLanguage::run((int) $loserTeam->user_id, static function () use ($loserTeam, $staff, $team): void {
+                    $winnerLine = Yii::t('app', 'Winner: {team}', ['team' => $team->name]);
+                    $winnerLineTg = Yii::t('app', 'Winner: {team}', ['team' => NotificationService::tgEscape($team->name)]);
+                    NotificationService::notify(
+                        (int) $loserTeam->user_id,
+                        NewsItem::CAT_STAFF,
+                        '❌',
+                        Yii::t('app', 'Staff auction lost: {name}', ['name' => $staff->name]),
+                        $winnerLine,
+                        '',
+                        0,
+                        "❌ " . Yii::t('app', 'You lost the staff auction for <b>{name}</b>.', ['name' => NotificationService::tgEscape($staff->name)]) . "\n" . $winnerLineTg
+                    );
+                });
             }
         }
 
@@ -4471,24 +4490,25 @@ class EconomyController extends Controller
         if ($team->user_id) {
             $fmtBid  = number_format((int) $winner->bid_amount, 0, ',', '.');
             $fmtPay  = number_format((int) $sponsor->base_payment, 0, ',', '.');
-            $title = $isRenewal
-                ? Yii::t('app', 'Sponsor renewed: {name}', ['name' => $sponsor->name])
-                : Yii::t('app', 'Sponsor acquired: {name}', ['name' => $sponsor->name]);
-            $body = $isRenewal
-                ? Yii::t('app', 'Renewal auction won with €{amount}.', ['amount' => $fmtBid])
-                : Yii::t('app', 'Auction won with €{amount}.', ['amount' => $fmtBid]);
-            NotificationService::notify(
+            $link    = $this->safeUrl('/sponsor/index');
+            UserLanguage::run((int) $team->user_id, static fn () => NotificationService::notify(
                 (int) $team->user_id,
                 NewsItem::CAT_FINANCE,
                 '🤝',
-                $title,
-                $body,
-                $this->safeUrl('/sponsor/index'),
-                1,
                 $isRenewal
-                    ? Yii::t('app', 'You renewed the sponsor auction for <b>{name}</b>!<br>Income: €{amount}/season', ['name' => $sponsor->name, 'amount' => $fmtPay])
-                    : Yii::t('app', 'You won the sponsor auction for <b>{name}</b>!<br>Income: €{amount}/season', ['name' => $sponsor->name, 'amount' => $fmtPay])
-            );
+                    ? Yii::t('app', 'Sponsor renewed: {name}', ['name' => $sponsor->name])
+                    : Yii::t('app', 'Sponsor acquired: {name}', ['name' => $sponsor->name]),
+                $isRenewal
+                    ? Yii::t('app', 'Renewal auction won with €{amount}.', ['amount' => $fmtBid])
+                    : Yii::t('app', 'Auction won with €{amount}.', ['amount' => $fmtBid]),
+                $link,
+                1,
+                // Telegram HTML has no line-break tag: lines are joined with a plain newline.
+                ($isRenewal
+                    ? Yii::t('app', 'You renewed the sponsor auction for <b>{name}</b>!', ['name' => NotificationService::tgEscape($sponsor->name)])
+                    : Yii::t('app', 'You won the sponsor auction for <b>{name}</b>!', ['name' => NotificationService::tgEscape($sponsor->name)]))
+                    . "\n" . Yii::t('app', 'Income: €{amount}/season', ['amount' => $fmtPay])
+            ));
         }
         foreach ($bids as $bid) {
             if ((int) $bid->id === (int) $winner->id) {
@@ -4496,21 +4516,25 @@ class EconomyController extends Controller
             }
             $loserTeam = Team::findOne($bid->team_id);
             if ($loserTeam && $loserTeam->user_id) {
-                NotificationService::notify(
-                    (int) $loserTeam->user_id,
-                    NewsItem::CAT_FINANCE,
-                    '❌',
-                    "Asta sponsor persa: {$sponsor->name}",
-                    "Vincitore: {$team->name}",
-                    '',
-                    0,
-                    "❌ Hai perso l'asta sponsor per <b>{$sponsor->name}</b>.\nVincitore: {$team->name}"
-                );
+                UserLanguage::run((int) $loserTeam->user_id, static function () use ($loserTeam, $sponsor, $team): void {
+                    $winnerLine = Yii::t('app', 'Winner: {team}', ['team' => $team->name]);
+                    $winnerLineTg = Yii::t('app', 'Winner: {team}', ['team' => NotificationService::tgEscape($team->name)]);
+                    NotificationService::notify(
+                        (int) $loserTeam->user_id,
+                        NewsItem::CAT_FINANCE,
+                        '❌',
+                        Yii::t('app', 'Sponsor auction lost: {name}', ['name' => $sponsor->name]),
+                        $winnerLine,
+                        '',
+                        0,
+                        "❌ " . Yii::t('app', 'You lost the sponsor auction for <b>{name}</b>.', ['name' => NotificationService::tgEscape($sponsor->name)]) . "\n" . $winnerLineTg
+                    );
+                });
             }
         }
 
         if ($displacedTeam && (int) $displacedTeam->id !== (int) $team->id && $displacedTeam->user_id) {
-            NotificationService::notify(
+            UserLanguage::run((int) $displacedTeam->user_id, fn () => NotificationService::notify(
                 (int) $displacedTeam->user_id,
                 NewsItem::CAT_FINANCE,
                 '⚠️',
@@ -4518,8 +4542,8 @@ class EconomyController extends Controller
                 Yii::t('app', 'Another club won the contract.'),
                 $this->safeUrl('/sponsor/index'),
                 1,
-                Yii::t('app', 'You lost the sponsor contract for <b>{name}</b>.', ['name' => $sponsor->name])
-            );
+                Yii::t('app', 'You lost the sponsor contract for <b>{name}</b>.', ['name' => NotificationService::tgEscape($sponsor->name)])
+            ));
         }
 
         return ['resolved' => count($bids), 'won' => 1, 'lost' => max(0, count($bids) - 1)];
@@ -5233,23 +5257,26 @@ class EconomyController extends Controller
             return;
         }
 
-        $tierName = Competition::TIER_NAMES[(int)$toCompetition->tier] ?? $toCompetition->getLabel();
-        $title = $isPromotion
-            ? "Promozione in {$tierName}"
-            : "Retrocessione in {$tierName}";
-        $body = $isPromotion
-            ? sprintf('%s sale da %s a %s.', $team->name, $fromCompetition->getLabel(), $toCompetition->getLabel())
-            : sprintf('%s scende da %s a %s.', $team->name, $fromCompetition->getLabel(), $toCompetition->getLabel());
+        UserLanguage::run((int) $team->user_id, static function () use ($team, $fromCompetition, $toCompetition, $isPromotion): void {
+            $tierName = Competition::TIER_NAMES[(int)$toCompetition->tier] ?? $toCompetition->getLabel();
+            $title = $isPromotion
+                ? Yii::t('app', 'Promoted to {division}', ['division' => $tierName])
+                : Yii::t('app', 'Relegated to {division}', ['division' => $tierName]);
+            $params = ['team' => $team->name, 'from' => $fromCompetition->getLabel(), 'to' => $toCompetition->getLabel()];
+            $body = $isPromotion
+                ? Yii::t('app', '{team} moves up from {from} to {to}.', $params)
+                : Yii::t('app', '{team} moves down from {from} to {to}.', $params);
 
-        NewsService::create(
-            (int) $team->user_id,
-            NewsItem::CAT_SYSTEM,
-            $isPromotion ? '⬆️' : '⬇️',
-            $title,
-            $body,
-            'index.php?r=standing%2Findex&competitionId=' . (int) $toCompetition->id,
-            1
-        );
+            NewsService::create(
+                (int) $team->user_id,
+                NewsItem::CAT_SYSTEM,
+                $isPromotion ? '⬆️' : '⬇️',
+                $title,
+                $body,
+                'index.php?r=standing%2Findex&competitionId=' . (int) $toCompetition->id,
+                1
+            );
+        });
     }
 
     private function findTargetCompetition(Competition $sourceCompetition, int $targetTier): ?Competition

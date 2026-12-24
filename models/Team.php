@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\models;
 
 use app\components\NotificationService;
+use app\components\UserLanguage;
 use Yii;
 use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveRecord;
@@ -195,7 +196,7 @@ class Team extends ActiveRecord
         parent::afterSave($insert, $changedAttributes);
 
         if ($this->_bankruptUserId > 0) {
-            NotificationService::notify(
+            UserLanguage::run($this->_bankruptUserId, fn () => NotificationService::notify(
                 $this->_bankruptUserId,
                 NewsItem::CAT_FINANCE,
                 '💀',
@@ -204,7 +205,7 @@ class Team extends ActiveRecord
                 '/bankruptcy/index',
                 1,
                 '💀 <b>' . Yii::t('app', 'Club bankruptcy') . "</b>\n" . Yii::t('app', 'Budget collapsed below zero. The club was taken over by CPU.')
-            );
+            ));
             Yii::$app->db->createCommand()->update(
                 '{{%user}}',
                 [

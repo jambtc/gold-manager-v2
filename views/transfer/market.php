@@ -410,7 +410,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                                         </td>
                                         <td>
                                             <?php if ($isFlash): ?>
-                                                <span class="badge" style="background:rgba(251,191,36,.2);color:#fbbf24;font-size:.74rem;border:1px solid rgba(251,191,36,.4)">⚡ Flash</span>
+                                                <span class="badge" style="background:rgba(251,191,36,.2);color:#fbbf24;font-size:.74rem;border:1px solid rgba(251,191,36,.4)">⚡ <?= Yii::t('app', 'Flash') ?></span>
                                             <?php elseif ($kind === 'market'): ?>
                                                 <span class="badge bg-secondary" style="font-size:.74rem"><?= Yii::t('app', 'Free agent') ?></span>
                                             <?php elseif ($transfer && $transfer->transfer_type === \app\models\Transfer::TYPE_LOAN): ?>

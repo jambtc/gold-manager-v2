@@ -50,12 +50,15 @@
   display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
   border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--text-secondary); cursor: pointer; flex: 0 0 auto;
 }
-.gm-identity { margin-left: auto; display: flex; align-items: center; gap: .6rem; flex: 0 0 auto; }
-.gm-identity form { display: flex; align-items: center; margin: 0; }
-.gm-identity .gm-who-link { display: flex; align-items: center; gap: .6rem; text-decoration: none; }
-.gm-identity .gm-who { text-align: right; line-height: 1.1; }
+/* The identity block may shrink: a long username is cut with an ellipsis instead of
+   wrapping and pushing the logout button off screen (issue #36). */
+.gm-identity { margin-left: auto; display: flex; align-items: center; gap: .6rem; flex: 0 1 auto; min-width: 0; }
+.gm-identity form { display: flex; align-items: center; margin: 0; flex: 0 0 auto; }
+.gm-identity .gm-who-link { display: flex; align-items: center; gap: .6rem; text-decoration: none; min-width: 0; }
+.gm-identity .gm-who { text-align: right; line-height: 1.1; min-width: 0; }
 .gm-identity .gm-who small { display: block; color: var(--text-secondary); font-size: .72rem; }
-.gm-identity .gm-who strong { color: var(--gold); font-size: .8rem; }
+.gm-identity .gm-who strong { display: block; color: var(--gold); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16ch; }
+.gm-identity .gm-logout { min-width: 32px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; }
 .gm-identity .gm-crest { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: #0b1320 center/70% no-repeat; flex-shrink: 0; }
 .gm-identity .gm-logout { color: var(--text-secondary); font-size: .95rem; text-decoration: none; }
 .gm-identity .gm-logout:hover { color: var(--accent-red); }
@@ -68,6 +71,11 @@
   .gm-icon-nav { display: none; }
 
   main.gm-has-bottom-nav { padding-bottom: 70px; }
+  /* The fixed bar sits over the end of the page: the footer comes after main, so it needs
+     its own room (beats Bootstrap's py-4 utility) or the bar covers it (issue #36). */
+  main.gm-has-bottom-nav ~ footer#footer { padding-bottom: calc(1.5rem + 72px + env(safe-area-inset-bottom, 0px)) !important; }
+  .gm-identity .gm-who strong { max-width: 11ch; }
+  .gm-identity .gm-crest { display: none; }
 
   .gm-bottom-nav {
     display: flex; align-items: stretch; gap: .4rem;
@@ -102,33 +110,38 @@
   .gbn-idle-label i { color: var(--gold); font-size: .85rem; }
   .gm-bottom-nav.is-idle .gbn-idle-label { display: flex; }
 
+  /* Open menu: every section on screen at once, in a grid that grows the bar upward,
+     instead of a hidden-scrollbar strip whose last items were cut off (issues #29, #36). */
+  .gm-bottom-nav.is-open, .gm-bottom-nav.is-group { align-items: flex-end; }
+  .gm-bottom-nav.is-open .gbn-main, .gm-bottom-nav.is-group .gbn-main { min-height: 52px; }
+  .gm-bottom-nav.is-open .gbn-divider, .gm-bottom-nav.is-group .gbn-divider { align-self: stretch; }
   .gbn-categories {
-    display: none; align-items: stretch; gap: .15rem; overflow-x: auto; overflow-y: hidden;
-    scrollbar-width: none; -ms-overflow-style: none; scroll-snap-type: x proximity;
+    display: none; gap: .2rem; width: 100%;
+    grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
   }
-  .gbn-categories::-webkit-scrollbar { display: none; }
-  .gm-bottom-nav.is-open .gbn-categories { display: flex; }
+  .gm-bottom-nav.is-open .gbn-categories { display: grid; }
   .gbn-cat-btn {
-    flex: 0 0 auto; width: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: .15rem; border: none; background: none; color: var(--text-secondary); cursor: pointer; border-radius: .6rem;
     text-decoration: none; scroll-snap-align: start; position: relative; padding: .2rem .15rem;
   }
   .gbn-cat-btn i { font-size: 1.05rem; }
-  .gbn-cat-btn small { font-size: .7rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  /* Labels may take two lines in the grid rather than being cut ("Allenamento"). */
+  .gbn-cat-btn small { font-size: .66rem; font-weight: 600; line-height: 1.1; text-align: center; hyphens: auto; overflow-wrap: break-word; max-width: 100%; }
   .gbn-cat-btn:active, .gbn-cat-btn.current { color: var(--gold); background: rgba(245,158,11,.1); }
   .gbn-cat-btn .gbn-badge {
     position: absolute; top: 2px; right: 10px; background: var(--accent-red); color: #fff; border-radius: 50%;
     font-size: .5rem; font-weight: 900; width: 13px; height: 13px; display: flex; align-items: center; justify-content: center;
   }
 
-  .gbn-children { display: none; align-items: stretch; gap: .2rem; flex: 1 1 auto; }
-  .gbn-children.gbn-active { display: flex; }
+  .gbn-children { display: none; gap: .2rem; width: 100%; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
+  .gbn-children.gbn-active { display: grid; }
   .gbn-child-btn {
-    flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: .15rem; border: none; background: none; color: var(--text-secondary); cursor: pointer; border-radius: .6rem;
     text-decoration: none; min-width: 0; padding: .2rem .1rem;
   }
   .gbn-child-btn i { font-size: 1.05rem; }
-  .gbn-child-btn small { font-size: .7rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .gbn-child-btn small { font-size: .66rem; font-weight: 600; line-height: 1.1; text-align: center; hyphens: auto; overflow-wrap: break-word; max-width: 100%; }
   .gbn-child-btn:active, .gbn-child-btn.current { color: var(--gold); background: rgba(245,158,11,.1); }
 }

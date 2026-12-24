@@ -7,6 +7,9 @@ $config = [
     'id' => 'basic-console',
     'basePath' => dirname(__DIR__),
     'controllerNamespace' => 'app\commands',
+    // Same default as config/web.php. News and emails for a manager use that manager's
+    // saved language instead (components/UserLanguage.php).
+    'language' => 'it-IT',
     'aliases' => [
         '@bower' => '@vendor/bower-asset',
         '@npm'   => '@vendor/npm-asset',

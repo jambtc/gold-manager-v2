@@ -36,6 +36,8 @@ final class TransferNotificationServiceTest extends \Codeception\Test\Unit
                 'username' => $username,
                 'password_hash' => 'x',
                 'auth_key' => 'test-auth-key-' . $id,
+                // The texts are built in the recipient's language: these managers read English.
+                'language' => 'en-US',
                 'telegram_enabled' => 0,
                 'created_at' => $now,
                 'updated_at' => $now,

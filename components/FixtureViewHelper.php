@@ -247,21 +247,13 @@ final class FixtureViewHelper
             $lang = in_array((string) $fixture->language, ['it-IT', 'en-US'], true)
                 ? (string) $fixture->language
                 : 'it-IT';
-            $weatherKey = ['sunny', 'cloudy', 'rainy', 'windy'][mt_rand(0, 3)];
-            $weather = $lang === 'en-US'
-                ? ['sunny' => 'sunny', 'cloudy' => 'cloudy', 'rainy' => 'rainy', 'windy' => 'windy'][$weatherKey]
-                : ['sunny' => 'soleggiato', 'cloudy' => 'nuvoloso', 'rainy' => 'piovoso', 'windy' => 'ventoso'][$weatherKey];
-            $field = $lang === 'en-US'
-                ? match ($weatherKey) {
-                    'rainy' => 'a damp pitch with a fast ball',
-                    'windy' => 'gusty wind across the pitch',
-                    default => 'a pitch in good condition',
-                }
-                : match ($weatherKey) {
-                    'rainy' => 'terreno umido e palla veloce',
-                    'windy' => 'vento a raffiche sul terreno di gioco',
-                    default => 'terreno in buone condizioni',
-                };
+            // SIP-0315: the stored weather code (assigned now if still missing), narrated
+            // in the fixture language like the Go pre-match.
+            $weatherCode = MatchWeather::ensureFor($fixture) ?? MatchWeather::NEUTRAL;
+            [$weather, $field] = UserLanguage::runIn($lang, static fn (): array => [
+                mb_strtolower((string) MatchWeather::label($weatherCode)),
+                (string) MatchWeather::pitchLabel($weatherCode),
+            ]);
             // SIP-0289 DEP-10: operative capacity (built minus active seat damage).
             $cap = $fixture->homeTeam->stadium?->operativeCapacity() ?? 20000;
             $spectators = mt_rand((int) ($cap * 0.55), $cap);
@@ -275,7 +267,7 @@ final class FixtureViewHelper
                     '_lang' => $lang,
                     'home_team' => $home,
                     'away_team' => $away,
-                    'stadium' => (string) ($fixture->homeTeam->stadium?->name ?? ($lang === 'en-US' ? 'Municipal Stadium' : 'Stadio Comunale')),
+                    'stadium' => (string) ($fixture->homeTeam->stadium->name ?? ($lang === 'en-US' ? 'Municipal Stadium' : 'Stadio Comunale')),
                     'competition' => (string) $fixture->competition->name,
                     'spectators' => number_format($spectators, 0, ',', '.'),
                     'weather' => $weather,
@@ -401,10 +393,15 @@ final class FixtureViewHelper
             ->where(['competition_id' => $competition->id])
             ->orderBy(new Expression('points DESC, (goals_for - goals_against) DESC, goals_for DESC'))
             ->one();
-        if (!$leaderStanding || !$leaderStanding->team) {
+        if (!$leaderStanding) {
             return $result;
         }
-        $result['team'] = $leaderStanding->team;
+        /** @var Team|null $leaderTeam the relation is missing if the team row was removed */
+        $leaderTeam = $leaderStanding->team;
+        if ($leaderTeam === null) {
+            return $result;
+        }
+        $result['team'] = $leaderTeam;
 
         $result['fixture'] = Fixture::find()
             ->where(['competition_id' => $competition->id])
@@ -460,7 +457,7 @@ final class FixtureViewHelper
      * @param int|null $kickoffFixtureId when given (a FINISHED fixture), slots are resolved back
      *   to who started the match — see kickoffSubstitutionMap. Omit for a live/in-progress match,
      *   where the current lineup IS the correct thing to show.
-     * @return array<int, array{name: string, number: int, position: string}>
+     * @return array<int, array{player_id: int, name: string, number: int, position: string, ovr: int, condition: int, age: int, form: int}>
      */
     public static function loadFormationSlots(int $teamId, ?int $snapshotFormationId, ?int $kickoffFixtureId = null, ?string $kickoffSide = null): array
     {
