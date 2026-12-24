@@ -22,7 +22,7 @@ $this->title = Yii::t('app', 'Replay') . ': ' . $fixture->homeTeam->name . ' - '
 FixtureReplayAsset::register($this);
 $this->registerJsFile('https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js');
 
-$sideLabel = ['L' => 'fascia sx', 'C' => 'centro', 'R' => 'fascia dx'];
+$sideLabel = ['L' => Yii::t('app', 'left wing'), 'C' => Yii::t('app', 'centre'), 'R' => Yii::t('app', 'right wing')];
 
 $subInIds = [];
 foreach ($existingEvents as $ev) {
