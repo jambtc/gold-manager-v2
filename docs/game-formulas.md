@@ -689,6 +689,12 @@ delle azioni pericolose:
 
 - `baseGoalThreshold = GM_GOAL_THRESHOLD` (`2.2` default; valore maggiore = piu gol)
 - `effectiveEffort = effort dichiarato`, ma se una squadra vince di 3 goal viene cappato a `60`, se vince di 4+ goal viene cappato a `45`
+- SIP-0201: dopo il cap di Gestione Tattica, `effectiveEffort` subisce un decadimento temporale solo dopo il minuto 60, in funzione della freshness live della squadra:
+  - `progress = min(1, (minuto-60)/30)` (0 fino al 60', 1 al 90')
+  - `fatigue = 1 - freshnessMedia/100`
+  - `decayFactor = 1 - progress*fatigue*0.50`
+  - `effectiveEffort = round(effectiveEffort * decayFactor)`, con un floor minimo di `30`
+  - una squadra fresca (freshness alta) decade poco anche a fine partita; una squadra esausta a minuto 80-90 può perdere fino a circa il 20-25% dell'effort dichiarato
 - `effortGoalMod = clamp(0.88 + effectiveEffort/100 * 0.20, 0.88, 1.08)`
 - `eventPaceMod = clamp(0.90 + effectiveEffort/100 * 0.20, 0.90, 1.10)`
 - `freshnessGoalMod`:
