@@ -43,7 +43,7 @@ class OrchestratorController extends Controller
             'market-resolve', 'market-refresh', 'flash-refresh',
             'run-youth-fixtures', 'cup-progress', 'assign-weather', 'rebuild-reputation',
             'notification-dispatch', 'pre-match-notifications', 'daily-digest',
-            'pay-wages', 'daily-training', 'weekly-recovery',
+            'pay-wages', 'settle-wages', 'daily-training', 'weekly-recovery',
             'loan-returns', 'auto-rollover', 'expansion-pool',
             'cpu-formations', 'cpu-formation-refresh', 'scouting', 'scouting-recommend',
             'expire-friendlies',
@@ -101,6 +101,11 @@ class OrchestratorController extends Controller
     public function actionAssignWeather(): Response
     {
         return $this->job(fn() => OrchestratorTaskBridge::assignWeather());
+    }
+
+    public function actionSettleWages(): Response
+    {
+        return $this->job(fn() => OrchestratorTaskBridge::settleWages());
     }
 
     public function actionRebuildReputation(): Response

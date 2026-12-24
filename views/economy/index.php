@@ -8,12 +8,14 @@ declare(strict_types=1);
 /** @var int $staffWages */
 /** @var float $weeklyStadiumIncome */
 /** @var float $weeklySponsorIncome */
+/** @var int $weeklyTvRights */
 /** @var int $weeklyAmenityIncome */
 /** @var int $stadiumMaintenance */
 /** @var int $infrastructureMaintenance */
 /** @var int $seasonDays */
 /** @var int $actualIncome */
 /** @var int $actualExpenses */
+/** @var app\models\TeamWageDue|null $wageDue */
 
 use app\assets\EconomyIndexAsset;
 use yii\helpers\Html;
@@ -29,7 +31,7 @@ $this->params['breadcrumbs'][] = $this->title;
 $weeklyWageBill = ($playerWages + $staffWages) / $seasonDays * 7;
 // SIP-0172: weekly maintenance (stadium + infrastructures) is part of fixed expenses.
 $totalExpenses = $weeklyWageBill + $stadiumMaintenance + $infrastructureMaintenance;
-$totalIncome = $weeklyStadiumIncome + $weeklySponsorIncome + ($weeklyTvRights ?? 0) + ($weeklyAmenityIncome ?? 0);
+$totalIncome = $weeklyStadiumIncome + $weeklySponsorIncome + $weeklyTvRights + $weeklyAmenityIncome;
 $netBalance = $totalIncome - $totalExpenses;
 $cashBalance = (int) $team->budget;
 $academyBudget = (int) $team->academy_budget;
@@ -66,6 +68,34 @@ $actualNet = $actualIncome - $actualExpenses;
                     <div class="economy-alert-actions">
                         <a href="<?= Url::to(['/bank/index']) ?>" class="btn btn-gold"><i class="bi bi-bank me-1"></i><?= Yii::t('app', 'Go to Bank') ?></a>
                         <a href="<?= Url::to(['/economy/movements']) ?>" class="btn btn-outline-gold"><?= Yii::t('app', 'View movements') ?></a>
+                    </div>
+                </section>
+            </div>
+        <?php endif ?>
+
+        <?php if ($wageDue !== null):
+            /* SIP-0317: the manager pays the player wages within 48 hours; paying on time lifts morale. */
+            $dueAmount = (int) $wageDue->amount;
+            $dueAmountLabel = '€' . number_format($dueAmount, 0, ',', '.');
+            $canPayWages = $cashBalance >= $dueAmount; ?>
+            <div class="col-12">
+                <section class="economy-alert is-wages" aria-labelledby="wage-due-title">
+                    <div class="economy-alert-icon" aria-hidden="true"><i class="bi bi-cash-coin"></i></div>
+                    <div class="economy-alert-text">
+                        <h2 id="wage-due-title"><?= Html::encode(Yii::t('app', 'Player wages due: {amount}', ['amount' => $dueAmountLabel])) ?></h2>
+                        <p><?= Html::encode(Yii::t('app', 'Pay by {date} to lift squad morale. After that the wages are charged automatically and morale drops.', ['date' => date('d/m H:i', (int) $wageDue->due_at)])) ?></p>
+                        <?php if (!$canPayWages): ?>
+                            <p class="economy-alert-note"><?= Html::encode(Yii::t('app', 'Cash balance is not enough to pay now.')) ?></p>
+                        <?php endif; ?>
+                    </div>
+                    <div class="economy-alert-actions">
+                        <?= Html::beginForm(['/economy/pay-wages'], 'post') ?>
+                        <?= Html::submitButton('<i class="bi bi-check2-circle me-1" aria-hidden="true"></i>' . Html::encode(Yii::t('app', 'Pay now')), [
+                            'class' => 'btn btn-gold',
+                            'disabled' => !$canPayWages,
+                            'data-gm-confirm' => Yii::t('app', 'Pay {amount} of player wages now?', ['amount' => $dueAmountLabel]),
+                        ]) ?>
+                        <?= Html::endForm() ?>
                     </div>
                 </section>
             </div>
@@ -166,11 +196,11 @@ $actualNet = $actualIncome - $actualExpenses;
                     </li>
                     <li>
                         <span class="text-muted-gm">📺 <?= Yii::t('app', 'TV Rights') ?></span>
-                        <span class="text-white fw-bold">€<?= number_format($weeklyTvRights ?? 0, 0, ',', '.') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($weeklyTvRights, 0, ',', '.') ?></span>
                     </li>
                     <li>
                         <span class="text-muted-gm"><?= Yii::t('app', 'Stadium Amenities') ?></span>
-                        <span class="text-white fw-bold">€<?= number_format($weeklyAmenityIncome ?? 0, 0, ',', '.') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($weeklyAmenityIncome, 0, ',', '.') ?></span>
                     </li>
                     <li class="border-top border-secondary mt-3 pt-3">
                         <span class="text-white fw-bold"><?= Yii::t('app', 'Total Revenue') ?></span>

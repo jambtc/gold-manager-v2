@@ -20,6 +20,7 @@ use app\components\FreeAgentAuctionService;
 use app\components\FreeAgentGenerator;
 use app\components\PlayerAttributeHelper;
 use app\components\YouthAcademyService;
+use app\components\WagePaymentService;
 use app\components\ScoutingService;
 use app\components\SeasonHelper;
 use app\components\TrainingRoleHelper;
@@ -166,6 +167,16 @@ class EconomyController extends Controller
             // Wages settle once per weekly pay period, not daily.
             $playerWages = $isWageDay ? SeasonHelper::periodicWage($team->playerWageBill()) : 0;
             $staffWages  = $isWageDay ? SeasonHelper::periodicWage($team->staffWageBill()) : 0;
+            // SIP-0317: a managed team pays its player wages itself within 48 hours.
+            // Opened before the budget is touched here, and the team reloaded, because
+            // closing an older due charges the budget directly in the database.
+            $wagesDue = 0;
+            if ($playerWages > 0 && WagePaymentService::isManaged($team)) {
+                WagePaymentService::openDue($team, $playerWages, $now);
+                $team->refresh();
+                $wagesDue = $playerWages;
+                $playerWages = 0;
+            }
             $matchRev = 0;
             $sponsorRev = 0;
             $academyBonus = 0;
@@ -234,6 +245,15 @@ class EconomyController extends Controller
 
             // SIP-0050: finance news for human managers
             if ($team->user_id) {
+                $balanceParams = [
+                    'due' => number_format($wagesDue, 0, ',', '.'),
+                    'players' => number_format($playerWages, 0, ',', '.'),
+                    'staff' => number_format($staffWages, 0, ',', '.'),
+                    'tickets' => number_format($matchRev, 0, ',', '.'),
+                    'sponsor' => number_format($sponsorRev, 0, ',', '.'),
+                    'tv' => number_format($tvRev, 0, ',', '.'),
+                    'expansions' => number_format($amenityRev, 0, ',', '.'),
+                ];
                 UserLanguage::run((int) $team->user_id, static fn () => NewsService::create(
                     (int)$team->user_id,
                     \app\models\NewsItem::CAT_FINANCE,
@@ -241,14 +261,9 @@ class EconomyController extends Controller
                     $delta >= 0
                         ? Yii::t('app', 'Weekly balance: +€{amount}', ['amount' => number_format($delta, 0, ',', '.')])
                         : Yii::t('app', 'Weekly balance: −€{amount}', ['amount' => number_format(abs($delta), 0, ',', '.')]),
-                    Yii::t('app', 'Players −€{players} | Staff −€{staff} | Tickets +€{tickets} | Sponsor +€{sponsor} | TV +€{tv} | Expansions +€{expansions}', [
-                        'players' => number_format($playerWages, 0, ',', '.'),
-                        'staff' => number_format($staffWages, 0, ',', '.'),
-                        'tickets' => number_format($matchRev, 0, ',', '.'),
-                        'sponsor' => number_format($sponsorRev, 0, ',', '.'),
-                        'tv' => number_format($tvRev, 0, ',', '.'),
-                        'expansions' => number_format($amenityRev, 0, ',', '.'),
-                    ])
+                    $wagesDue > 0
+                        ? Yii::t('app', 'Players €{due} to pay within 48 hours | Staff −€{staff} | Tickets +€{tickets} | Sponsor +€{sponsor} | TV +€{tv} | Expansions +€{expansions}', $balanceParams)
+                        : Yii::t('app', 'Players −€{players} | Staff −€{staff} | Tickets +€{tickets} | Sponsor +€{sponsor} | TV +€{tv} | Expansions +€{expansions}', $balanceParams)
                 ));
             }
 
