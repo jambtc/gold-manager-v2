@@ -46,7 +46,7 @@ $minuteStr = $ev->type === 'pre_match' ? 'PRE' : ($isKickoff ? '0' : ($ev->type 
             <?php endif; ?>
             <span style="font-weight:700;font-size:.75rem;letter-spacing:.04em;color:<?= $labelColor ?>"><?= \yii\helpers\Html::encode($ev->type === 'goal_restart' ? Yii::t('app', 'PLAY RESTARTS') : strtoupper(str_replace('_', ' ', (string) $ev->type))) ?></span>
             <?php if ($talent): ?>
-                <?= \app\components\UiIconHelper::renderTalentBadge($talent, Yii::t('app', ucfirst(str_replace('_', ' ', $talent))), max(1, (int) ($detail['talent_level'] ?? 1)), 11) ?>
+                <?= \app\components\UiIconHelper::renderTalentBadge($talent, Yii::t('app', \app\components\PlayerAttributeHelper::talentDefinitions()[$talent]['label'] ?? ucfirst(str_replace('_', ' ', $talent))), max(1, (int) ($detail['talent_level'] ?? 1)), 11) ?>
             <?php endif; ?>
             <?php if ($hs !== null): ?>
                 <span style="font-weight:700;color:var(--gold);font-size:.75rem"><?= \yii\helpers\Html::encode((string) $hs) ?>–<?= \yii\helpers\Html::encode((string) $as) ?></span>

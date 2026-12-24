@@ -1699,16 +1699,21 @@
         box.style.cssText = 'max-width:var(--gm-pitch-width, 460px);margin:.75rem auto 0;padding:.5rem 0;font-size:.7rem;color:#cbd5e1';
         box.innerHTML =
             '<div class="d-flex align-items-center justify-content-between mb-1">'
-            + '<span class="text-white fw-bold" style="font-size:.72rem"><i class="bi bi-badge-3d text-gold me-1"></i>Vista 3D</span>'
+            + '<span class="text-white fw-bold" style="font-size:.72rem"><i class="bi bi-badge-3d text-gold me-1" aria-hidden="true"></i><span id="p3d-title"></span></span>'
             + '<button type="button" id="p3d-reset" class="btn btn-outline-secondary btn-sm p-0 d-inline-flex align-items-center justify-content-center" style="width:26px;height:26px;flex:none"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>'
             + '</div>'
-            + '<label style="display:block">Altezza (Y): <span id="p3d-y-val"></span>'
+            + '<label style="display:block"><span id="p3d-y-label"></span>: <span id="p3d-y-val"></span>'
             + '<input type="range" id="p3d-y" min="0" max="100" step="0.1" style="width:100%"></label>'
-            + '<label style="display:block">Distanza (Z): <span id="p3d-z-val"></span>'
+            + '<label style="display:block"><span id="p3d-z-label"></span>: <span id="p3d-z-val"></span>'
             + '<input type="range" id="p3d-z" min="0" max="100" step="0.1" style="width:100%"></label>'
-            + '<label style="display:block">Rotazione: <span id="p3d-r-val"></span>&deg;'
+            + '<label style="display:block"><span id="p3d-r-label"></span>: <span id="p3d-r-val"></span>&deg;'
             + '<input type="range" id="p3d-r" min="-180" max="180" step="1" style="width:100%"></label>';
         host.appendChild(box);
+        // Translated labels come from the view (data-* on the host) and are set as text, never as HTML.
+        el('p3d-title').textContent = host.getAttribute('data-title') || '3D view';
+        el('p3d-y-label').textContent = host.getAttribute('data-height-label') || 'Height (Y)';
+        el('p3d-z-label').textContent = host.getAttribute('data-distance-label') || 'Distance (Z)';
+        el('p3d-r-label').textContent = host.getAttribute('data-rotation-label') || 'Rotation';
         var yI = el('p3d-y'), zI = el('p3d-z'), rI = el('p3d-r');
         var reset = el('p3d-reset');
         var resetLabel = host.getAttribute('data-reset-label') || 'Reset';

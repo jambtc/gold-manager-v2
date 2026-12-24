@@ -39,6 +39,10 @@ foreach ($slotSets as $side => $slots) {
     <div id="pitch-3d-wrap" hidden>
         <div id="pitch-3d-canvas" style="width:100%;max-width:<?= $pitchMaxWidth ?>px;aspect-ratio:2/3;margin:0 auto;border-radius:.5rem;overflow:hidden"></div>
         <div id="pitch-3d-controls" data-reset-label="<?= Html::encode(Yii::t('app', 'Reset')) ?>"
+             data-title="<?= Html::encode(Yii::t('app', '3D view')) ?>"
+             data-height-label="<?= Html::encode(Yii::t('app', 'Height (Y)')) ?>"
+             data-distance-label="<?= Html::encode(Yii::t('app', 'Distance (Z)')) ?>"
+             data-rotation-label="<?= Html::encode(Yii::t('app', 'Rotation')) ?>"
              data-pan-label="<?= Html::encode(Yii::t('app', 'Vertical framing')) ?>"
              data-pan-up="<?= Html::encode(Yii::t('app', 'Up')) ?>"
              data-pan-down="<?= Html::encode(Yii::t('app', 'Down')) ?>"

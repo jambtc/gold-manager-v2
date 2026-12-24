@@ -113,7 +113,7 @@ $strengthBadge = static fn(int $value): string => Html::tag('span', (string) $va
                                     <span id="match-minute"><?= $state ? (int) $state->current_minute . ((int) $state->added_minute > 0 ? '+' . (int) $state->added_minute : '') : 0 ?></span>'
                                 </div>
                                 <div id="match-phase" class="text-gold small fw-bold text-uppercase">
-                                    <?= $state ? str_replace('_', ' ', $state->phase) : 'IN ATTESA' ?>
+                                    <?= $state ? str_replace('_', ' ', $state->phase) : Yii::t('app', 'WAITING') ?>
                                 </div>
                             </div>
                             <div class="col-6 col-md-5 order-2 order-md-0 scoreboard-team-col scoreboard-away-col">
@@ -204,7 +204,7 @@ $strengthBadge = static fn(int $value): string => Html::tag('span', (string) $va
                         </div>
                     <?php else: ?>
                         <?php
-                        $sideLabels = ['L' => 'fascia sx', 'C' => 'centro', 'R' => 'fascia dx'];
+                        $sideLabels = ['L' => Yii::t('app', 'left wing'), 'C' => Yii::t('app', 'centre'), 'R' => Yii::t('app', 'right wing')];
                         $iconMap = [
                             'pre_match' => '🏟️',
                             'goal' => '⚽',
