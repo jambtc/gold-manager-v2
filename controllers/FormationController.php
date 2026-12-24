@@ -689,16 +689,7 @@ class FormationController extends Controller
             [':teamId' => $teamId]
         )->queryOne();
 
-        $labels = [
-            'pressing'           => Yii::t('app', 'Pressing'),
-            'contropiede'        => Yii::t('app', 'Counter-attack'),
-            'possesso'           => Yii::t('app', 'Ball Possession'),
-            'palla_bassa'        => Yii::t('app', 'Low Ball'),
-            'lancio_lungo'       => Yii::t('app', 'Long Ball'),
-            'catenaccio'         => Yii::t('app', 'Catenaccio'),
-            'ampiezza_fasce'     => Yii::t('app', 'Wing Play'),
-            'attacco_centrale'   => Yii::t('app', 'Central Attack'),
-        ];
+        $labels = \app\components\MatchWeather::tacticLabels();
 
         $result = [];
         foreach ($labels as $key => $label) {
