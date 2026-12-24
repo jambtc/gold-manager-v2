@@ -3569,7 +3569,7 @@ return [
     'Shopping Mall' => 'Centro commerciale',
     'Stadium amenities' => 'Servizi stadio',
     'Unable to start repair.' => 'Impossibile avviare la riparazione.',
-    'Visual upgrade for the stadium. No gameplay bonus for now.' => 'Miglioria estetica per lo stadio. Per ora nessun bonus di gioco.',
+    'Halves the rain and cold penalties on your trained tactic in home matches. No effect while the structure is broken.' => 'Dimezza le penalità di pioggia e freddo sulla tattica allenata nelle partite in casa. Nessun effetto mentre la struttura è guasta.',
     '{days} days' => '{days} giorni',
     '{seats} seats damaged after a home defeat.' => '{seats} posti danneggiati dopo una sconfitta in casa.',
     // Infrastructure types as shown by the bank credit page (lower-case variants)

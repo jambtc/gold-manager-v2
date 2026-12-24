@@ -111,6 +111,14 @@ type matchDiagnostic struct {
 	PossessionWindow   float64 `json:"possessionWindow"`
 	HomeLongShotWindow float64 `json:"homeLongShotWindow"`
 	AwayLongShotWindow float64 `json:"awayLongShotWindow"`
+	// SIP-0315 phase 2
+	Weather               string  `json:"weather"`
+	HomeHeatedPitch       bool    `json:"homeHeatedPitch"`
+	HomeWeatherTacticMult float64 `json:"homeWeatherTacticMult"`
+	AwayWeatherTacticMult float64 `json:"awayWeatherTacticMult"`
+	HomeWeatherTrapMult   float64 `json:"homeWeatherTrapMult"`
+	AwayWeatherTrapMult   float64 `json:"awayWeatherTrapMult"`
+	WeatherLongShotMult   float64 `json:"weatherLongShotMult"`
 	// SIP-0206
 	PhaseActionWindow  float64                `json:"phaseActionWindow"`
 	PhaseMidWinner     string                 `json:"phaseMidWinner"`
@@ -1146,6 +1154,15 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	awayTactics.Staff = strengthSnapshot.AwayStaff
 	awayTactics.OffsideTrapActive = awayOffside
 	awayTactics.ManMarking = awayManMarking
+	// SIP-0315 phase 2: the pitch condition scales each side's trained tactic before any
+	// gate reads it. Only the home side can play on its own heated pitch.
+	weatherCode := e.fixtureWeatherCode(fixtureID)
+	homeHeatedPitch := e.homeHasHeatedPitch(fixtureID)
+	diag.Weather = weatherCode
+	diag.HomeHeatedPitch = homeHeatedPitch
+	diag.HomeWeatherTacticMult, diag.HomeWeatherTrapMult = applyWeatherToTactics(&homeTactics, weatherCode, homeHeatedPitch)
+	diag.AwayWeatherTacticMult, diag.AwayWeatherTrapMult = applyWeatherToTactics(&awayTactics, weatherCode, false)
+	diag.WeatherLongShotMult = weatherLongShotMultiplier(weatherCode)
 	// SIP-0206: tactical effects are applied inside the three phase gates.
 	// Keep neutral legacy fields only for diagnostics payload compatibility.
 	homeGoalMod := 1.0
@@ -1229,6 +1246,9 @@ func (e *MatchEngine) runTick(fixtureID int) error {
 	if awayStrengthMod < 0.95 {
 		awayLongShotWindow = (0.95 - awayStrengthMod) * 10.0
 	}
+	// SIP-0315 phase 2: same weather factor for both sides.
+	homeLongShotWindow *= diag.WeatherLongShotMult
+	awayLongShotWindow *= diag.WeatherLongShotMult
 
 	homeCounterEnd := awayChanceEnd + homeCounterWindow
 	awayCounterEnd := homeCounterEnd + awayCounterWindow
