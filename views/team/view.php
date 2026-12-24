@@ -9,7 +9,7 @@ declare(strict_types=1);
 /** @var array<int,array{goals:int,assists:int}> $seasonStatsMap */
 /** @var int $season */
 /** @var array<int,array<string,int>> $skillPreviousMap */
-/** @var bool $showActions SIP-0231: false hides the per-row actions menu (admin read-only reuse). */
+/** @var bool|null $showActions SIP-0231: false hides the per-row actions menu (admin read-only reuse). */
 
 use app\assets\TeamViewAsset;
 use yii\helpers\Html;
@@ -120,7 +120,7 @@ foreach ($players as $_p) {
                         <th colspan="3"><?= Yii::t('app', 'Identity') ?></th>
                         <th colspan="8"><?= Yii::t('app', 'Skills') ?></th>
                         <th colspan="5"><?= Yii::t('app', 'Form &amp; status') ?></th>
-                        <th colspan="4"><?= Yii::t('app', 'Season') ?></th>
+                        <th colspan="4"><?= Yii::t('app', 'Current season') ?></th>
                         <?php if ($showActions): ?><th></th><?php endif; ?>
                     </tr>
                     <tr class="team-field-row">
@@ -189,7 +189,7 @@ foreach ($players as $_p) {
                                 <?php if ($talents): ?>
                                     <div class="d-flex flex-wrap gap-1 align-items-center">
                                         <?php foreach ($talents as $tal): ?>
-                                            <?= UiIconHelper::renderTalentIcon((string) ($tal['code'] ?? ''), (string) ($tal['label'] ?? ''), (int) $tal['level'], 13) ?>
+                                            <?= UiIconHelper::renderTalentIcon((string) $tal['code'], (string) $tal['label'], (int) $tal['level'], 13) ?>
                                         <?php endforeach; ?>
                                     </div>
                                 <?php else: ?>
@@ -235,9 +235,14 @@ foreach ($players as $_p) {
                             <!-- Forma / Freschezza / Condizione -->
                             <td class="text-center team-grp-status" style="font-size:.78rem;color:<?= $fc((int) $player->form) ?>"><?= $skillTrend($player, 'form', (int) $player->form) ?></td>
                             <td class="text-center team-grp-status" style="font-size:.78rem;color:<?= $fc((int) $player->freshness) ?>"><?= $skillTrend($player, 'freshness', (int) $player->freshness) ?></td>
+                            <?php if ($injuryWeeks > 0 && (int) $player->condition === 0): ?>
+                            <?php /* Issue #42: condition 0 is the engine's injury marker, not a value to read. */ ?>
+                            <td class="text-center team-grp-status text-danger" style="font-size:.78rem" title="<?= Html::encode(Yii::t('app', 'Injured: condition returns to 50% once healed.')) ?>">—<span class="visually-hidden"><?= Html::encode(Yii::t('app', 'Injured: condition returns to 50% once healed.')) ?></span></td>
+                            <?php else: ?>
                             <td class="text-center team-grp-status" style="font-size:.78rem;color:<?= $fc((int) $player->condition) ?>"><?= $skillTrend($player, 'condition_val', (int) $player->condition) ?></td>
+                            <?php endif; ?>
                             <?php $m = (int) $player->morale; ?>
-                            <td class="text-center team-grp-status" style="font-size:.85rem" title="Morale: <?= $m ?>/100"><?= $m > 70 ? '😄' : ($m >= 40 ? '😐' : '😠') ?></td>
+                            <td class="text-center team-grp-status" style="font-size:.85rem" title="<?= Html::encode(Yii::t('app', 'Morale: {value}/100', ['value' => $m])) ?>"><?= $m > 70 ? '😄' : ($m >= 40 ? '😐' : '😠') ?></td>
                             <td class="text-center team-grp-season" style="font-size:.78rem;font-weight:700;color:var(--gold)"><?= (int) $ss['goals'] ?></td>
                             <td class="text-center team-grp-season" style="font-size:.78rem"><?= (int) $ss['assists'] ?></td>
                             <td class="text-center team-grp-season" style="font-size:.78rem"><?= (int) $player->yellow_cards ?></td>

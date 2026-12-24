@@ -27,7 +27,7 @@ class OrchestratorController extends Controller
      */
     public function beforeAction($action)
     {
-        @ini_set('memory_limit', '512M');
+        \app\components\MemoryLimit::raiseTo('512M');
         if (Yii::$app->hasModule('debug')) {
             $debug = Yii::$app->getModule('debug');
             if (isset($debug->logTarget)) {

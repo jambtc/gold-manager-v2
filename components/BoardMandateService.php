@@ -8,6 +8,7 @@ use app\models\BoardMandate;
 use app\models\Competition;
 use app\models\ManagerReputation;
 use app\models\Team;
+use app\models\TeamTransaction;
 use Yii;
 
 /**
@@ -115,15 +116,20 @@ final class BoardMandateService
                         ':b' => $mandate->budget_bonus,
                         ':t' => $teamId,
                     ])->execute();
+                    // Issue #39: every budget change shows up in the movements.
+                    TeamTransaction::log($teamId, TeamTransaction::CAT_BOARD_MANDATE, (int) $mandate->budget_bonus, 'Bonus obiettivo del consiglio raggiunto');
                 }
             } else {
                 $mandate->status = BoardMandate::STATUS_FAILED;
                 $mandate->save(false);
                 if ($mandate->penalty_pct > 0) {
+                    $before = (int) $db->createCommand('SELECT budget FROM {{%team}} WHERE id = :t FOR UPDATE', [':t' => $teamId])->queryScalar();
                     $db->createCommand(
                         'UPDATE {{%team}} SET budget = GREATEST(0, FLOOR(budget * (1 - :pct / 100))) WHERE id = :t',
                         [':pct' => $mandate->penalty_pct, ':t' => $teamId]
                     )->execute();
+                    $after = (int) $db->createCommand('SELECT budget FROM {{%team}} WHERE id = :t', [':t' => $teamId])->queryScalar();
+                    TeamTransaction::log($teamId, TeamTransaction::CAT_BOARD_MANDATE, $after - $before, 'Penalità obiettivo del consiglio mancato');
                 }
             }
             $tx->commit();

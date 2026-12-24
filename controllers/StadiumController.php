@@ -8,7 +8,10 @@ use app\components\TeamAccessTrait;
 use Yii;
 use app\components\ContentModerationService;
 use app\components\ClubInfrastructureIncidentService;
+use app\components\ForeclosureService;
 use app\components\StadiumDamageService;
+use app\models\BankLoan;
+use app\models\BankLoanCollateral;
 use app\models\ClubInfrastructure;
 use app\models\ClubInfrastructureIncident;
 use app\models\Team;
@@ -47,6 +50,7 @@ class StadiumController extends Controller
                     'repair' => ['POST'],
                     'start-damage-repair' => ['POST'],
                     'start-building-repair' => ['POST'],
+                    'sell-foreclosed' => ['POST'],
                 ],
             ],
         ];
@@ -132,6 +136,16 @@ class StadiumController extends Controller
             $buildingIncidentsByBuilding[(int) $incident->club_infrastructure_id] = $incident;
         }
 
+        // SIP-0318: assets foreclosed after a loan default, each with its sale quote.
+        $foreclosures = [];
+        foreach (BankLoanCollateral::foreclosedForTeam((int) $team->id) as $collateral) {
+            $foreclosures[] = [
+                'collateral' => $collateral,
+                'value' => ForeclosureService::saleValue($collateral),
+                'debt' => (int) (BankLoan::find()->select('remaining_principal')->where(['id' => (int) $collateral->loan_id])->scalar() ?: 0),
+            ];
+        }
+
         return $this->render('view', [
             'team' => $team,
             'stadium' => $stadium,
@@ -139,6 +153,7 @@ class StadiumController extends Controller
             'infrastructure' => $infrastructure,
             'damageIncidents' => $damageIncidents,
             'buildingIncidentsByBuilding' => $buildingIncidentsByBuilding,
+            'foreclosures' => $foreclosures,
         ]);
     }
 
@@ -157,7 +172,9 @@ class StadiumController extends Controller
             throw new NotFoundHttpException(Yii::t('app', 'Stadium not found.'));
         }
 
-        if ($stadium->isUnderConstruction()) {
+        if ($stadium->isForeclosed()) {
+            Yii::$app->session->setFlash('error', Yii::t('app', 'Foreclosed by the bank: sell it to clear the debt.'));
+        } elseif ($stadium->isUnderConstruction()) {
             Yii::$app->session->setFlash('error', Yii::t('app', 'Construction already in progress. Completes in {days} days.', ['days' => $stadium->constructionDaysLeft()]));
         } elseif ($team->seasonUpgradesRemaining(\app\components\SeasonHelper::currentSeason(), Team::UPGRADE_GROUP_STADIUM) <= 0) {
             Yii::$app->session->setFlash('error', Yii::t('app', 'Season stadium upgrade limit reached (max {max} per season).', ['max' => Team::MAX_STADIUM_UPGRADES]));
@@ -299,6 +316,8 @@ class StadiumController extends Controller
 
         if (!$stadium->failure_active) {
             return $this->redirect(['view']);
+        } elseif ($stadium->isForeclosed()) {
+            Yii::$app->session->setFlash('error', Yii::t('app', 'Foreclosed by the bank: sell it to clear the debt.'));
         } elseif ($team->budget < $stadium->repairCost()) {
             Yii::$app->session->setFlash('error', Yii::t('app', 'Insufficient budget. Required: €{amount}.', ['amount' => number_format($stadium->repairCost(), 0, ',', '.')]));
         } elseif ($stadium->repair($team)) {
@@ -373,6 +392,22 @@ class StadiumController extends Controller
         } else {
             Yii::$app->session->setFlash('error', Yii::t('app', 'Unable to start repair.'));
         }
+
+        return $this->redirect(['view']);
+    }
+
+    /**
+     * SIP-0318: one-shot sale of an asset foreclosed after a loan default.
+     */
+    public function actionSellForeclosed(): Response
+    {
+        $team = $this->currentTeam();
+        if (!$team) {
+            return $this->redirect(['/site/index']);
+        }
+
+        $result = ForeclosureService::sell((int) $team->id, (int) Yii::$app->request->post('collateral_id'));
+        Yii::$app->session->setFlash($result['ok'] ? 'success' : 'error', $result['message']);
 
         return $this->redirect(['view']);
     }

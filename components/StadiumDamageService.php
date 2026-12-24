@@ -75,7 +75,7 @@ final class StadiumDamageService
 
         $teamId = (int) $fixture->home_team_id;
         $margin = (int) $awayScore - (int) $homeScore;
-        $rivalryScore = ClubRivalry::findBetween($teamId, (int) $fixture->away_team_id)?->score ?? 0;
+        $rivalryScore = ClubRivalry::findBetween($teamId, (int) $fixture->away_team_id)->score ?? 0;
 
         $probability = self::BASE_PROBABILITY
             + min(self::MARGIN_CAP, $margin * self::MARGIN_PER_GOAL)
@@ -156,6 +156,10 @@ final class StadiumDamageService
             )->one();
             if ($locked === null || $locked->status !== StadiumDamageIncident::STATUS_ACTIVE) {
                 return null;
+            }
+            $stadium = \app\models\Stadium::findOne(['team_id' => (int) $wallet->id]);
+            if ($stadium !== null && $stadium->isForeclosed()) {
+                return null; // SIP-0318
             }
 
             $quote = self::quoteRepair($locked, $mode);

@@ -24,8 +24,10 @@ use yii\db\ActiveRecord;
  */
 class BankLoanCollateral extends ActiveRecord
 {
-    public const STATUS_ACTIVE   = 'active';
-    public const STATUS_RELEASED = 'released';
+    public const STATUS_ACTIVE     = 'active';
+    public const STATUS_RELEASED   = 'released';
+    /** SIP-0318: pledged asset of a defaulted loan; it can only be sold. */
+    public const STATUS_FORECLOSED = 'foreclosed';
 
     public const ASSET_STADIUM = 'stadium';
     public const ASSET_INFRA   = 'infrastructure';
@@ -34,6 +36,7 @@ class BankLoanCollateral extends ActiveRecord
 
     public function behaviors(): array { return [TimestampBehavior::class]; }
 
+    /** Still pledged to a bank: active, or foreclosed after a default (SIP-0318). */
     public static function isAssetMortgaged(int $teamId, string $assetType, int $assetId): bool
     {
         return static::find()
@@ -41,8 +44,32 @@ class BankLoanCollateral extends ActiveRecord
                 'team_id'    => $teamId,
                 'asset_type' => $assetType,
                 'asset_id'   => $assetId,
-                'status'     => self::STATUS_ACTIVE,
+                'status'     => [self::STATUS_ACTIVE, self::STATUS_FORECLOSED],
             ])
             ->exists();
+    }
+
+    /** SIP-0318: foreclosed asset, blocked except for the sale. */
+    public static function isAssetForeclosed(int $teamId, string $assetType, int $assetId): bool
+    {
+        return static::find()
+            ->where([
+                'team_id'    => $teamId,
+                'asset_type' => $assetType,
+                'asset_id'   => $assetId,
+                'status'     => self::STATUS_FORECLOSED,
+            ])
+            ->exists();
+    }
+
+    /**
+     * @return list<self>
+     */
+    public static function foreclosedForTeam(int $teamId): array
+    {
+        return array_values(static::find()
+            ->where(['team_id' => $teamId, 'status' => self::STATUS_FORECLOSED])
+            ->orderBy(['id' => SORT_ASC])
+            ->all());
     }
 }

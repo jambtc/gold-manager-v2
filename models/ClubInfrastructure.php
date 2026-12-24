@@ -451,6 +451,12 @@ class ClubInfrastructure extends ActiveRecord
         return (int) round($this->demolishedLevelValue() * self::demolitionRefundRate());
     }
 
+    /** SIP-0318: pledged to a defaulted loan; only the sale is allowed. */
+    public function isForeclosed(): bool
+    {
+        return BankLoanCollateral::isAssetForeclosed((int) $this->team_id, BankLoanCollateral::ASSET_INFRA, (int) $this->id);
+    }
+
     public function isMortgaged(): bool
     {
         return BankLoanCollateral::isAssetMortgaged(
@@ -611,7 +617,7 @@ class ClubInfrastructure extends ActiveRecord
                 return null;
             }
             $building = self::findBySql('SELECT * FROM {{%club_infrastructure}} WHERE id = :id AND team_id = :team FOR UPDATE', [':id' => $this->id, ':team' => $team->id])->one();
-            if ($building === null || $building->isAtMaxLevel() || $building->build_ends_at !== null || $building->demolition_ends_at !== null) {
+            if ($building === null || $building->isAtMaxLevel() || $building->build_ends_at !== null || $building->demolition_ends_at !== null || $building->isForeclosed()) {
                 return null;
             }
             $cost = $building->nextUpgradeCost();
@@ -827,7 +833,7 @@ class ClubInfrastructure extends ActiveRecord
                 return null;
             }
             $building = self::findBySql('SELECT * FROM {{%club_infrastructure}} WHERE id = :id AND team_id = :team FOR UPDATE', [':id' => $this->id, ':team' => $wallet->id])->one();
-            if ($building === null || !$building->failure_active) {
+            if ($building === null || !$building->failure_active || $building->isForeclosed()) {
                 return null;
             }
             // SIP-0289 DEP-11.B: failure_active is now a shared mutex with
