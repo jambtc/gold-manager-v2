@@ -240,7 +240,7 @@ class FriendlyChallengeService
                         $title,
                         $body,
                         \Yii::$app->urlManager->createUrl(['/friendly/index']), 0,
-                        "📩 <b>{$title}</b>\n{$body}"
+                        "📩 <b>" . NotificationService::tgEscape($title) . "</b>\n" . NotificationService::tgEscape($body)
                     );
                 });
             }

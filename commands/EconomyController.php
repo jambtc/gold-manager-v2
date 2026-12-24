@@ -3330,7 +3330,7 @@ class EconomyController extends Controller
                             $body,
                             $this->safeUrl('/friendly/index'),
                             0,
-                            "📩 <b>{$title}</b>\n{$body}"
+                            "📩 <b>" . NotificationService::tgEscape($title) . "</b>\n" . NotificationService::tgEscape($body)
                         );
                     });
                 }
@@ -3356,7 +3356,7 @@ class EconomyController extends Controller
                         $body,
                         $this->safeUrl('/fixture/live', ['id' => (int) $fixture->id]),
                         1,
-                        "📩 <b>{$title}</b>\n{$body}"
+                        "📩 <b>" . NotificationService::tgEscape($title) . "</b>\n" . NotificationService::tgEscape($body)
                     );
                 });
             }
@@ -3503,7 +3503,7 @@ class EconomyController extends Controller
                             $body,
                             $this->safeUrl('/friendly/index'),
                             1,
-                            "📩 <b>{$title}</b>\n{$body}"
+                            "📩 <b>" . NotificationService::tgEscape($title) . "</b>\n" . NotificationService::tgEscape($body)
                         );
                     });
                 }
@@ -3945,7 +3945,7 @@ class EconomyController extends Controller
                     $this->safeUrl('/sponsor/index'),
                     1,
                     Yii::t('app', '<b>{name}</b> wants to sponsor your club! Check the offer before it expires.', [
-                        'name' => $offer->sponsor->name,
+                        'name' => NotificationService::tgEscape($offer->sponsor->name),
                     ])
                 ));
             }
@@ -4306,15 +4306,19 @@ class EconomyController extends Controller
             UserLanguage::run((int) $team->user_id, function () use ($team, $staff, $winner, $existingName, $terminationFee): void {
                 $fmtStaff = number_format((int) $winner->bid_amount, 0, ',', '.');
                 $body = Yii::t('app', 'Role {role} · auction cost €{amount}.', ['role' => $staff->role, 'amount' => $fmtStaff]);
-                $push = "✅ " . Yii::t('app', 'You won the staff auction for <b>{name}</b>!', ['name' => $staff->name])
+                $push = "✅ " . Yii::t('app', 'You won the staff auction for <b>{name}</b>!', ['name' => NotificationService::tgEscape($staff->name)])
                     . "\n" . Yii::t('app', 'Cost: €{amount}', ['amount' => $fmtStaff]);
                 if ($existingName !== null) {
                     $dismissed = Yii::t('app', '{name} dismissed (fee €{fee}).', [
                         'name' => $existingName,
                         'fee' => number_format($terminationFee, 0, ',', '.'),
                     ]);
+                    $dismissedTg = Yii::t('app', '{name} dismissed (fee €{fee}).', [
+                        'name' => NotificationService::tgEscape($existingName),
+                        'fee' => number_format($terminationFee, 0, ',', '.'),
+                    ]);
                     $body .= "\n" . $dismissed;
-                    $push .= "\n" . $dismissed;
+                    $push .= "\n" . $dismissedTg;
                 }
                 NotificationService::notify(
                     (int) $team->user_id,
@@ -4336,6 +4340,7 @@ class EconomyController extends Controller
             if ($loserTeam && $loserTeam->user_id) {
                 UserLanguage::run((int) $loserTeam->user_id, static function () use ($loserTeam, $staff, $team): void {
                     $winnerLine = Yii::t('app', 'Winner: {team}', ['team' => $team->name]);
+                    $winnerLineTg = Yii::t('app', 'Winner: {team}', ['team' => NotificationService::tgEscape($team->name)]);
                     NotificationService::notify(
                         (int) $loserTeam->user_id,
                         NewsItem::CAT_STAFF,
@@ -4344,7 +4349,7 @@ class EconomyController extends Controller
                         $winnerLine,
                         '',
                         0,
-                        "❌ " . Yii::t('app', 'You lost the staff auction for <b>{name}</b>.', ['name' => $staff->name]) . "\n" . $winnerLine
+                        "❌ " . Yii::t('app', 'You lost the staff auction for <b>{name}</b>.', ['name' => NotificationService::tgEscape($staff->name)]) . "\n" . $winnerLineTg
                     );
                 });
             }
@@ -4499,8 +4504,8 @@ class EconomyController extends Controller
                 $link,
                 1,
                 $isRenewal
-                    ? Yii::t('app', 'You renewed the sponsor auction for <b>{name}</b>!<br>Income: €{amount}/season', ['name' => $sponsor->name, 'amount' => $fmtPay])
-                    : Yii::t('app', 'You won the sponsor auction for <b>{name}</b>!<br>Income: €{amount}/season', ['name' => $sponsor->name, 'amount' => $fmtPay])
+                    ? Yii::t('app', 'You renewed the sponsor auction for <b>{name}</b>!<br>Income: €{amount}/season', ['name' => NotificationService::tgEscape($sponsor->name), 'amount' => $fmtPay])
+                    : Yii::t('app', 'You won the sponsor auction for <b>{name}</b>!<br>Income: €{amount}/season', ['name' => NotificationService::tgEscape($sponsor->name), 'amount' => $fmtPay])
             ));
         }
         foreach ($bids as $bid) {
@@ -4511,6 +4516,7 @@ class EconomyController extends Controller
             if ($loserTeam && $loserTeam->user_id) {
                 UserLanguage::run((int) $loserTeam->user_id, static function () use ($loserTeam, $sponsor, $team): void {
                     $winnerLine = Yii::t('app', 'Winner: {team}', ['team' => $team->name]);
+                    $winnerLineTg = Yii::t('app', 'Winner: {team}', ['team' => NotificationService::tgEscape($team->name)]);
                     NotificationService::notify(
                         (int) $loserTeam->user_id,
                         NewsItem::CAT_FINANCE,
@@ -4519,7 +4525,7 @@ class EconomyController extends Controller
                         $winnerLine,
                         '',
                         0,
-                        "❌ " . Yii::t('app', 'You lost the sponsor auction for <b>{name}</b>.', ['name' => $sponsor->name]) . "\n" . $winnerLine
+                        "❌ " . Yii::t('app', 'You lost the sponsor auction for <b>{name}</b>.', ['name' => NotificationService::tgEscape($sponsor->name)]) . "\n" . $winnerLineTg
                     );
                 });
             }
@@ -4534,7 +4540,7 @@ class EconomyController extends Controller
                 Yii::t('app', 'Another club won the contract.'),
                 $this->safeUrl('/sponsor/index'),
                 1,
-                Yii::t('app', 'You lost the sponsor contract for <b>{name}</b>.', ['name' => $sponsor->name])
+                Yii::t('app', 'You lost the sponsor contract for <b>{name}</b>.', ['name' => NotificationService::tgEscape($sponsor->name)])
             ));
         }
 

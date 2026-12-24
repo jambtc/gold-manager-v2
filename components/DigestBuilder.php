@@ -130,10 +130,10 @@ final class DigestBuilder
 
         // Compact Telegram version
         $tgTop = !empty($improvers) && (int)($improvers[0]['delta'] ?? 0) > 0
-            ? '📈 ' . $improvers[0]['name'] . ' +' . $improvers[0]['delta']
+            ? '📈 ' . NotificationService::tgEscape($improvers[0]['name']) . ' +' . $improvers[0]['delta']
             : '';
         $tgBot = !empty($decliners) && (int)($decliners[0]['delta'] ?? 0) < 0
-            ? '📉 ' . $decliners[0]['name'] . ' ' . $decliners[0]['delta']
+            ? '📉 ' . NotificationService::tgEscape($decliners[0]['name']) . ' ' . $decliners[0]['delta']
             : '';
         $tgMovers = implode(' | ', array_filter([$tgTop, $tgBot]));
 
@@ -152,7 +152,7 @@ final class DigestBuilder
                 ->format('d/m H:i')
             : '';
 
-        $telegramText = "📊 <b>" . Yii::t('app', 'Daily Report') . "</b> — {$team->name}\n"
+        $telegramText = "📊 <b>" . Yii::t('app', 'Daily Report') . "</b> — " . NotificationService::tgEscape($team->name) . "\n"
             . "⚽ " . Yii::t('app', 'Form') . " {$avgForm}% · "
             . Yii::t('app', 'Fresh') . " {$avgFreshness}% · 🏥{$injured} {$tgSuspended}\n"
             . "💰 €" . number_format($budget, 0, ',', '.') . " · "

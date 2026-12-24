@@ -82,7 +82,7 @@ final class NotificationService
      * Telegram messages are sent with parse_mode=HTML: team and player names are chosen by
      * users, so they are escaped before they reach the HTML message.
      */
-    private static function tgEscape(string $value): string
+    public static function tgEscape(string $value): string
     {
         return htmlspecialchars($value, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }

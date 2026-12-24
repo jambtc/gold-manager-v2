@@ -380,7 +380,7 @@ final class YouthAcademyService
                 $body,
                 '/academy/index',
                 1,
-                "🎓 <b>{$title}</b>\n{$body}"
+                "🎓 <b>" . NotificationService::tgEscape($title) . "</b>\n" . NotificationService::tgEscape($body)
             );
         }
 
@@ -690,7 +690,7 @@ final class YouthAcademyService
             $body,
             '/academy/scouting',
             1,
-            "🎓 <b>{$title}</b>\n{$body}"
+            "🎓 <b>" . NotificationService::tgEscape($title) . "</b>\n" . NotificationService::tgEscape($body)
         );
     }
 
