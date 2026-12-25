@@ -73,7 +73,7 @@ func TestApplyMatchFreshnessCostTxReadsPlayerStatFromTx(t *testing.T) {
 	const homeTeamID = 10
 
 	mock.ExpectBegin()
-	mock.ExpectQuery(regexp.QuoteMeta("SELECT ps.player_id, ps.minutes_played, p.team_id, p.age FROM player_stat ps JOIN player p ON p.id=ps.player_id WHERE ps.fixture_id=? AND ps.minutes_played>0")).
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT ps.player_id, ps.minutes_played, ps.team_id, p.age FROM player_stat ps JOIN player p ON p.id=ps.player_id WHERE ps.fixture_id=? AND ps.minutes_played>0")).
 		WithArgs(fixtureID).
 		WillReturnRows(sqlmock.NewRows([]string{"player_id", "minutes_played", "team_id", "age"}).AddRow(1, 90, homeTeamID, 32))
 	mock.ExpectExec(regexp.QuoteMeta("UPDATE player SET freshness=GREATEST(1, freshness-?) WHERE id=?")).
@@ -93,6 +93,39 @@ func TestApplyMatchFreshnessCostTxReadsPlayerStatFromTx(t *testing.T) {
 	if err := tx.Rollback(); err != nil {
 		t.Fatalf("Rollback: %v", err)
 	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Errorf("unmet expectations: %v", err)
+	}
+}
+
+// A player released during the match has player.team_id NULL: the side must come from
+// player_stat, so the full-time transaction still completes and he is charged as away.
+func TestApplyMatchFreshnessCostTxUsesPlayerStatTeamForReleasedPlayer(t *testing.T) {
+	e, mock, closeDB := newMockEngine(t)
+	defer closeDB()
+
+	const fixtureID = 42
+	const homeTeamID = 10
+	const awayTeamID = 20
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta("ps.team_id, p.age FROM player_stat ps")).
+		WithArgs(fixtureID).
+		WillReturnRows(sqlmock.NewRows([]string{"player_id", "minutes_played", "team_id", "age"}).AddRow(7, 45, awayTeamID, 24))
+	// away cost 500 hundredths for 90 min -> 45 min = 2.5 -> rounds to 3 (age 24 multiplier 1)
+	mock.ExpectExec(regexp.QuoteMeta("UPDATE player SET freshness=GREATEST(1, freshness-?) WHERE id=?")).
+		WithArgs(sqlmock.AnyArg(), 7).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectRollback()
+
+	tx, err := e.DB.Beginx()
+	if err != nil {
+		t.Fatalf("Beginx: %v", err)
+	}
+	if err := e.applyMatchFreshnessCostTx(tx, fixtureID, 900, 500, homeTeamID); err != nil {
+		t.Fatalf("applyMatchFreshnessCostTx: %v", err)
+	}
+	_ = tx.Rollback()
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Errorf("unmet expectations: %v", err)
 	}

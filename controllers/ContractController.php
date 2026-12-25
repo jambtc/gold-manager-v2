@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\controllers;
 use app\components\TeamAccessTrait;
 
+use app\components\FormationAvailabilityService;
 use app\components\NewsService;
 use app\models\Contract;
 use app\models\Player;
@@ -358,6 +359,7 @@ class ContractController extends Controller
             $player->team_id = null;
             $player->number = null;
             $player->save(false, ['team_id', 'number', 'updated_at']);
+            FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
 
             $marketValue = max(1000, (int) Yii::$app->playerValuator->marketValue($player));
             $salaryAsk = max(1000, (int) Yii::$app->playerValuator->suggestedSalary($player));

@@ -206,9 +206,11 @@ class Transfer extends ActiveRecord
         }
 
         // A transferred player starts from the new club's bench. Remove stale
-        // lineup slots and both sides of any fixture-specific man marking.
-        FormationSlot::deleteAll(['player_id' => (int) $player->id]);
-        ManMarking::clearForPlayer((int) $player->id);
+        // lineup slots, role assignments and both sides of any fixture-specific
+        // man marking. Match snapshots (is_snapshot=1) are history: replays and
+        // reports of played fixtures read who started from them, so they keep
+        // the player.
+        \app\components\FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
 
         $this->status      = self::STATUS_COMPLETED;
         $this->resolved_at = time();

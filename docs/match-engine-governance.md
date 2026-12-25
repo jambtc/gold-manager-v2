@@ -56,8 +56,7 @@ Nessun nuovo codice deve usare il PHP engine per fixture ufficiali o live.
 | Entrypoint | Engine | Tipo partita | Aggiorna classifica | Live/SSE | Note |
 |---|---|---|---|---|---|
 | Go worker `processActiveMatches()` | **Go** | campionato, coppa | sì | sì | source of truth |
-| Orchestratore `game.run_youth_fixtures` → `/orchestrator/run-youth-fixtures` | **PHP** | youth (Primavera) | sì | no | istantaneo, 1h prima del senior |
-| `GameController::actionRunYouthFixtures()` | **PHP** | youth only | sì | no | chiamato dall'orchestratore |
+| Orchestratore `game.run_youth_fixtures` → `startYouthFixturesJob()` (Go, SIP-0319) | **Go** | youth (Primavera) | sì | no | istantaneo, nessun hop HTTP verso PHP |
 | `GameController::actionSimulateFixture()` | PHP | test/admin | no | no | solo ambienti dev |
 | `GameController::actionFriendly()` | PHP | amichevole | no | no | niente classifica |
 | `GameController::actionBatchFriendly()` | PHP | amichevole batch | no | no | diagnostica/calibrazione |

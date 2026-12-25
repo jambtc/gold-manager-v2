@@ -63,6 +63,7 @@ final class PostMatchAnalysisYouthGuardTest extends \Codeception\Test\Unit
     private function cleanup(): void
     {
         $db = Yii::$app->db;
+        $db->createCommand()->delete('{{%match_event}}', ['fixture_id' => self::YOUTH_FIXTURE_ID])->execute();
         $db->createCommand()->delete('{{%fixture}}', ['id' => self::YOUTH_FIXTURE_ID])->execute();
         $db->createCommand()->delete('{{%competition}}', ['id' => self::YOUTH_COMP_ID])->execute();
         $db->createCommand()->delete('{{%team}}', ['id' => [self::TEAM_ID, self::AWAY_TEAM_ID]])->execute();
@@ -105,6 +106,21 @@ final class PostMatchAnalysisYouthGuardTest extends \Codeception\Test\Unit
         $this->assertStringContainsString('Youth final whistle', $html);
         $this->assertStringNotContainsString('fixture%2Freplay', $html);
         $this->assertStringNotContainsString('fixture/replay', $html);
+        // SIP-0319: no post-match analysis either; the banner points at what the page holds.
+        $this->assertStringNotContainsString('post-match-analysis', $html);
+        $this->assertStringContainsString(Yii::t('app', 'Goals, cards and player ratings are below.'), $html);
+    }
+
+    public function testYouthPostMatchAnalysisLinkRedirectsToReport(): void
+    {
+        Yii::$app->user->login(User::findIdentity(self::USER_ID));
+        $controller = new FixtureController('fixture', Yii::$app);
+        Yii::$app->controller = $controller;
+        $response = $controller->actionPostMatchAnalysis(self::YOUTH_FIXTURE_ID);
+        $this->assertInstanceOf(\yii\web\Response::class, $response);
+        $this->assertSame(302, $response->statusCode);
+        $this->assertSame(\yii\helpers\Url::to(['/fixture/view', 'id' => self::YOUTH_FIXTURE_ID], true), $response->headers->get('Location'));
+        $this->assertTrue(Yii::$app->session->hasFlash('info'));
     }
 
     public function testYouthCalendarOffersReportWithoutReplay(): void

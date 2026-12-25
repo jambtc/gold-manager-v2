@@ -6907,8 +6907,11 @@ func (e *MatchEngine) applyMatchFreshnessCostTx(tx *sqlx.Tx, fixtureID, homeSpen
 		Age      int `db:"age"`
 	}
 	var rows []row
+	// The side comes from player_stat (the team he played for), not from player.team_id:
+	// a player released while the match was on has no team any more, and a NULL there
+	// used to fail the full-time transaction, leaving the fixture stuck in play.
 	if err := tx.Select(&rows,
-		"SELECT ps.player_id, ps.minutes_played, p.team_id, p.age FROM player_stat ps JOIN player p ON p.id=ps.player_id WHERE ps.fixture_id=? AND ps.minutes_played>0",
+		"SELECT ps.player_id, ps.minutes_played, ps.team_id, p.age FROM player_stat ps JOIN player p ON p.id=ps.player_id WHERE ps.fixture_id=? AND ps.minutes_played>0",
 		fixtureID); err != nil || len(rows) == 0 {
 		return err
 	}

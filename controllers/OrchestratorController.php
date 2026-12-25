@@ -41,7 +41,7 @@ class OrchestratorController extends Controller
     {
         $actions = [
             'market-resolve', 'market-refresh', 'flash-refresh',
-            'run-youth-fixtures', 'cup-progress', 'assign-weather', 'rebuild-reputation',
+            'cup-progress', 'assign-weather', 'rebuild-reputation',
             'notification-dispatch', 'pre-match-notifications', 'daily-digest',
             'pay-wages', 'settle-wages', 'daily-training', 'weekly-recovery',
             'loan-returns', 'auto-rollover', 'expansion-pool',
@@ -86,12 +86,7 @@ class OrchestratorController extends Controller
         return $this->job(fn() => OrchestratorTaskBridge::flashRefresh());
     }
 
-    // ── Fixtures ──────────────────────────────────────────────────────────────
-
-    public function actionRunYouthFixtures(): Response
-    {
-        return $this->job(fn() => OrchestratorTaskBridge::runYouthFixtures());
-    }
+    // ── Fixtures ────────────────────────────────────────────────────────
 
     public function actionCupProgress(): Response
     {

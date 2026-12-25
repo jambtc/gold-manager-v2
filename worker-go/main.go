@@ -98,6 +98,12 @@ func main() {
 		db.Close()
 		os.Exit(code)
 	}
+	// SIP-0319 phase 4: goal distribution on a throw-away "_sim" copy of the database.
+	if len(os.Args) > 1 && os.Args[1] == "goal-measure" {
+		code := runGoalMeasureCommand(os.Args[2:])
+		db.Close()
+		os.Exit(code)
+	}
 	if err := requireTimelineSchema(context.Background()); err != nil {
 		log.Fatalf("Match timeline schema unavailable; stop worker, apply timeline and m261111_120000_add_pending_tick_effects migrations, then start updated worker: %v", err)
 	}
