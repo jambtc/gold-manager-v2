@@ -139,13 +139,15 @@ test('a page running ahead never stalls the scene', () => {
     assert.equal(d.queue.length, 0);
 });
 
-test('replay page loads the animated scene; live keeps the SIP-0281 pitch', () => {
-    const asset = read('assets/FixtureReplayAsset.php');
-    assert.match(asset, /bundles\/match-3d\/match-3d\.js/);
-    assert.match(asset, /bundles\/match-3d\/match-3d\.css/);
-    assert.doesNotMatch(asset, /bundles\/fixture\/pitch-3d\.js/);
-    assert.match(read('assets/FixtureLiveAsset.php'), /bundles\/fixture\/pitch-3d\.js/);
+test('replay and live pages load the animated scene (SIP-0320 phases 1 and 2)', () => {
+    for (const name of ['assets/FixtureReplayAsset.php', 'assets/FixtureLiveAsset.php']) {
+        const asset = read(name);
+        assert.match(asset, /bundles\/match-3d\/match-3d\.js/, name);
+        assert.match(asset, /bundles\/match-3d\/match-3d\.css/, name);
+        assert.doesNotMatch(asset, /bundles\/fixture\/pitch-3d\.js/, name);
+    }
     const partial = read('views/fixture/_pitch_grid_combined.php');
+    assert.match(partial, /\$cameraContext === 'replay' \|\| \$cameraContext === 'live'/);
     assert.match(partial, /id="pitch-3d-canvas" class="match3d-canvas"><\/div>/);
     for (const key of ['Camera', 'TV', 'Tactical', 'Behind the goal']) {
         assert.match(partial, new RegExp("Yii::t\\('app', '" + key + "'\\)"));

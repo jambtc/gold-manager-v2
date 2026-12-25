@@ -112,7 +112,7 @@
         var players = (payload.players || []).filter(function (p) { return p && p.zone; }).map(function (p) {
             var pos = zoneToXZ(p.zone, isHome);
             return {
-                id: p.player_id, name: p.name, number: p.number, role: roleOf(p),
+                id: p.player_id, name: p.name, number: p.number, role: roleOf(p), zone: parseInt(p.zone, 10),
                 captain: !!p.is_captain, x: pos.x, z: pos.z
             };
         });

@@ -247,16 +247,20 @@
             roof.position.set(0, rows * rowH + 4.2, gap + rows * rowD * 0.55);
             roof.rotation.x = -0.08;
             roof.castShadow = true;
-            if (!noRoof) { g.add(roof); }
+            g.add(roof);
+            roof.visible = !noRoof;
+            g.userData.roof = roof;
             g.position.set(cx, 0, cz);
             g.rotation.y = ry;
             scene.add(g);
             g.updateMatrixWorld(true);
             return g;
         }
-        stand(120, 0, W / 2 + 7, 0, 0);
-        // main stand: the TV camera sits in it, so no roof between the lens and the pitch
-        stand(120, 0, -(W / 2 + 7), Math.PI, 0, true);
+        // long sides: the TV camera sits in one of them (the other when the ends are swapped),
+        // and the roof over the lens is hidden while it is there (see sideRoofs below)
+        var far = stand(120, 0, W / 2 + 7, 0, 0);
+        var main = stand(120, 0, -(W / 2 + 7), Math.PI, 0, true);
+        scene.userData.sideRoofs = [{ roof: main.userData.roof, side: -1 }, { roof: far.userData.roof, side: 1 }];
         // end stands: local +Z (rows climbing away) must point away from the pitch
         stand(80, L / 2 + 8, 0, Math.PI / 2, 0);
         stand(80, -(L / 2 + 8), 0, -Math.PI / 2, 0);
@@ -363,6 +367,14 @@
         return ball;
     }
 
+    // No roof between the lens and the pitch: the long-side roof behind the camera is hidden.
+    function updateRoofs(world) {
+        var cz = world.camera.position.z;
+        (world.scene.userData.sideRoofs || []).forEach(function (r) {
+            r.roof.visible = !(cz * r.side > W / 2);
+        });
+    }
+
     // Frees GPU memory when the page hides the scene (pagehide, rebuild).
     function dispose(world) {
         if (!world) { return; }
@@ -379,7 +391,7 @@
     }
 
     w.GMWorld = {
-        L: L, W: W, isSmallScreen: isSmallScreen, dispose: dispose,
+        L: L, W: W, isSmallScreen: isSmallScreen, dispose: dispose, updateRoofs: updateRoofs,
         create: function (container) {
             var small = isSmallScreen();
             var renderer = makeRenderer(container);
