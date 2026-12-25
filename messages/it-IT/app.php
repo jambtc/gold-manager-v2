@@ -43,6 +43,8 @@ return [
     'Club matches' => 'Incontri del club',
     'Cups' => 'Coppe',
     'Youth matches' => 'Partite Primavera',
+    'Goals, cards and player ratings are below.' => 'Gol, cartellini e voti dei giocatori sono qui sotto.',
+    'Youth matches have no post-match analysis: goals, cards and ratings are on the match page.' => 'Le partite Primavera non hanno l\'analisi post-partita: gol, cartellini e voti sono nella pagina della partita.',
     'No club matches match these filters.' => 'Nessun incontro con questi filtri.',
     'Repair: {name}' => 'Riparazione {name}',
     'Invalid ticket price.' => 'Prezzo del biglietto non valido.',

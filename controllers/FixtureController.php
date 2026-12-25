@@ -394,6 +394,13 @@ class FixtureController extends Controller
         // The assistant coach debriefs OUR match: the side is ours, never the request's.
         [$team, $side] = $this->requireOwnFixture($fixture);
 
+        // SIP-0319: youth matches keep only goals, cards, substitutions and saves, so there is
+        // nothing to analyse; an old link lands on the match page instead.
+        if ($fixture->competition->type === \app\models\Competition::TYPE_YOUTH) {
+            Yii::$app->session->setFlash('info', Yii::t('app', 'Youth matches have no post-match analysis: goals, cards and ratings are on the match page.'));
+            return $this->redirect(['view', 'id' => $fixture->id]);
+        }
+
         $analysis = PostMatchAnalysisService::build($fixture, $side, false, $team, $this->currentUserLanguage());
         $request  = PostMatchAnalysisService::findRequest((int) $fixture->id, $side);
 

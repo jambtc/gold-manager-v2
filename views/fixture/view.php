@@ -247,20 +247,25 @@ $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awa
             </div>
             <?= Html::a('<i class="bi bi-broadcast"></i> ' . Yii::t('app', 'Go to Live'), ['live', 'id' => $fixture->id], ['class' => 'btn btn-danger', 'encode' => false]) ?>
         </div>
-    <?php elseif ($isFinished): ?>
+    <?php elseif ($isFinished):
+        // SIP-0319: youth matches keep only goals, cards, substitutions and saves: no replay, no analysis.
+        $isYouthFixture = $fixture->competition->type === \app\models\Competition::TYPE_YOUTH;
+        ?>
         <div class="fixture-today-zone fixture-today-zone-finished mb-4">
             <div class="fixture-today-zone-text">
-                <i class="bi bi-play-circle"></i>
+                <i class="bi bi-<?= $isYouthFixture ? 'flag' : 'play-circle' ?>"></i>
                 <div>
                     <strong><?= Yii::t('app', 'Match concluded') ?></strong>
-                    <small><?= Yii::t('app', 'Review the action or open the post-match analysis') ?></small>
+                    <small><?= $isYouthFixture
+                        ? Yii::t('app', 'Goals, cards and player ratings are below.')
+                        : Yii::t('app', 'Review the action or open the post-match analysis') ?></small>
                 </div>
             </div>
             <div class="fixture-actions-row">
-                <?php if ($fixture->competition->type !== \app\models\Competition::TYPE_YOUTH): ?>
+                <?php if (!$isYouthFixture): ?>
                     <?= Html::a('<i class="bi bi-play-circle"></i> ' . Yii::t('app', 'Watch Replay'), ['replay', 'id' => $fixture->id], ['class' => 'btn btn-gold', 'encode' => false]) ?>
+                    <?= Html::a('<i class="bi bi-clipboard-data"></i> ' . Yii::t('app', 'Post-match analysis'), ['post-match-analysis', 'id' => $fixture->id], ['class' => 'btn btn-outline-gold', 'encode' => false]) ?>
                 <?php endif; ?>
-                <?= Html::a('<i class="bi bi-clipboard-data"></i> ' . Yii::t('app', 'Post-match analysis'), ['post-match-analysis', 'id' => $fixture->id], ['class' => 'btn btn-outline-gold', 'encode' => false]) ?>
                 <?= $this->render('_share-button', ['fixture' => $fixture]) ?>
             </div>
         </div>
