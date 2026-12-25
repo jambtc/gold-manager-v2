@@ -3791,4 +3791,16 @@ return [
     'Up to {division}' => 'Salgono in {division}',
     'Down to {division}' => 'Scendono in {division}',
     'Out of the league' => 'Escono dal campionato',
+    // SIP-0304 §3: replay layout
+    'Collapse panel' => 'Chiudi pannello',
+    'Expand panel' => 'Apri pannello',
+    'Replay controls' => 'Comandi del replay',
+    'Match timeline' => 'Linea della partita',
+    'Go to minute' => 'Vai al minuto',
+    'Full history' => 'Storico completo',
+    'Show less' => 'Mostra meno',
+    'On the pitch' => 'In campo',
+    'Substituted' => 'Sostituiti',
+    'Subbed off' => 'Uscito al',
+    'Open player profile' => 'apri la scheda del giocatore',
 ];

@@ -1,153 +1,760 @@
-.fixture-replay.fixture-live .scoreboard {
-    margin-bottom: 0;
-}
-.fixture-replay.fixture-live .event-item {
-    gap: .45rem;
-    padding: .62rem .58rem;
-}
-.fixture-replay.fixture-live .event-time {
-    min-width: 2.05rem;
-}
-.fixture-replay.fixture-live .report-event-icon {
-    width: 18px;
-    height: 18px;
-    margin-right: 0;
-    font-size: 1rem;
-    flex: 0 0 18px;
-}
-.fixture-replay.fixture-live .gm-card {
-    border-color: rgba(148,163,184,.2);
-}
-.replay-main-layout {
+/* SIP-0304 §3: manager and public replay (views/fixture/_replay_shell.php) on the approved
+ * live/replay layout (docs/prototypes/live-redesign).
+ * Compact band, the 3D pitch with the replay timeline over it, a one-line commentary that opens,
+ * the read-only lineup and a right panel that closes. */
+.gm-replay-shell {
+    --gm-replay-surface: rgba(30, 41, 59, .72);
+    --gm-replay-line: rgba(148, 163, 184, .18);
+    --gm-replay-gold-tint: rgba(245, 158, 11, .1);
+    --gm-replay-gold-line: rgba(245, 158, 11, .32);
+    --gm-replay-ease: cubic-bezier(.16, 1, .3, 1);
+    /* Everything stacked around the canvas on desktop: navbar, band, ticker, lineup and gaps. */
+    --gm-replay-chrome: 23rem;
     display: grid;
-    grid-template-columns: minmax(300px, 32%) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 20rem;
     grid-template-areas:
-        "commentary pitch"
-        "commentary stats"
-        "commentary events";
-    gap: 1.5rem;
+        "band panel"
+        "stage panel"
+        "ticker panel"
+        "lineup panel";
+    gap: .65rem;
     align-items: start;
 }
-.replay-commentary-panel {
-    grid-area: commentary;
-    align-self: stretch;
+.gm-replay-shell.is-panel-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "band" "stage" "ticker" "lineup";
+}
+.gm-replay-shell > * {
     min-width: 0;
 }
-.replay-commentary-card {
-    position: sticky;
-    top: 1rem;
-    display: flex;
-    flex-direction: column;
-    height: min(700px, calc(100dvh - 2rem));
-    min-height: 280px;
-}
-.replay-commentary-card .event-log {
-    flex: 1 1 auto;
-    min-height: 0;
-    max-height: none;
-    overflow-y: auto;
-}
-.replay-pitch-region {
-    grid-area: pitch;
-    min-width: 0;
-    --gm-pitch-width: 680px;
-}
-.replay-pitch-content {
-    max-width: 680px;
-    margin-inline: auto;
-}
-.replay-stats-slot {
-    grid-area: stats;
-    min-width: 0;
-    width: 100%;
-    max-width: 680px;
-    margin-inline: auto;
-}
-.replay-events-slot {
-    grid-area: events;
-    min-width: 0;
-    width: 100%;
-    max-width: 680px;
-    margin-inline: auto;
-}
-@media (max-width: 991.98px) {
-    .public-replay-main-layout {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "pitch" "commentary" "stats" "events";
-        margin-inline: 0;
-    }
-    .public-replay-main-layout > #tab-formazioni-panel {
-        display: contents;
-    }
-    .public-replay-main-layout > #tab-formazioni-panel > .gm-card {
-        grid-area: pitch;
-    }
-    .public-replay-main-layout .public-replay-commentary {
-        grid-area: commentary;
-    }
-    .public-replay-main-layout .public-replay-stats {
-        grid-area: stats;
-    }
-    .public-replay-main-layout .public-replay-events {
-        grid-area: events;
-        margin-inline: 0;
-    }
-    .replay-main-layout {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "pitch" "commentary" "stats" "events";
-    }
-    .replay-commentary-panel {
-        align-self: auto;
-    }
-    .replay-commentary-card {
-        position: static;
-        display: block;
-        height: auto;
-        min-height: 0;
-    }
-    .replay-commentary-card .event-log {
-        max-height: 400px;
-    }
-}
-.scoreboard-side-crest {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: .35rem;
-    opacity: .95;
-}
-.scoreboard-strength-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 2rem;
-    padding: .12rem .42rem;
-    border-radius: .35rem;
-    background: rgba(245,158,11,.15);
-    color: var(--gold);
-    font-size: .7rem;
-    font-weight: 800;
-    line-height: 1;
-    border: 1px solid rgba(245,158,11,.3);
-}
-.scoreboard-mobile-crests {
-    display: none;
-}
-#match-phase {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+.gm-replay-shell .visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
     white-space: nowrap;
 }
-@media (max-width: 991.98px) {
-    .scoreboard-mobile-crests {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: .6rem;
+
+.gm-replay-band {
+    grid-area: band;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: .5rem .9rem;
+    background: var(--gm-replay-surface);
+    border: 1px solid var(--gm-replay-line);
+    border-radius: .9rem;
+}
+.gm-replay-clock {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+}
+.gm-replay-shell .match-clock {
+    min-width: 3.2rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 1.15rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+.gm-replay-phase {
+    color: var(--gold);
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    white-space: nowrap;
+}
+.gm-replay-score {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .9rem;
+    min-width: 0;
+}
+.gm-replay-team {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    flex: 1 1 0;
+    font-size: .95rem;
+    font-weight: 700;
+}
+.gm-replay-team-home {
+    justify-content: flex-end;
+}
+.gm-replay-team svg {
+    flex: 0 0 auto;
+}
+.gm-replay-team-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.gm-replay-team.is-viewer .gm-replay-team-name {
+    color: var(--gold);
+}
+.gm-replay-scoreline {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .1rem;
+}
+.gm-replay-shell .score-display {
+    padding: .12rem .75rem;
+    border: 1px solid var(--gm-replay-gold-line);
+    border-radius: .5rem;
+    background: var(--gm-replay-gold-tint);
+    color: var(--gold);
+    font-size: 1.35rem;
+    letter-spacing: 0;
+    line-height: 1.2;
+    text-shadow: none;
+    transition: text-shadow .6s var(--gm-replay-ease);
+}
+.gm-replay-penalties {
+    color: var(--text-secondary);
+    font-size: .66rem;
+}
+.gm-replay-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .45rem;
+    color: var(--text-secondary);
+    font-size: .74rem;
+}
+.gm-replay-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .22rem .55rem;
+    border: 1px solid var(--gm-replay-line);
+    border-radius: .45rem;
+    white-space: nowrap;
+}
+.gm-replay-chip[hidden] {
+    display: none;
+}
+.gm-replay-final strong {
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+}
+
+.gm-replay-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid var(--gm-replay-gold-line);
+    border-radius: 50%;
+    background: var(--gm-replay-gold-tint);
+    color: var(--gold);
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color .2s var(--gm-replay-ease), border-color .2s var(--gm-replay-ease);
+}
+.gm-replay-icon-btn:hover:not(:disabled) {
+    background: rgba(245, 158, 11, .22);
+    border-color: var(--gold);
+}
+.gm-replay-icon-btn:disabled {
+    opacity: .38;
+    cursor: default;
+}
+.gm-replay-shell button:focus-visible,
+.gm-replay-shell a:focus-visible,
+.gm-replay-shell [tabindex]:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+.gm-replay-panel-toggle {
+    border-radius: .45rem;
+    border-color: var(--gm-replay-line);
+    background: none;
+    color: var(--text-secondary);
+}
+.gm-replay-shell.is-panel-collapsed .gm-replay-panel-toggle {
+    color: var(--gold);
+    border-color: var(--gm-replay-gold-line);
+}
+
+.gm-replay-stage {
+    grid-area: stage;
+    position: relative;
+    overflow: hidden;
+    background: #0a1420;
+    border: 1px solid var(--gm-replay-line);
+    border-radius: .9rem;
+}
+.gm-replay-stage .match3d-canvas {
+    max-height: calc(100dvh - var(--gm-replay-chrome));
+    min-height: 16rem;
+    border-radius: 0;
+}
+.gm-replay-stage #pitch-3d-unavailable {
+    padding: 1rem;
+}
+.gm-replay-timeline {
+    position: absolute;
+    right: .6rem;
+    bottom: .6rem;
+    left: .6rem;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .4rem .6rem;
+    background: rgba(11, 19, 32, .84);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--gm-replay-line);
+    border-radius: .65rem;
+}
+/* Without the 3D scene the controls must not float over an empty box. */
+.gm-replay-stage:has(#pitch-3d-wrap[hidden]) .gm-replay-timeline {
+    position: static;
+    margin: 0 .6rem .6rem;
+}
+.gm-replay-transport {
+    display: flex;
+    gap: .35rem;
+}
+.gm-replay-play {
+    width: 2.3rem;
+    height: 2.3rem;
+    background: var(--gold);
+    color: #111827;
+    border-color: var(--gold);
+}
+.gm-replay-play:hover:not(:disabled) {
+    background: #fbbf24;
+}
+.gm-replay-track-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    padding: .55rem 0;
+    cursor: pointer;
+    touch-action: none;
+}
+.gm-replay-track {
+    position: relative;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(248, 250, 252, .14);
+}
+.gm-replay-track:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 5px;
+}
+.gm-replay-track-wrap.is-dragging .gm-replay-fill {
+    background: #fbbf24;
+}
+.gm-replay-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    border-radius: 3px;
+    background: var(--gold);
+}
+.gm-replay-markers {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+}
+.gm-replay-marker {
+    position: absolute;
+    top: 50%;
+    width: 11px;
+    height: 11px;
+    border: 2px solid #0b1320;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    animation: gm-replay-marker-in .45s var(--gm-replay-ease);
+}
+.gm-replay-marker.is-goal { background: var(--accent-green); }
+.gm-replay-marker.is-yellow { background: #facc15; border-radius: 2px; width: 8px; height: 11px; }
+.gm-replay-marker.is-red { background: var(--accent-red); border-radius: 2px; width: 8px; height: 11px; }
+.gm-replay-marker.is-sub { background: var(--accent-blue); }
+.gm-replay-marker.is-break {
+    width: 2px;
+    height: 14px;
+    border: 0;
+    border-radius: 1px;
+    background: rgba(248, 250, 252, .7);
+}
+@keyframes gm-replay-marker-in {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(.2); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+.gm-replay-speed {
+    display: flex;
+    gap: .2rem;
+}
+.gm-replay-speed .speed-btn {
+    min-width: 2.15rem;
+    height: 1.75rem;
+    padding: 0 .35rem;
+    border: 1px solid var(--gm-replay-line);
+    border-radius: .4rem;
+    background: none;
+    color: var(--text-secondary);
+    font-size: .7rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.gm-replay-speed .speed-btn.btn-gold {
+    border-color: var(--gm-replay-gold-line);
+    background: var(--gm-replay-gold-tint);
+    color: var(--gold);
+}
+
+.gm-replay-ticker {
+    grid-area: ticker;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: .75rem;
+    padding: .4rem .9rem;
+    background: var(--gm-replay-surface);
+    border: 1px solid var(--gm-replay-line);
+    border-radius: .75rem;
+}
+.gm-replay-ticker .event-log {
+    max-height: 3.6rem;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 70%, transparent);
+    mask-image: linear-gradient(#000 70%, transparent);
+    transition: max-height .35s var(--gm-replay-ease);
+}
+.gm-replay-ticker.is-expanded .event-log {
+    max-height: 16rem;
+    overflow-y: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+.gm-replay-ticker .event-item {
+    gap: .6rem;
+    padding: .35rem 0;
+    border-bottom: 1px dashed var(--gm-replay-line);
+    font-size: .84rem;
+}
+.gm-replay-ticker .event-item:last-child {
+    border-bottom: 0;
+}
+.gm-replay-ticker .event-time {
+    min-width: 2.6rem;
+    font-variant-numeric: tabular-nums;
+}
+.gm-replay-ticker .report-event-icon {
+    display: inline-flex;
+    justify-content: center;
+    width: 1.1rem;
+    flex: 0 0 1.1rem;
+    margin: .1rem 0 0;
+    color: var(--text-secondary);
+}
+.gm-replay-empty {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .4rem 0;
+    color: var(--text-secondary);
+    font-size: .84rem;
+}
+.gm-replay-ticker-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    margin-top: .3rem;
+    padding: .2rem .1rem;
+    border: 0;
+    background: none;
+    color: var(--text-secondary);
+    font-size: .74rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.gm-replay-ticker-toggle:hover {
+    color: var(--gold);
+}
+.gm-replay-ticker-toggle i {
+    transition: transform .3s var(--gm-replay-ease);
+}
+.gm-replay-ticker.is-expanded .gm-replay-ticker-toggle i {
+    transform: rotate(180deg);
+}
+
+.gm-replay-lineup {
+    grid-area: lineup;
+    padding: .55rem .75rem .65rem;
+    background: var(--gm-replay-surface);
+    border: 1px solid var(--gm-replay-line);
+    border-radius: .75rem;
+}
+.gm-replay-lineup-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: .4rem;
+}
+.gm-replay-label {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.gm-replay-lineup .gm-replay-label + .gm-replay-lineup-row {
+    margin-top: .3rem;
+}
+#replay-lineup-out-title {
+    margin-top: .55rem;
+}
+.gm-replay-team-switch {
+    display: inline-flex;
+    padding: .15rem;
+    border: 1px solid var(--gm-replay-line);
+    border-radius: .5rem;
+}
+.gm-replay-team-switch button {
+    max-width: 11rem;
+    padding: .2rem .65rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: .35rem;
+    background: none;
+    color: var(--text-secondary);
+    font-size: .74rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.gm-replay-team-switch button[aria-pressed="true"] {
+    background: var(--gm-replay-gold-tint);
+    color: var(--gold);
+}
+.gm-replay-lineup-row {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    gap: .35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.gm-replay-lineup-row[hidden],
+.gm-replay-label[hidden] {
+    display: none;
+}
+.gm-replay-slot {
+    position: relative;
+    display: block;
+    padding: .35rem .25rem .3rem;
+    border: 1px solid var(--gm-replay-line);
+    border-radius: .5rem;
+    background: rgba(248, 250, 252, .03);
+    color: var(--text-primary);
+    text-align: center;
+    text-decoration: none;
+    transition: border-color .2s var(--gm-replay-ease), background-color .2s var(--gm-replay-ease);
+}
+a.gm-replay-slot:hover {
+    border-color: var(--gm-replay-gold-line);
+    background: var(--gm-replay-gold-tint);
+    color: var(--text-primary);
+}
+.gm-replay-slot-role {
+    display: block;
+    color: var(--gold);
+    font-size: .6rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+.gm-replay-slot-name {
+    display: block;
+    overflow: hidden;
+    font-size: .7rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.gm-replay-slot-marks {
+    display: inline-flex;
+    gap: .12rem;
+    align-items: center;
+    margin-left: .3rem;
+    font-size: .7rem;
+    vertical-align: -.05em;
+}
+.gm-replay-slot.is-sent-off {
+    border-color: rgba(239, 68, 68, .55);
+    background: rgba(239, 68, 68, .1);
+}
+.gm-replay-lineup-out {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.gm-replay-lineup-out .gm-replay-slot {
+    opacity: .7;
+}
+.gm-replay-lineup-empty {
+    grid-column: 1 / -1;
+    color: var(--text-secondary);
+    font-size: .78rem;
+}
+
+.gm-replay-panel {
+    grid-area: panel;
+    position: sticky;
+    top: 4.75rem;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 5.5rem);
+    background: var(--gm-replay-surface);
+    border: 1px solid var(--gm-replay-line);
+    border-radius: .9rem;
+}
+.gm-replay-panel[hidden] {
+    display: none;
+}
+.gm-replay-tabs {
+    display: flex;
+    flex: 0 0 auto;
+    border-bottom: 1px solid var(--gm-replay-line);
+}
+.gm-replay-tabs button {
+    flex: 1 1 0;
+    padding: .65rem .5rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--text-secondary);
+    font-size: .8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.gm-replay-tabs button[aria-selected="true"] {
+    border-bottom-color: var(--gold);
+    color: var(--gold);
+}
+.gm-replay-panel-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: .85rem .95rem 1rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gm-replay-gold-line) transparent;
+}
+.gm-replay-stats {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .8rem;
+    font-variant-numeric: tabular-nums;
+}
+.gm-replay-stats thead th {
+    max-width: 6rem;
+    padding: 0 0 .4rem;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: .7rem;
+    font-weight: 700;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.gm-replay-stats tbody th {
+    padding: .38rem 0;
+    color: var(--text-secondary);
+    font-weight: 500;
+    text-align: left;
+}
+.gm-replay-stats td {
+    padding: .38rem 0 .38rem .6rem;
+    color: var(--text-primary);
+    font-weight: 700;
+    text-align: right;
+}
+.gm-replay-stats tbody tr {
+    border-bottom: 1px dashed var(--gm-replay-line);
+}
+.gm-replay-stats .gm-replay-stats-group {
+    padding: .9rem 0 .3rem;
+    color: var(--text-secondary);
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.gm-replay-stats tr:has(.gm-replay-stats-group) {
+    border-bottom: 0;
+}
+.gm-replay-totals {
+    margin: .9rem 0 0;
+    font-size: .8rem;
+}
+.gm-replay-totals > div {
+    display: flex;
+    justify-content: space-between;
+    padding: .38rem 0;
+    border-bottom: 1px dashed var(--gm-replay-line);
+}
+.gm-replay-totals dt {
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+.gm-replay-totals dd {
+    margin: 0;
+    color: var(--text-primary);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.gm-replay-report {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    margin-top: 1rem;
+}
+.gm-replay-panel .gm-match-events {
+    margin-top: 1rem;
+    padding-top: .9rem;
+    border-top: 1px dashed var(--gm-replay-line);
+}
+
+/* Camera switch over the scene: readable on the stands, same tint as the replay speed buttons. */
+.gm-replay-stage .match3d-cams {
+    flex-wrap: nowrap;
+    gap: .25rem;
+}
+.gm-replay-stage .match3d-cam {
+    min-width: 0;
+    min-height: 1.85rem;
+    padding: .15rem .65rem;
+    border: 1px solid var(--gm-replay-line);
+    border-radius: .45rem;
+    background: rgba(11, 19, 32, .82);
+    color: var(--text-primary);
+    font-size: .74rem;
+    font-weight: 700;
+}
+.gm-replay-stage .match3d-cam.btn-gold {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: #111827;
+}
+@media (min-width: 1024px) {
+    .gm-replay-stage .match3d-controls {
+        position: absolute;
+        top: .6rem;
+        right: .6rem;
+        z-index: 2;
+        margin: 0;
     }
 }
+@media (max-width: 1023.98px) {
+    .gm-replay-shell,
+    .gm-replay-shell.is-panel-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "band" "stage" "ticker" "lineup" "panel";
+    }
+    .gm-replay-panel {
+        position: static;
+        max-height: none;
+    }
+    .gm-replay-panel-toggle {
+        display: none;
+    }
+    /* Leaves the replay controls above the phone's bottom navigation on first view. */
+    .gm-replay-stage .match3d-canvas {
+        max-height: 56vh;
+        min-height: 14rem;
+    }
+    .gm-replay-stage .match3d-controls {
+        margin: .5rem 0;
+    }
+    .gm-replay-timeline {
+        position: static;
+        flex-wrap: wrap;
+        border-width: 1px 0 0;
+        border-radius: 0;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    .gm-replay-track-wrap {
+        order: 3;
+        flex-basis: 100%;
+        margin: 0 .2rem;
+    }
+    .gm-replay-speed {
+        margin-left: auto;
+    }
+    .gm-replay-lineup-row,
+    .gm-replay-lineup-out {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+@media (max-width: 639.98px) {
+    /* Score gets the full width first; clock, phase and weather share the second row. */
+    .gm-replay-band {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: "score score" "clock meta";
+        gap: .45rem .75rem;
+        padding: .5rem .7rem;
+    }
+    .gm-replay-score {
+        grid-area: score;
+    }
+    .gm-replay-clock {
+        grid-area: clock;
+    }
+    .gm-replay-meta {
+        grid-area: meta;
+        flex-wrap: wrap;
+    }
+    .gm-replay-score {
+        gap: .5rem;
+    }
+    .gm-replay-team {
+        font-size: .82rem;
+        gap: .35rem;
+    }
+    .gm-replay-ticker {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+    .gm-replay-ticker-toggle {
+        justify-self: end;
+    }
+    .gm-replay-lineup-head {
+        flex-wrap: wrap;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gm-replay-marker {
+        animation: none;
+    }
+    .gm-replay-ticker .event-log,
+    .gm-replay-ticker-toggle i {
+        transition: none;
+    }
+}
+
 .goal-flash-overlay {
     position: fixed;
     top: 0;

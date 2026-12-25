@@ -27,7 +27,7 @@ test('camera controls follow the canvas in the shared pitch markup', () => {
     assert.doesNotMatch(partial, /pitch-2d-wrap|pitch-grid-combined|pitch-3d-toggle/);
     for (const view of ['views/fixture/live.php', 'views/fixture/replay.php', 'views/public/replay.php']) {
         const source = fs.readFileSync(path.join(root, view), 'utf8');
-        assert.ok(source.includes('_pitch_grid_combined') || source.includes('_formations_and_scorers'));
+        assert.ok(source.includes('_pitch_grid_combined') || source.includes('_formations_and_scorers') || source.includes('_replay_shell'));
         assert.ok(!source.includes('id="pitch-3d-controls"'), view);
     }
 });

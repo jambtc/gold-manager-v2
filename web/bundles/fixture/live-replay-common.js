@@ -63,6 +63,11 @@
         });
     }
 
+    // The replay lineup bar (bundles/fixture/replay-view.js) follows the same shared state.
+    function notifyLineups() {
+        if (w.GMReplayView && typeof w.GMReplayView.onLineups === 'function') { w.GMReplayView.onLineups(teams); }
+    }
+
     function renderCombined(homeTeam, awayTeam) {
         teams = {
             home: Object.assign({}, homeTeam, { players: Array.isArray(homeTeam.players) ? homeTeam.players.slice() : [] }),
@@ -72,6 +77,7 @@
             kickoffTeams = JSON.parse(JSON.stringify(teams));
         }
         renderLineupList('home'); renderLineupList('away');
+        notifyLineups();
         ['home','away'].forEach(function (side) {
             ['left','right'].forEach(function (panel) {
                 var color = teams[side].kit && teams[side].kit['crest_' + panel];
@@ -91,6 +97,7 @@
         if (index < 0) { return; }
         players[index] = Object.assign({}, inPlayer, { zone: players[index].zone, subbed_off: false });
         renderLineupList(side);
+        notifyLineups();
         if (w.GMPitch3D) { w.GMPitch3D.onLineups(); }
     }
 
