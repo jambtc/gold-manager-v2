@@ -9,13 +9,10 @@ declare(strict_types=1);
 /** @var array $homeStrength  po/def/mid/att/ovr */
 /** @var array $awayStrength  po/def/mid/att/ovr */
 
-use yii\helpers\Html;
 use yii\helpers\Json;
 use yii\helpers\Url;
-use yii\db\Query;
 use app\assets\FixtureReplayAsset;
-use app\components\FixtureViewHelper;
-use app\components\PitchZoneHelper;
+use app\components\MatchWeather;
 
 $this->title = $fixture->homeTeam->name . ' vs ' . $fixture->awayTeam->name . ' — Replay';
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Calendar'), 'url' => ['index']];
@@ -113,49 +110,17 @@ foreach ($existingEvents as $ev) {
 
 $eventsSheet = \app\components\ScorerSheetService::buildEventsFromEvents($existingEvents);
 
-$loadLineup = static function (int $teamId): array {
-    $rows = (new Query())
-        ->select(['p.name'])
-        ->from('{{%formation}} f')
-        ->innerJoin('{{%formation_slot}} fs', 'fs.formation_id = f.id')
-        ->innerJoin('{{%player}} p', 'p.id = fs.player_id')
-        ->where(['f.team_id' => $teamId, 'f.is_active' => 1])
-        ->andWhere(new \yii\db\Expression(PitchZoneHelper::onPitchSql('fs.zone')))
-        ->andWhere(['is not', 'fs.player_id', null])
-        ->orderBy(['fs.zone' => SORT_ASC, 'p.id' => SORT_ASC])
-        ->limit(11)
-        ->column();
-    if (!empty($rows)) {
-        return array_values($rows);
-    }
-    return (new Query())
-        ->select(['name'])
-        ->from('{{%player}}')
-        ->where(['team_id' => $teamId])
-        ->orderBy(['general_skill' => SORT_DESC, 'id' => SORT_ASC])
-        ->limit(11)
-        ->column();
-};
-
-$homeLineup = $loadLineup((int)$fixture->home_team_id);
-$awayLineup = $loadLineup((int)$fixture->away_team_id);
 $kitPalette = \app\components\MatchKitService::palette($fixture, $state);
-$homeColorLeft = $kitPalette['home']['crest_left'];
-$homeColorRight = $kitPalette['home']['crest_right'];
-$awayColorLeft = $kitPalette['away']['crest_left'];
-$awayColorRight = $kitPalette['away']['crest_right'];
-$homeLetter = mb_substr((string)$fixture->homeTeam->name, 0, 1);
-$awayLetter = mb_substr((string)$fixture->awayTeam->name, 0, 1);
+// SIP-0215 phase 6: this is the live StrengthProfile the match engine scores with.
 $homeStrength = \app\components\FormationStrengthHelper::forFixtureSide($fixture, $state, 'home');
 $awayStrength = \app\components\FormationStrengthHelper::forFixtureSide($fixture, $state, 'away');
-// SIP-0215 phase 6: this is the live StrengthProfile the match engine scores with,
-// not a separate UI estimate — say so on hover.
-$strengthBadge = static fn(int $value, string $title): string => Html::tag('span', (string) $value, [
-    'class' => 'scoreboard-strength-badge',
-    'title' => $title,
-]);
-$homeStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($homeStrength);
-$awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awayStrength);
+$strengthRows = [
+    Yii::t('app', 'Overall') => [(int) ($homeStrength['overall'] ?? 0), (int) ($awayStrength['overall'] ?? 0)],
+    'GK' => [(int) ($homeStrength['dept']['GK'] ?? 0), (int) ($awayStrength['dept']['GK'] ?? 0)],
+    'DEF' => [(int) ($homeStrength['dept']['DF'] ?? 0), (int) ($awayStrength['dept']['DF'] ?? 0)],
+    'MID' => [(int) ($homeStrength['dept']['MF'] ?? 0), (int) ($awayStrength['dept']['MF'] ?? 0)],
+    'ATT' => [(int) ($homeStrength['dept']['FW'] ?? 0), (int) ($awayStrength['dept']['FW'] ?? 0)],
+];
 
 $initialWeather = null;
 $initialSpectators = null;
@@ -173,211 +138,31 @@ $initialWeather = \app\components\MatchWeather::label($fixture->weather) ?? $ini
 // A finished match never updates these again: without pre-match data the rows are omitted (null).
 $weatherLabel = $initialWeather ?: null;
 $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectators, 0, ',', '.') : null;
+$viewerSide = in_array($userSide ?? null, ['home', 'away'], true) ? $userSide : null;
 ?>
 
-<div class="fixture-replay fixture-live">
-
-    <!-- Controls -->
-    <div class="gm-card py-3 px-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div class="d-flex align-items-center gap-3">
-            <button type="button" id="btn-play" class="btn btn-gold fw-bold px-4">
-                <i class="bi bi-play-fill me-1" aria-hidden="true"></i><?= Yii::t('app', 'Start') ?>
-            </button>
-            <button type="button" id="btn-pause" class="btn btn-outline-secondary px-3" disabled
-                    aria-label="<?= Html::encode(Yii::t('app', 'Pause')) ?>" title="<?= Html::encode(Yii::t('app', 'Pause')) ?>">
-                <i class="bi bi-pause-fill" aria-hidden="true"></i>
-            </button>
-            <button type="button" id="btn-reset" class="btn btn-outline-secondary px-3"
-                    aria-label="<?= Html::encode(Yii::t('app', 'Restart')) ?>" title="<?= Html::encode(Yii::t('app', 'Restart')) ?>">
-                <i class="bi bi-skip-start-fill" aria-hidden="true"></i>
-            </button>
-        </div>
-
-        <div class="d-flex align-items-center gap-2">
-            <span class="text-muted-gm small"><?= Yii::t('app', 'Speed:') ?></span>
-            <?php foreach ([['1×', 1500], ['2×', 500], ['5×', 200], ['10×', 100]] as [$lbl, $ms]): ?>
-                <button type="button"
-                    class="btn btn-sm speed-btn <?= $ms === 1500 ? 'btn-gold' : 'btn-outline-secondary' ?>"
-                    data-speed-ms="<?= $ms ?>"><?= $lbl ?></button>
-            <?php endforeach; ?>
-        </div>
-
-        <div class="text-muted-gm small" data-replay-reveal hidden>
-            <?= Yii::t('app', 'Final result:') ?>
-            <strong class="text-gold"><?= $homeScore ?>–<?= $awayScore ?></strong>
-        </div>
-    </div>
-
-    <!-- Row 1: scoreboard + info/marcatori -->
-    <div class="row g-3 mb-3 align-items-stretch">
-        <!-- Scoreboard col-9 -->
-        <div class="col-md-9">
-            <div class="scoreboard text-center animate__animated animate__fadeInDown" style="margin-bottom:0">
-                <div class="scoreboard-mobile-crests">
-                    <div class="scoreboard-side-crest">
-                        <?= FixtureViewHelper::renderShieldSvg($homeColorLeft, $homeColorRight, $homeLetter, 58, 64, 'replayShield', 'home') ?>
-                        <?= $strengthBadge((int) $homeStrength['overall'], $homeStrengthTitle) ?>
-                    </div>
-                    <div class="scoreboard-side-crest">
-                        <?= FixtureViewHelper::renderShieldSvg($awayColorLeft, $awayColorRight, $awayLetter, 58, 64, 'replayShield', 'away') ?>
-                        <?= $strengthBadge((int) $awayStrength['overall'], $awayStrengthTitle) ?>
-                    </div>
-                </div>
-                <div class="row align-items-center gx-3">
-                    <div class="col-md-2 d-none d-md-flex justify-content-start">
-                        <div class="scoreboard-side-crest">
-                            <?= FixtureViewHelper::renderShieldSvg($homeColorLeft, $homeColorRight, $homeLetter, 96, 108, 'replayShield', 'home') ?>
-                            <?= $strengthBadge((int) $homeStrength['overall'], $homeStrengthTitle) ?>
-                        </div>
-                    </div>
-                    <div class="col-12 col-md-8">
-                        <div class="row align-items-center">
-                            <div class="col-6 col-md-5 order-1 order-md-0 scoreboard-team-col scoreboard-home-col">
-                                <div class="text-end">
-                                    <div class="team-name-live text-white mb-1"><?= Html::encode($fixture->homeTeam->name) ?></div>
-                                    <div class="mt-1 team-dept-stats" style="margin-left:auto">
-                                        <?= FixtureViewHelper::renderStrengthBar('GK', (int)($homeStrength['dept']['GK'] ?? 0)) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('DEF', (int)($homeStrength['dept']['DF'] ?? 0)) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('MID', (int)($homeStrength['dept']['MF'] ?? 0)) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('ATT', (int)($homeStrength['dept']['FW'] ?? 0)) ?>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-12 col-md-2 order-3 order-md-0 mt-2 mt-md-0 scoreboard-score-col">
-                                <div class="score-display" id="score-text">
-                                    <span id="home-score">0</span>:<span id="away-score">0</span>
-                                </div>
-                                <?php if ($fixture->home_penalties !== null && $fixture->away_penalties !== null): ?>
-                                    <div class="text-muted-gm" style="font-size:.66rem" data-replay-reveal hidden><?= Html::encode(Yii::t('app', 'Penalties {home}-{away}', ['home' => (int) $fixture->home_penalties, 'away' => (int) $fixture->away_penalties])) ?></div>
-                                <?php endif; ?>
-                                <div class="match-clock mb-2" id="match-clock">
-                                    <span id="match-minute">0</span>'
-                                </div>
-                                <div id="match-phase" class="text-gold small fw-bold text-uppercase">
-                                    <?= Yii::t('app', 'NOT STARTED') ?>
-                                </div>
-                            </div>
-                            <div class="col-6 col-md-5 order-2 order-md-0 scoreboard-team-col scoreboard-away-col">
-                                <div class="text-start">
-                                    <div class="team-name-live text-white mb-1"><?= Html::encode($fixture->awayTeam->name) ?></div>
-                                    <div class="mt-1 team-dept-stats">
-                                        <?= FixtureViewHelper::renderStrengthBar('GK', (int)($awayStrength['dept']['GK'] ?? 0)) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('DEF', (int)($awayStrength['dept']['DF'] ?? 0)) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('MID', (int)($awayStrength['dept']['MF'] ?? 0)) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('ATT', (int)($awayStrength['dept']['FW'] ?? 0)) ?>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- SIP-0064 Attack Indicator -->
-                        <div class="ai-wrap">
-                            <div class="ai-track">
-                                <div class="ai-fill-home" id="ai-fill-home"></div>
-                                <div class="ai-fill-away" id="ai-fill-away"></div>
-                                <div class="ai-center"></div>
-                                <div class="ai-dot" id="ai-dot"></div>
-                            </div>
-                        </div>
-                        <div id="match-progress-bar" style="display:none"></div>
-                        <?php if (!$state || $state->phase === 'not_started'): ?>
-                            <div style="text-align:center;font-size:.7rem;color:var(--text-secondary);margin-top:.3rem;letter-spacing:.04em">
-                                <i class="bi bi-clock me-1"></i><?= date('H:i', $fixture->match_date) ?>
-                                <?php if ($fixture->match_date > time()): ?>
-                                    — <?= Yii::t('app', 'in') ?> <?= max(0, (int)(($fixture->match_date - time()) / 60)) ?> <?= Yii::t('app', 'min') ?>
-                                <?php endif; ?>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                    <div class="col-md-2 d-none d-md-flex justify-content-end">
-                        <div class="scoreboard-side-crest">
-                            <?= FixtureViewHelper::renderShieldSvg($awayColorLeft, $awayColorRight, $awayLetter, 96, 108, 'replayShield', 'away') ?>
-                            <?= $strengthBadge((int) $awayStrength['overall'], $awayStrengthTitle) ?>
-                        </div>
-                    </div>
-                </div>
-
-            </div><!-- /scoreboard -->
-        </div><!-- /col-md-9 -->
-        <div class="col-md-3 d-none d-md-flex flex-column gap-3">
-            <?= $this->render('_match_info_card', [
-                'fixture' => $fixture,
-                'weatherLabel' => $weatherLabel,
-                'spectatorsLabel' => $spectatorsLabel,
-                'showLiveDebugControls' => false,
-                'rivalry' => $rivalry ?? null,
-            ]) ?>
-        </div>
-    </div>
-
-
-
-    <!-- Replay: the pitch shares the wide live layout with commentary beside it. -->
-    <div class="replay-main-layout">
-        <div class="replay-commentary-panel">
-            <div class="gm-card replay-commentary-card">
-                <h3 class="h5 mb-3 text-white">
-                    <i class="bi bi-chat-left-text text-gold me-2"></i><?= Yii::t('app', 'Commentary') ?>
-                </h3>
-                <div class="event-log" id="event-log" style="min-height:300px">
-                    <div id="no-events-msg" class="text-center py-5 text-muted-gm">
-                        <i class="bi bi-play-circle d-block fs-1 mb-2 opacity-25"></i>
-                        <?= Yii::t('app', 'Press Start to begin the replay') ?>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="replay-pitch-region" id="tab-formazioni-panel">
-            <div class="gm-card">
-                <div class="replay-pitch-content">
-                    <?= $this->render('_pitch_grid_combined', [
-                        'kitPalette' => $kitPalette,
-                        'cameraContext' => 'replay',
-                        'weather' => $fixture->weather,
-                        'heatedPitch' => \app\components\MatchWeather::teamHasHeatedPitch((int) $fixture->home_team_id),
-                    ]) ?>
-                </div>
-            </div>
-        </div>
-
-        <div class="replay-stats-slot d-flex flex-column gap-3">
-            <div class="gm-card">
-                <h3 class="h5 mb-3 text-white"><i class="bi bi-pie-chart text-gold me-2"></i><?= Yii::t('app', 'Statistics') ?></h3>
-                <ul class="attribute-list">
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Home goals') ?></span> <span id="stat-home-goals" class="text-white fw-bold">0</span></li>
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Away goals') ?></span> <span id="stat-away-goals" class="text-white fw-bold">0</span></li>
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Saves') ?></span> <span id="stat-saves" class="text-white">0</span></li>
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Shots off target') ?></span> <span id="stat-near" class="text-white">0</span></li>
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Minute') ?></span> <span id="stat-minute" class="text-muted-gm">—</span></li>
-                </ul>
-            </div>
-            <div>
-                <?= Html::a('<i class="bi bi-file-earmark-text me-1"></i>' . Yii::t('app', 'Go to report'), ['/fixture/view', 'id' => $fixture->id], ['class' => 'btn btn-outline-gold w-100', 'encode' => false]) ?>
-            </div>
-        </div>
-
-        <div class="replay-events-slot" data-replay-reveal hidden>
-            <?= $this->render('_match_events_card', [
-                'eventsSheet' => $eventsSheet,
-                'userSide'    => $userSide ?? null,
-            ]) ?>
-        </div>
-    </div>
-
-    <div class="d-md-none mt-3">
-        <?= $this->render('_match_info_card', [
-            'fixture' => $fixture,
-            'weatherLabel' => $weatherLabel,
-            'spectatorsLabel' => $spectatorsLabel,
-            'showLiveDebugControls' => false,
-            'rivalry' => $rivalry ?? null,
-        ]) ?>
-    </div>
-</div>
+<?= $this->render('_replay_shell', [
+    'fixture' => $fixture,
+    'kitPalette' => $kitPalette,
+    'pitch' => [
+        'cameraContext' => 'replay',
+        'weather' => $fixture->weather,
+        'heatedPitch' => MatchWeather::teamHasHeatedPitch((int) $fixture->home_team_id),
+    ],
+    'strengthRows' => $strengthRows,
+    'eventsSheet' => $eventsSheet,
+    'weatherLabel' => $weatherLabel,
+    'spectatorsLabel' => $spectatorsLabel,
+    'viewerSide' => $viewerSide,
+    'homeScore' => $homeScore,
+    'awayScore' => $awayScore,
+    'defaultSpeedMs' => 1500,
+    'panelLink' => ['label' => Yii::t('app', 'Go to report'), 'icon' => 'bi-file-earmark-text', 'url' => ['/fixture/view', 'id' => $fixture->id]],
+    'shieldPrefix' => 'replayShield',
+    'rivalry' => $rivalry ?? null,
+]) ?>
 
 <?php
-$viewerSide = $userSide ?? null;
 $formationsUrl = Url::to(['fixture/formations', 'fixtureId' => $fixture->id]);
 ?>
 <script type="application/json" id="gm-replay-config" data-gm-global="GM_REPLAY_CONFIG"><?= Json::htmlEncode([
@@ -385,6 +170,8 @@ $formationsUrl = Url::to(['fixture/formations', 'fixtureId' => $fixture->id]);
         'events' => $jsEvents,
         'formationsUrl' => $formationsUrl,
         'viewerSide' => $viewerSide,
+        'teams' => ['home' => (string) $fixture->homeTeam->name, 'away' => (string) $fixture->awayTeam->name],
+        'playerUrl' => Url::to(['/player/view', 'id' => '__ID__']),
         'labels' => [
             'phaseFirstHalf' => Yii::t('app', 'FIRST HALF'),
             'phaseHalfTime' => Yii::t('app', 'HALF TIME'),
@@ -396,6 +183,11 @@ $formationsUrl = Url::to(['fixture/formations', 'fixtureId' => $fixture->id]);
             'goalSubtitle' => Yii::t('app', 'Goal! An extraordinary move!'),
             'startReplayPrompt' => Yii::t('app', 'Press Start to begin the replay'),
             'ready' => Yii::t('app', 'READY'),
+            'goalBy' => Yii::t('app', 'Goal'),
+            'yellowCard' => Yii::t('app', 'Yellow card'),
+            'redCard' => Yii::t('app', 'Red card'),
+            'substitutedAt' => Yii::t('app', 'Subbed off'),
+            'openPlayer' => Yii::t('app', 'Open player profile'),
         ],
         'eventLabels' => [
             'pre_match' => Yii::t('app', 'PRE-MATCH'),

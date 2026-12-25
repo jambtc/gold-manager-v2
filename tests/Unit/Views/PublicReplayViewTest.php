@@ -23,24 +23,28 @@ final class PublicReplayViewTest extends \Codeception\Test\Unit
 
     public function testReplayDoesNotAutostart(): void
     {
-        $view = $this->source('views/public/replay.php');
-        $this->assertStringNotContainsString("'autostart'", $view);
+        $page = $this->source('views/public/replay.php');
+        $this->assertStringNotContainsString("'autostart'", $page);
+        // SIP-0304 §3: same markup as the manager replay, from the shared partial.
+        $this->assertStringContainsString("\$this->render('//fixture/_replay_shell'", $page);
+        $this->assertStringContainsString("'playerUrl' => ''", $page, 'guests do not open player profiles');
+        $view = $this->source('views/fixture/_replay_shell.php');
         $this->assertMatchesRegularExpression('/<button type="button" id="btn-play" class="[^"]*">/', $view, 'Start must not be disabled');
     }
 
     public function testResultAndScorersAreHiddenUntilTheEnd(): void
     {
-        $view = $this->source('views/public/replay.php');
-        $this->assertSame(2, substr_count($view, 'data-replay-reveal hidden'));
+        $view = $this->source('views/fixture/_replay_shell.php');
+        $this->assertSame(3, substr_count($view, 'data-replay-reveal hidden'));
         $this->assertMatchesRegularExpression("/data-replay-reveal hidden>\\s*<\\?= Yii::t\\('app', 'Final result:'\\)/", $view);
-        $this->assertMatchesRegularExpression('/public-replay-events" data-replay-reveal hidden>/', $view);
+        $this->assertMatchesRegularExpression('/replay-events-slot" data-replay-reveal hidden>/', $view);
         $js = $this->source('web/bundles/fixture/replay.js');
         $this->assertStringContainsString("querySelectorAll('[data-replay-reveal]')", $js);
     }
 
     public function testIconButtonsHaveAccessibleNames(): void
     {
-        $view = $this->source('views/public/replay.php');
+        $view = $this->source('views/fixture/_replay_shell.php') . $this->source('views/public/replay.php');
         $this->assertMatchesRegularExpression("/id=\"btn-pause\"[^>]*aria-label=\"<\\?= Html::encode\\(Yii::t\\('app', 'Pause'\\)\\) \\?>\"/", $view);
         $this->assertMatchesRegularExpression("/id=\"btn-reset\"[^>]*aria-label=\"<\\?= Html::encode\\(Yii::t\\('app', 'Restart'\\)\\) \\?>\"/", $view);
         $this->assertStringNotContainsString("'Updating…'", $view, 'a finished replay never updates weather');
