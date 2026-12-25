@@ -9,12 +9,13 @@ class FixtureReplayAsset extends FixtureLiveReplayAsset
     public $css = [
         'bundles/fixture/live-replay-common.css',
         'bundles/fixture/replay.css',
+        'bundles/match-3d/match-3d.css',
     ];
 
     public $js = [
         'bundles/fixture/live-replay-common.js',
         'bundles/fixture/replay.js',
-        // SIP-0281: 3D-only match pitch.
-        'bundles/fixture/pitch-3d.js',
+        // SIP-0320: animated 3D replay (match-3d.js) in place of the SIP-0281 pitch.
+        'bundles/match-3d/match-3d.js',
     ];
 }

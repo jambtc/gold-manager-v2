@@ -1,0 +1,53 @@
+/* SIP-0320 phase 1: animated 3D replay scene (bundles/match-3d/match-3d.js). */
+
+/* The pitch reads along the long side of the screen: landscape when the column is wide,
+ * portrait (the camera turns the pitch) when it is narrow. */
+#pitch-3d-wrap:has(.match3d-canvas) {
+    container-type: inline-size;
+}
+
+.match3d-canvas {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    max-height: 78vh;
+    margin: 0 auto;
+    border-radius: .5rem;
+    overflow: hidden;
+    background: #0b1a10;
+}
+
+.match3d-canvas canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+@container (min-width: 560px) {
+    .match3d-canvas {
+        aspect-ratio: 16 / 10;
+    }
+}
+
+.match3d-controls {
+    display: flex;
+    justify-content: center;
+    margin-top: .5rem;
+}
+
+.match3d-cams {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .375rem;
+}
+
+.match3d-cam {
+    min-height: 2.25rem;
+    min-width: 4.5rem;
+}
+
+.match3d-cam:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
