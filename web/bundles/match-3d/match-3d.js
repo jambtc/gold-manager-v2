@@ -1,7 +1,9 @@
-/* SIP-0320 phase 1: animated 3D replay. Same window.GMPitch3D contract as
- * web/bundles/fixture/pitch-3d.js (replay.js and live-replay-common.js talk to it), with
- * rigged players, a broadcast camera and a director that turns each replay event into play.
- * Three.js and the modules below load on demand, versioned like this file. */
+/* SIP-0320: animated 3D match view for the replay (phase 1) and the live match (phase 2).
+ * Same window.GMPitch3D contract as web/bundles/fixture/pitch-3d.js (replay.js, live.js and
+ * live-replay-common.js talk to it), with rigged players and a broadcast camera. Replay: a
+ * director turns each event into play. Live: the Go engine's streamed positions move the
+ * players and the director adds the animations. Three.js and the modules below load on
+ * demand, versioned like this file. */
 (function (w, d) {
     'use strict';
 
@@ -13,7 +15,7 @@
     var CHAIN = [
         '/bundles/three/GLTFLoader-r128.js', '/bundles/three/SkeletonUtils-r128.js',
         BASE + 'world.js', BASE + 'players.js', BASE + 'director.js',
-        BASE + 'replay-adapter.js', BASE + 'replay-director.js'
+        BASE + 'replay-adapter.js', BASE + 'replay-director.js', BASE + 'live-director.js'
     ];
     var MODEL_URL = BASE + 'players.glb' + VERSION;
 
@@ -25,6 +27,17 @@
 
     function el(id) { return d.getElementById(id); }
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+    // The live page streams positions; the replay page hands over events.
+    function isLive() {
+        var pitch = el('match-pitch');
+        return !!pitch && pitch.getAttribute('data-camera-context') === 'live';
+    }
+
+    function playerById(id) {
+        id = Number(id);
+        return players.filter(function (p) { return Number(p.id) === id; })[0] || null;
+    }
 
     function hasWebGL() {
         try {
@@ -95,6 +108,7 @@
             script[side].players.forEach(function (sp, i) {
                 var p = w.GMPlayers.create(lib, { id: sp.id, team: side, role: sp.role, number: sp.number, name: sp.name, kit: sp.role === 'GK' ? gk : kit });
                 p.base = { x: sp.x, z: sp.z };
+                p.zone = sp.zone;
                 p.seed = i * 1.7 + (side === 'home' ? 0 : 0.9);
                 world.scene.add(p.group);
                 players.push(p);
@@ -104,9 +118,13 @@
             director = null;
             return;
         }
-        director = new w.GMReplayDirector(players, world.ball, { event: function () {} }, { beats: [] });
-        // the page's replay clock drives the beats: never walk a script of our own
-        director.pushed = true;
+        if (isLive()) {
+            director = new w.GMLiveDirector(players, world.ball, { event: function () {} });
+        } else {
+            director = new w.GMReplayDirector(players, world.ball, { event: function () {} }, { beats: [] });
+            // the page's replay clock drives the beats: never walk a script of our own
+            director.pushed = true;
+        }
         markersOn = null; // new markers: refresh their visibility next frame
         snap = true;
         void T;
@@ -115,7 +133,17 @@
     // Camera rig, as in the prototype: TV follows the ball from the main stand and tightens in
     // the box; Tactical is top-down; Goal sits behind the goal nearest the ball. On a portrait
     // canvas TV runs along the length and Tactical rotates the pitch.
+    // Live frames flag a change of ends (ends_swapped): coordinates stay canonical, the view
+    // turns 180 degrees, so each team still attacks the way it does on the pitch. The goal
+    // camera already sits behind the goal nearest the ball.
     function cameraGoal(focus, attackDir, portrait) {
+        if (camMode === 'goal' || !director || !director.endsSwapped) { return cameraRig(focus, attackDir, portrait); }
+        var g = cameraRig({ x: -focus.x, z: -focus.z }, -attackDir, portrait);
+        [g.pos, g.look, g.up].forEach(function (v) { v.x = -v.x; v.z = -v.z; });
+        return g;
+    }
+
+    function cameraRig(focus, attackDir, portrait) {
         var T = w.THREE, L = w.GMWorld.L, W = w.GMWorld.W;
         var bx = focus.x, bz = focus.z;
         var pos = new T.Vector3(), look = new T.Vector3(), up = new T.Vector3(0, 1, 0), fov;
@@ -207,6 +235,7 @@
             players.forEach(function (p) { p.update(raw, director.bp); });
         }
         updateCamera(raw);
+        w.GMWorld.updateRoofs(world);
         updateBallAndMarkers();
         world.renderer.render(world.scene, world.camera);
         rafId = w.requestAnimationFrame(frame);
@@ -300,15 +329,51 @@
 
     function onEvent(ev) {
         if (!ev || !director || !script) { return; }
-        director.push(w.GMReplayAdapter.beat(ev, script));
+        if (director.live) { director.liveEvent(ev, playerById); } else { director.push(w.GMReplayAdapter.beat(ev, script)); }
         startLoop();
     }
 
-    // Lineups changed: before kick-off rebuild the XIs (formations loaded); after kick-off the
-    // director already swapped the substitute in, so nothing to redo.
+    // Live positions: the 4 Hz stream and the frame carried by each state tick.
+    function feedPositions(frame) {
+        if (director && director.live) { director.pushFrame(frame, Date.now()); startLoop(); }
+    }
+
+    function onTick(bp, lane, side, positions) {
+        if (positions && Array.isArray(positions.players)) { feedPositions(positions); }
+    }
+
+    // Lineups changed. Before kick-off (live) or before the first event (replay) the XIs are
+    // rebuilt. During the match a substitute keeps the zone of the player he replaces: he
+    // takes over that body (new id, name and number), wherever it is on the pitch.
     function onLineups() {
         if (!world || !lib) { return; }
-        if (!director || !director.started) { buildTeams(); }
+        var live = director && director.live && director.buf.length;
+        if (!director || (!director.started || (director.live && !live))) { buildTeams(); return; }
+        var l = lineups();
+        ['home', 'away'].forEach(function (side) {
+            ((l[side] && l[side].players) || []).forEach(function (lp) {
+                var p = players.filter(function (x) { return x.team === side && x.zone === parseInt(lp.zone, 10); })[0];
+                if (!p || Number(p.id) === Number(lp.player_id)) { return; }
+                p.id = lp.player_id;
+                p.name = lp.name;
+                if (p.setNumber && lp.number) { p.setNumber(lp.number); }
+            });
+        });
+    }
+
+    // Who takes a kick-off, for the commentary: a central midfielder of that side, the same
+    // stable pick for repeated updates of one event (same rule as the SIP-0281 pitch).
+    function restartTakerName(ev) {
+        if (!ev || ['kickoff', 'goal_restart', 'second_half_start', 'extra_time_start',
+            'extra_time_second_half_start'].indexOf(ev.type) < 0) { return ''; }
+        var mids = players.filter(function (p) { return p.team === ev.team_side && p.role === 'MF' && p.group.visible; })
+            .sort(function (a, b) { return Math.abs(a.base.z) - Math.abs(b.base.z) || a.id - b.id; });
+        if (!mids.length) { return ''; }
+        var central = mids.filter(function (p) { return Math.abs(p.base.z) <= Math.abs(mids[0].base.z) + 0.15 * 68; });
+        var seed = String(ev.id || '') + ':' + String(ev.minute || 0) + ':' + String(ev.added_minute || 0) + ':' + ev.team_side;
+        var hash = 0;
+        for (var i = 0; i < seed.length; i++) { hash = (hash * 31 + seed.charCodeAt(i)) >>> 0; }
+        return central[hash % central.length].name || '';
     }
 
     function reset() {
@@ -327,12 +392,14 @@
 
     w.GMPitch3D = {
         activate: activate, deactivate: deactivate, isActive: function () { return active; },
-        onTick: function () {}, onLineups: onLineups, reset: reset, onEvent: onEvent,
+        onTick: onTick, onLineups: onLineups, reset: reset, onEvent: onEvent,
         setStyle: function () {}, isSubstituting: function () { return false; },
-        feedPositions: function () {}, resetPositionBuffer: function () {},
-        isPresentationBusy: function () { return !!(director && director.isBusy()); },
+        feedPositions: feedPositions,
+        resetPositionBuffer: function () { if (director && director.live) { director.resetBuffer(); } },
+        // only the replay waits for the scene; the live match never stops for it
+        isPresentationBusy: function () { return !!(director && !director.live && director.isBusy()); },
         setPlaybackPaused: function (p) { paused = !!p; },
-        restartTakerName: function () { return ''; },
+        restartTakerName: restartTakerName,
         // runs the scene clock without drawing (headless checks on software rendering)
         advance: function (sec) {
             if (!director) { return; }
@@ -346,6 +413,7 @@
             return director ? {
                 ready: true, started: !!director.started, finished: !!director.finished,
                 score: { home: director.score.home, away: director.score.away },
+                live: !!director.live, frames: director.buf ? director.buf.length : 0, swapped: !!director.endsSwapped,
                 players: players.length, queued: director.queue ? director.queue.length : 0,
                 beat: director.currentBeat ? director.currentBeat.type : null, camera: camMode,
                 busy: director.isBusy(), pause: +(director.pause || 0).toFixed(2), hold: +(director.hold || 0).toFixed(2),

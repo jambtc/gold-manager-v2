@@ -37,8 +37,8 @@ foreach ($slotSets as $side => $slots) {
         <?= Html::encode(Yii::t('app', '3D view unavailable. Data remains available below.')) ?>
     </div>
     <div id="pitch-3d-wrap" hidden>
-<?php if ($cameraContext === 'replay'): ?>
-        <?php /* SIP-0320: animated replay scene; shape and camera switch in bundles/match-3d/match-3d.css */ ?>
+<?php if ($cameraContext === 'replay' || $cameraContext === 'live'): ?>
+        <?php /* SIP-0320: animated match scene (replay and live); shape and camera switch in bundles/match-3d/match-3d.css */ ?>
         <div id="pitch-3d-canvas" class="match3d-canvas"></div>
         <div id="pitch-3d-controls" class="match3d-controls"
              data-camera-label="<?= Html::encode(Yii::t('app', 'Camera')) ?>"
