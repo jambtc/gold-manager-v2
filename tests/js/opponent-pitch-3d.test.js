@@ -8,7 +8,6 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '../..');
 const opponent = fs.readFileSync(path.join(root, 'web/bundles/fixture/opponent-pitch-3d.js'), 'utf8');
-const live = fs.readFileSync(path.join(root, 'web/bundles/fixture/pitch-3d.js'), 'utf8');
 
 function opponentFns() {
     const win = {};
@@ -38,17 +37,11 @@ test('probable lineup preserves 2D zone order on the 3D pitch', () => {
     assert.ok(slotWorld(63, 64, 4.2, 6)[0] > 0);
 });
 
-test('opponent shirts preserve live/replay figure geometry, not flat dots', () => {
-    const win = { location: { search: '' }, localStorage: { getItem: () => null } };
-    vm.runInNewContext(live.replace('    w.GMPitch3D = {', '    w.__playerSvg = playerSvg;\n    w.GMPitch3D = {'), {
-        window: win, document: { readyState: 'loading', addEventListener() {} }
-    });
+test('opponent shirts are figure sprites, not flat dots', () => {
     const kit = { body: '#1d4ed8', shine: '#60a5fa' };
-    // SIP 280 changes only match colors/panel artwork, not the shared figure silhouette.
-    const oldSvg = decodeURIComponent(opponentFns().playerSvg(kit, 7));
-    const matchSvg = decodeURIComponent(win.__playerSvg({left:kit.body,right:kit.shine,number:'#FFFFFF'}, 7));
+    const svg = decodeURIComponent(opponentFns().playerSvg(kit, 7));
     for (const geometry of ['viewBox="0 0 44 48"','M7,20 Q4,23 6,29 L15,26 L13,14 Z','cx="22" cy="8" r="5.4"']) {
-        assert.ok(oldSvg.includes(geometry)); assert.ok(matchSvg.includes(geometry));
+        assert.ok(svg.includes(geometry));
     }
     assert.match(opponent, /new T\.Sprite\(new T\.SpriteMaterial\(\{ map: tex, transparent: true \}\)\)/);
     assert.doesNotMatch(opponent, /function drawJersey\(/);

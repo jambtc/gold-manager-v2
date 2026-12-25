@@ -147,7 +147,10 @@ test('replay and live pages load the animated scene (SIP-0320 phases 1 and 2)', 
         assert.doesNotMatch(asset, /bundles\/fixture\/pitch-3d\.js/, name);
     }
     const partial = read('views/fixture/_pitch_grid_combined.php');
-    assert.match(partial, /\$cameraContext === 'replay' \|\| \$cameraContext === 'live'/);
+    // Phase 3: the old scene and its camera sliders are gone, every page gets the animated scene.
+    assert.doesNotMatch(partial, /data-height-label|data-pan-label|<\?php else: \?>/);
+    assert.match(partial, /data-weather=/);
+    assert.match(partial, /data-heated-pitch=/);
     assert.match(partial, /id="pitch-3d-canvas" class="match3d-canvas"><\/div>/);
     for (const key of ['Camera', 'TV', 'Tactical', 'Behind the goal']) {
         assert.match(partial, new RegExp("Yii::t\\('app', '" + key + "'\\)"));

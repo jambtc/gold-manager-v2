@@ -301,6 +301,8 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
                         'awaySlots'    => $awaySlots,
                         'homeName'     => $fixture->homeTeam->name,
                         'awayName'     => $fixture->awayTeam->name,
+                        'weather'      => $fixture->weather,
+                        'heatedPitch'  => \app\components\MatchWeather::teamHasHeatedPitch((int) $fixture->home_team_id),
                     ]) ?>
                 </div>
             </div>

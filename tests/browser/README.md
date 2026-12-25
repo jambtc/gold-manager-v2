@@ -14,45 +14,6 @@ records; normal login bookkeeping applies. Loopback only. Unit suite:
 
 ## Pitch Rendering
 
-`node --env-file=.env tests/browser/pitch-ball-flight.cjs` checks SIP-0273 on
-authenticated live/replay routes at 1440/390 px. Requires manager credentials,
-`GM_E2E_LIVE_FIXTURE_ID` and `GM_E2E_REPLAY_FIXTURE_ID`. Browser-only controlled
-home/away misses and saves verify vertical movement, ground shadows, visible
-out-of-play endpoints, net clamp, reset, screenshots and nonblank pixels.
-Also covers event-only free-kick results (fixture 13220 regression), all three
-penalty outcomes with area/arc clearance and formation restoration, and
-pre-match/interval/second-half/full-time entrances/exits (SIP-0275 extension).
-Live transport is frozen for repeatability; this is not an active-match SSE test.
-No match command, purchase or DB mutation. Screenshots: `/tmp/gm-pitch-ball-flight`.
-Playwright/Chromium variables below apply.
-
-`node --env-file=.env tests/browser/pitch-free-kicks.cjs` uses the same credentials,
-fixture IDs and Playwright variables to check free-kick preparation on live/replay
-at 1440/390 px. Controlled browser-only events verify the actual taker, ball at
-his feet, two moving opposing non-goalkeeper wall players, miss/save/goal flights,
-formation restoration, duplicates, stale events, interrupted/cleared/missing
-outcomes, missing actors and reset. Screenshots and canvas pixels confirm visible
-rendering; artifacts: `/tmp/gm-free-kicks`. Live transport is frozen, no match/DB
-mutation. A finished senior fixture suffices for both routes; this does not test
-an active worker's SSE delivery or historical free-kick coordinates.
-
-`node --env-file=.env tests/browser/pitch-camera-pan.cjs` checks SIP-0276 on
-the manager's live route (`GM_E2E_LIVE_FIXTURE_ID`) at 1440x900, 1280x800 and
-390x844. Covers 62/201/35, default, slider limits, rotation, resize, four-control
-reset, refresh/corrupt storage, moving ball, jersey/name vertical bounds and
-nonblank canvas pixels. Existing lateral crop and FOV remain unchanged;
-Authenticated/public replay expose the same pan control with a separate
-preference; refresh and reset are checked without changing the live pan.
-Live transport is frozen; controlled visual events do not mutate the DB.
-Screenshots: `/tmp/gm-pitch-camera-pan`.
-
-`node --env-file=.env tests/browser/live-active.cjs` observes an existing active
-local fixture from `GM_E2E_LIVE_FIXTURE_ID`, using normal login with
-`GM_E2E_ADMIN_USERNAME`/`GM_E2E_ADMIN_PASSWORD`. Actual SSE and clock/position
-frames are required; an introspection hook checks carrier/marker/ball alignment
-after interpolation. It sends no match commands and creates no fixture.
-Screenshots are written to `/tmp/gm-live-active-{id}.png`.
-
 `node --env-file=.env tests/browser/stadium-campus.cjs` replaces the old
 isolated infrastructure-shapes smoke. Normal manager login checks the unified
 `/stadium/view`, legacy redirect, six server facility levels, single canvas,
@@ -66,12 +27,6 @@ exist only in the browser; no purchase/DB mutation. Construction and completion
 with persisted test fixtures are separately covered by `StadiumAmenityCest`.
 Both scripts exclude service worker caching in their isolated test contexts so
 asset inspection is reliable; production PWA/security settings are unchanged.
-
-`node tests/browser/pitch-possession.cjs` checks ball/actor alignment in the real
-public 3D renderer at desktop/mobile widths. Uses actual HTTP lineups, two
-controlled possession events and a test-only state inspection hook; this is not
-an authenticated replay of a historical fixture or an SSE test. Screenshots and
-canvas pixel sampling verify rendering. Same environment variables apply.
 
 `node tests/browser/pitch-loading.cjs` verifies the public replay fallback at
 desktop/mobile widths: hidden throughout delayed Three.js loading, visible on
@@ -136,62 +91,6 @@ silhouettes; use `stadium-campus.cjs` for visual level progression.
 accepted. Screenshots default to `/tmp/gm-pitch-routes`, overridable with
 `GM_E2E_OUTPUT`. Screenshots may contain team/player names; do not publish them
 without reviewing their contents.
-# SIP 275: tattica e schieramento
-
-`node --env-file=.env tests/browser/pitch-tactics.cjs` usa credenziali manager
-`GM_E2E_USERNAME`/`GM_E2E_PASSWORD` e fixture locali indicate da
-`GM_E2E_LIVE_FIXTURE_ID`/`GM_E2E_REPLAY_FIXTURE_ID` (replay con gol richiesto).
-Riutilizza `GM_PLAYWRIGHT_MODULE` e `GM_CHROMIUM_PATH` quando Playwright non
-e installato nel progetto. Solo localhost. Nessuna modifica match/DB.
-
-Verifica compattezza, intervallo, ripresa post-gol, battitore e nome in cronaca,
-nome del possessore, canvas non uniforme e screenshot a 1440/390 px.
-Trasporto live congelato, eventi visivi controllati. Fixture concluse o account
-spettatore verificano API visiva, non comando tattico POST dell'allenatore.
-Controlla anche sequenza gol/ripresa nei dati reali del replay (SIP 274).
-
-## SIP 277: uscita prima dell'ingresso
-
-`node --env-file=.env tests/browser/pitch-substitutions.cjs` usa le stesse
-credenziali, fixture e variabili Playwright del test SIP 275. Solo localhost.
-Nessuna mutazione DB: trasporto live congelato, eventi versione 1 controllati.
-Verifica live/replay a 1440/390 px, entranti a bordo campo, uscita completa
-prima dell'ingresso, portiere, coppie ordinate, pausa/reset, camera ruotata,
-pixel canvas e assenza di errori JavaScript. Controlla anche movimento ridotto
-e WebGL assente: cambio immediato senza mesh in attesa.
-Screenshot in `/tmp/gm-subs-*`; possono contenere nomi, non pubblicarli senza
-revisione. Queste verifiche non certificano POST allenatore o nuovi eventi
-Go ricevuti tramite SSE su una partita attiva dopo rebuild.
-
-## SIP 280: colori delle maglie
-
-`node --env-file=.env tests/browser/pitch-kits.cjs` usa credenziali e fixture
-locali dei test precedenti. Verifica live, replay autenticato e `/public/replay`
-a 1440/390 px: pixel sprite confrontati con palette server, scudi coerenti,
-portieri monocolore, sostituto e reset, camera ruotata e canvas popolato.
-Screenshot `/tmp/gm-kits-*`. Trasporto live congelato, cambio controllato solo
-nella presentazione: nessuna modifica DB e nessuna certificazione del nuovo
-kickoff Go/SSE. Casi di clash/scudi invertiti sono coperti dai test PHP.
-
-## SIP 282: batch reali delle sostituzioni
-
-`node --env-file=.env tests/browser/substitution-batch.cjs` usa credenziali
-manager locali e variabili Playwright dei test precedenti. Richiede Docker,
-undici giocatori senior e almeno tre riserve disponibili. Solo loopback.
-
-Crea fixture temporanee datate nel futuro per evitare consumo del worker,
-con snapshot non attivi e squadre CPU isolate. Non modifica giocatori reali,
-formazioni attive o account. Helper CLI richiede opt-in
-`GM_E2E_ALLOW_BATCH_FIXTURES=1`; il runner lo imposta solo per i propri comandi.
-Pulizia automatica in `finally`, limitata ai record con marcatore SIP 282.
-
-Verifica a 1440/390 px POST batch reali, retry dopo risposta persa,
-concorrenza, CSRF, autorizzazioni, prenotazioni e scarto bozza. Consuma coda
-con il servizio PHP reale; polling legge eventi persistiti. Verifica animazioni
-sequenziali, esclusione usciti, recupero e replay. Non certifica worker Go/SSE
-attivo o VPS. Screenshot in `/tmp/gm-substitution-batch`: rivedere nomi prima
-di pubblicarli.
-
 ## SIP 283: Hall of Fame
 
 `node --env-file=.env tests/browser/hall-of-fame.cjs` usa credenziali manager,

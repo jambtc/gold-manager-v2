@@ -6,7 +6,7 @@
     var PITCH_L = 105;
     var PITCH_W = 68;
 
-    // Same depth-per-row table as web/bundles/fixture/pitch-3d.js's DISPLAY_ROW_DEPTH: row 1 is
+    // Depth-per-row table (owned here since the old scene was removed in SIP-0320 phase 3): row 1 is
     // each team's own most advanced outfield row (zone 1-7), row 9 its deepest (zone 57-63).
     var DISPLAY_ROW_DEPTH = [0.74, 0.69, 0.64, 0.55, 0.45, 0.35, 0.27, 0.21, 0.15];
     var GK_FRAME_X = 0.10435; // same constant as pitch-3d.js

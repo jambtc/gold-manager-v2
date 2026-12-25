@@ -57,24 +57,3 @@ test('live clock never regresses on delayed events and resets at next base minut
     context.updateClock(46, 0);
     assert.equal(minuteElement.textContent, '46');
 });
-
-test('3D centre restart never snaps ball to nearest player or nudges it off the spot', () => {
-    const pitch = fs.readFileSync(path.resolve(__dirname, '../../web/bundles/fixture/pitch-3d.js'), 'utf8');
-    const hook = '    w.GMPitch3D = {';
-    const probe = `    w.__restartPosition = function (side) {
-        ballMesh = { userData: {} };
-        playerMeshes = [{ side: side, gk: false, localDepth: 0.5, baseDepth: 0.5,
-            baseWidth: 0.3, line: 'midfield', mesh: { visible: true } }];
-        computeTargets(50, 'c', side);
-        return { x: ballMesh.userData.tX, z: ballMesh.userData.tZ };
-    };\n`;
-    const window = { location: { search: '' }, localStorage: { getItem: () => null } };
-    vm.runInNewContext(pitch.replace(hook, probe + hook), {
-        window, document: { readyState: 'loading', addEventListener() {} }
-    });
-    for (const side of ['home', 'away']) {
-        const position = window.__restartPosition(side);
-        assert.equal(position.x, 0);
-        assert.equal(position.z, 0);
-    }
-});

@@ -3,11 +3,16 @@
 declare(strict_types=1);
 
 /**
- * @var bool $showEvents
- * @var string $panelColumnClass
+ * @var \yii\web\View $this
+ * @var string|null $panelColumnClass
+ * @var int|null $pitchMaxWidth
+ * @var array|null $kitPalette
+ * @var string|null $cameraContext
+ * @var string|null $weather
+ * @var bool|null $heatedPitch
  */
 $showEvents = isset($showEvents) ? (bool) $showEvents : (isset($showScorers) ? (bool) $showScorers : true);
-$panelColumnClass = $panelColumnClass ?? 'col-lg-5';
+$panelColumnClass = (string) ($panelColumnClass ?? 'col-lg-5');
 $pitchMaxWidth = (int) ($pitchMaxWidth ?? 460);
 ?>
 
@@ -18,7 +23,7 @@ $pitchMaxWidth = (int) ($pitchMaxWidth ?? 460);
         </div>
         <div id="formations-content" style="display:none">
             <div style="max-width:<?= $pitchMaxWidth ?>px;margin:0 auto">
-                <?= $this->render('_pitch_grid_combined', ['pitchMaxWidth' => $pitchMaxWidth, 'kitPalette' => $kitPalette ?? null, 'cameraContext' => $cameraContext ?? null]) ?>
+                <?= $this->render('_pitch_grid_combined', ['kitPalette' => $kitPalette ?? null, 'cameraContext' => $cameraContext ?? null, 'weather' => $weather ?? null, 'heatedPitch' => $heatedPitch ?? false]) ?>
             </div>
         </div>
     </div>
