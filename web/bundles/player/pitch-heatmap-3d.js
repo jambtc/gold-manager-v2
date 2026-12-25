@@ -40,10 +40,9 @@
         d.head.appendChild(s);
     }
 
-    // Real 3D goal frames (posts + crossbar + net) and corner flags, ported from
-    // web/bundles/fixture/pitch-3d.js's addGoal/addFlag (same construction, scaled down to this
-    // card's much smaller plane) — real geometry reads better than a flat line in the texture, per
-    // the fixture 3D view this is modeled on.
+    // Real 3D goal frames (posts + crossbar + net) and corner flags, ported from the old match
+    // scene's addGoal/addFlag (removed in SIP-0320 phase 3; same construction, scaled down to this
+    // card's much smaller plane) — real geometry reads better than a flat line in the texture.
     function netTexture(repX, repY) {
         var c = d.createElement('canvas'); c.width = 64; c.height = 64;
         var g = c.getContext('2d');

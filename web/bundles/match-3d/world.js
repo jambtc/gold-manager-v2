@@ -38,16 +38,17 @@
             side: T.BackSide, depthWrite: false, fog: false,
             uniforms: {
                 top: { value: new T.Color(0x2f67c2) }, horizon: { value: new T.Color(0xa9c8e8) },
-                ground: { value: new T.Color(0x2b3a2c) }, sun: { value: sunDir.clone().normalize() }
+                ground: { value: new T.Color(0x2b3a2c) }, sun: { value: sunDir.clone().normalize() },
+                glow: { value: 1 }
             },
             vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
             fragmentShader: [
-                'uniform vec3 top; uniform vec3 horizon; uniform vec3 ground; uniform vec3 sun; varying vec3 vDir;',
+                'uniform vec3 top; uniform vec3 horizon; uniform vec3 ground; uniform vec3 sun; uniform float glow; varying vec3 vDir;',
                 'void main(){',
                 '  float h = vDir.y;',
                 '  vec3 c = h > 0.0 ? mix(horizon, top, pow(clamp(h,0.0,1.0), 0.55)) : mix(horizon, ground, clamp(-h*4.0,0.0,1.0));',
                 '  float s = max(dot(normalize(vDir), sun), 0.0);',
-                '  c += vec3(1.0,0.93,0.8) * (pow(s, 600.0) * 2.5 + pow(s, 12.0) * 0.18);',
+                '  c += vec3(1.0,0.93,0.8) * (pow(s, 600.0) * 2.5 + pow(s, 12.0) * 0.18) * glow;',
                 '  gl_FragColor = vec4(c, 1.0);',
                 '}'
             ].join('\n')
@@ -143,6 +144,7 @@
         apron.position.y = -0.02;
         apron.receiveShadow = true;
         scene.add(apron);
+        ground.userData.apron = apron;
         return ground;
     }
 
@@ -375,6 +377,104 @@
         });
     }
 
+    // SIP-0316 point 4: how sky, light, haze and grass look for the fixture's stored weather.
+    // Rendering only: the effect on play lives in the match engine (SIP-0315). Every preset keeps
+    // the players and the ball readable: haze never closes in on the near half of the pitch.
+    var WEATHER = {
+        overcast: { top: 0x6f7a87, horizon: 0xc0c6cd, glow: 0, hemi: [0xd3d9df, 0.9], sun: [0xeeeeea, 0.45],
+            shadow: 10, fog: [200, 650], exposure: 0.9, dull: true },
+        windy: { top: 0x3a6fbe, horizon: 0xc8d8e8, glow: 0.6, hemi: [0xd6e6ff, 1.0], sun: [0xfff3e2, 1.85],
+            shadow: 3, fog: [200, 720] },
+        rain: { top: 0x434b55, horizon: 0x87909a, glow: 0, hemi: [0xb9c3cd, 0.95], sun: [0xdde5ee, 0.55],
+            shadow: 9, fog: [90, 420], exposure: 0.95, wet: true, rain: true },
+        fog: { top: 0xaab1b8, horizon: 0xaab1b8, glow: 0, hemi: [0xe2e6ea, 1.15], sun: [0xf0f0ee, 0.6],
+            shadow: 9, fog: [14, 135], exposure: 1.0, dull: true },
+        cold: { top: 0x5a84c2, horizon: 0xd5e1ee, glow: 0.8, hemi: [0xdbe8ff, 0.95], sun: [0xeaf2ff, 1.7],
+            shadow: 3, fog: [240, 760], frost: true }
+    };
+    var RAIN_X = 75, RAIN_Z = 55, RAIN_TOP = 45, DROP = 0.9, SLANT = 0.12;
+
+    function seedDrop(pos, i, y) {
+        var x = (Math.random() * 2 - 1) * RAIN_X, z = (Math.random() * 2 - 1) * RAIN_Z, o = i * 6;
+        pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
+        pos[o + 3] = x + DROP * SLANT; pos[o + 4] = y - DROP; pos[o + 5] = z;
+    }
+
+    // Rain: thin slanted streaks over the pitch, one draw call, positions moved on the CPU.
+    function makeRain(scene, count) {
+        var pos = new Float32Array(count * 6), speed = new Float32Array(count);
+        for (var i = 0; i < count; i++) {
+            seedDrop(pos, i, DROP + Math.random() * (RAIN_TOP - DROP));
+            speed[i] = 22 + Math.random() * 8;
+        }
+        var geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+        var lines = new T.LineSegments(geo, new T.LineBasicMaterial({
+            color: 0xc4d0dc, transparent: true, opacity: 0.32, depthWrite: false
+        }));
+        lines.frustumCulled = false;
+        scene.add(lines);
+        return { lines: lines, pos: pos, speed: speed, count: count };
+    }
+
+    // Unknown or empty codes keep the default sunny scene. motion=false (reduced motion) skips the rain.
+    function applyWeather(world, code, heated, motion) {
+        var p = Object.prototype.hasOwnProperty.call(WEATHER, code) ? WEATHER[code] : null;
+        world.weather = { code: p ? code : 'sunny', frost: false, rain: null };
+        if (!p) { return world.weather; }
+        var u = world.sky.material.uniforms;
+        u.top.value.setHex(p.top);
+        u.horizon.value.setHex(p.horizon);
+        u.glow.value = p.glow;
+        world.lights.hemi.color.setHex(p.hemi[0]);
+        world.lights.hemi.intensity = p.hemi[1];
+        world.lights.sun.color.setHex(p.sun[0]);
+        world.lights.sun.intensity = p.sun[1];
+        world.lights.sun.shadow.radius = p.shadow;
+        // the sky ignores fog, so the haze takes the horizon colour and the two meet seamlessly
+        world.scene.fog.color.setHex(p.horizon);
+        world.scene.fog.near = p.fog[0];
+        world.scene.fog.far = p.fog[1];
+        if (p.exposure && world.renderer) { world.renderer.toneMappingExposure = p.exposure; }
+        var grass = world.ground.material;
+        var apron = world.ground.userData.apron ? world.ground.userData.apron.material : null;
+        if (p.dull) {
+            // flat light under cloud: the stripes lose their sunny saturation
+            grass.color.setRGB(0.84, 0.87, 0.88);
+        }
+        if (p.wet) {
+            grass.color.setScalar(0.78);
+            grass.roughness = 0.55;
+            if (apron) { apron.color.multiplyScalar(0.8); apron.roughness = 0.6; }
+        }
+        if (p.frost && !heated) {
+            // a heated pitch stays green; otherwise a pale frost over the stripes
+            grass.color.setRGB(1.05, 1.1, 1.18);
+            grass.emissive.setHex(0xa9b8bd);
+            grass.emissiveIntensity = 0.14;
+            grass.roughness = 1;
+            if (apron) { apron.color.lerp(new T.Color(0xc9d6d2), 0.35); }
+            world.weather.frost = true;
+        }
+        if (p.rain && motion !== false) {
+            world.weather.rain = makeRain(world.scene, world.small ? 1400 : 3000);
+        }
+        return world.weather;
+    }
+
+    function tickWeather(world, dt) {
+        var r = world && world.weather && world.weather.rain;
+        if (!r || !(dt > 0)) { return; }
+        var p = r.pos;
+        for (var i = 0; i < r.count; i++) {
+            var o = i * 6, dy = r.speed[i] * dt;
+            p[o + 1] -= dy; p[o + 4] -= dy;
+            p[o] += dy * SLANT; p[o + 3] += dy * SLANT;
+            if (p[o + 4] < 0) { seedDrop(p, i, RAIN_TOP); }
+        }
+        r.lines.geometry.attributes.position.needsUpdate = true;
+    }
+
     // Frees GPU memory when the page hides the scene (pagehide, rebuild).
     function dispose(world) {
         if (!world) { return; }
@@ -392,14 +492,15 @@
 
     w.GMWorld = {
         L: L, W: W, isSmallScreen: isSmallScreen, dispose: dispose, updateRoofs: updateRoofs,
+        applyWeather: applyWeather, tickWeather: tickWeather,
         create: function (container) {
             var small = isSmallScreen();
             var renderer = makeRenderer(container);
             var scene = new T.Scene();
             var sunDir = new T.Vector3(-0.45, 0.78, 0.42).normalize();
             scene.fog = new T.Fog(0xb7d0ea, 260, 800);
-            makeSky(scene, sunDir);
-            makePitch(scene, renderer);
+            var sky = makeSky(scene, sunDir);
+            var ground = makePitch(scene, renderer);
             makeGoal(scene, 1);
             makeGoal(scene, -1);
             makeBoards(scene);
@@ -407,7 +508,8 @@
             var lights = makeLights(scene, sunDir, small);
             var ball = makeBall(scene);
             var camera = new T.PerspectiveCamera(32, container.clientWidth / container.clientHeight, 0.3, 1500);
-            return { renderer: renderer, scene: scene, camera: camera, ball: ball, lights: lights, small: small };
+            return { renderer: renderer, scene: scene, camera: camera, ball: ball, lights: lights, small: small,
+                sky: sky, ground: ground };
         }
     };
 })(window);

@@ -1,5 +1,5 @@
 /* SIP-0320: animated 3D match view for the replay (phase 1) and the live match (phase 2).
- * Same window.GMPitch3D contract as web/bundles/fixture/pitch-3d.js (replay.js, live.js and
+ * Same window.GMPitch3D contract as the old scene it replaced in SIP-0320 phase 3 (replay.js, live.js and
  * live-replay-common.js talk to it), with rigged players and a broadcast camera. Replay: a
  * director turns each event into play. Live: the Go engine's streamed positions move the
  * players and the director adds the animations. Three.js and the modules below load on
@@ -236,6 +236,7 @@
         }
         updateCamera(raw);
         w.GMWorld.updateRoofs(world);
+        w.GMWorld.tickWeather(world, raw);
         updateBallAndMarkers();
         world.renderer.render(world.scene, world.camera);
         rafId = w.requestAnimationFrame(frame);
@@ -309,6 +310,9 @@
     function build(container) {
         if (world) { return; }
         world = w.GMWorld.create(container);
+        var pitch = el('match-pitch');
+        w.GMWorld.applyWeather(world, pitch ? pitch.getAttribute('data-weather') : '',
+            !!pitch && pitch.getAttribute('data-heated-pitch') === '1', !reduceMotion);
         camPos = null;
         resize();
         buildTeams();

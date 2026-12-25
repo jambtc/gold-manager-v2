@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '../..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
 test('all lazy 3D renderers use the same pinned local runtime', () => {
-    for (const file of ['fixture/pitch-3d.js', 'fixture/opponent-pitch-3d.js',
+    for (const file of ['match-3d/match-3d.js', 'fixture/opponent-pitch-3d.js',
         'player/pitch-heatmap-3d.js', 'stadium/stadium-3d.js',
         'club-infrastructure/club-infrastructure-3d.js']) {
         const source = read(`web/bundles/${file}`);

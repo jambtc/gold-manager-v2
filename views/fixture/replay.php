@@ -331,7 +331,12 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
         <div class="replay-pitch-region" id="tab-formazioni-panel">
             <div class="gm-card">
                 <div class="replay-pitch-content">
-                    <?= $this->render('_pitch_grid_combined', ['pitchMaxWidth' => 680, 'kitPalette' => $kitPalette, 'cameraContext' => 'replay']) ?>
+                    <?= $this->render('_pitch_grid_combined', [
+                        'kitPalette' => $kitPalette,
+                        'cameraContext' => 'replay',
+                        'weather' => $fixture->weather,
+                        'heatedPitch' => \app\components\MatchWeather::teamHasHeatedPitch((int) $fixture->home_team_id),
+                    ]) ?>
                 </div>
             </div>
         </div>

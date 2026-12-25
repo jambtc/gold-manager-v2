@@ -6,16 +6,6 @@ namespace app\tests\Unit;
 
 final class FixturePitchOrientationTest extends \Codeception\Test\Unit
 {
-    public function testCombinedAwayPitchMirrorsRowsAndColumns(): void
-    {
-        // Structured display zones are point-mirrored only by the 3D adapter.
-        $source = (string) file_get_contents(
-            dirname(__DIR__, 2) . '/web/bundles/fixture/pitch-3d.js'
-        );
-
-        $this->assertStringContainsString('(9 - row) * 7 + (8 - col)', $source);
-    }
-
     public function testLegacyTwoDimensionalPartialIsRemoved(): void
     {
         $this->assertFileDoesNotExist(dirname(__DIR__, 2) . '/views/fixture/_pitch_grid_static.php');

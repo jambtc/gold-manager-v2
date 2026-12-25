@@ -251,6 +251,8 @@ $strengthBadge = static fn(int $value): string => Html::tag('span', (string) $va
                 'cameraContext' => 'live',
                 'kitPalette' => $kitPalette,
                 'showEvents' => false,
+                'weather' => $fixture->weather,
+                'heatedPitch' => \app\components\MatchWeather::teamHasHeatedPitch((int) $fixture->home_team_id),
             ]) ?>
             <?php if (!$isAdmin && $userTeam): ?>
                 <div class="d-lg-none live-mobile-bench-jump">
