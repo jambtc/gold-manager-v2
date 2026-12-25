@@ -9,7 +9,7 @@
     // Depth-per-row table (owned here since the old scene was removed in SIP-0320 phase 3): row 1 is
     // each team's own most advanced outfield row (zone 1-7), row 9 its deepest (zone 57-63).
     var DISPLAY_ROW_DEPTH = [0.74, 0.69, 0.64, 0.55, 0.45, 0.35, 0.27, 0.21, 0.15];
-    var GK_FRAME_X = 0.10435; // same constant as pitch-3d.js
+    var GK_FRAME_X = 0.10435; // goalkeeper depth in the engine frame (0..1 along the length)
 
     // Same per-event-type fallback ball depth (0..1, home-goal-to-away-goal) as
     // web/bundles/fixture/replay.js's BALL_DEPTH, used only when ball_position is missing.
