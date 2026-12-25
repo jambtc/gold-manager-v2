@@ -64,6 +64,7 @@ use app\models\Transfer;
 use app\models\TransferOffer;
 use app\models\WageDemand;
 use app\components\StaffProgressionService;
+use app\components\FormationAvailabilityService;
 use Yii;
 use yii\console\Controller;
 use yii\console\ExitCode;
@@ -3705,6 +3706,7 @@ class EconomyController extends Controller
             if ((int) $player->team_id === (int) $loan->to_team_id && $loan->from_team_id) {
                 $player->team_id = (int) $loan->from_team_id;
                 $player->save(false);
+                FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
                 // Expire loan contract at receiving team
                 \app\models\Contract::updateAll(
                     ['status' => \app\models\Contract::STATUS_TERMINATED],
@@ -3754,6 +3756,7 @@ class EconomyController extends Controller
             if ((int) $player->team_id === (int) $loan->to_team_id && $loan->from_team_id) {
                 $player->team_id = (int) $loan->from_team_id;
                 $player->save(false);
+                FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
                 $returned++;
 
                 // Expire loan contract at receiving team, reactivate parent contract
@@ -3849,6 +3852,7 @@ class EconomyController extends Controller
             }
 
             PlayerPool::deleteAll(['player_id' => (int) $player->id]);
+            FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
             $player->delete();
             $retired++;
         }
@@ -4090,6 +4094,7 @@ class EconomyController extends Controller
         try {
             $player->team_id = (int) $winnerTeam->id;
             $player->save(false);
+            FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
 
             Contract::updateAll(
                 ['status' => Contract::STATUS_TRANSFERRED],
@@ -4898,11 +4903,13 @@ class EconomyController extends Controller
             ->all();
 
         // CPU players: just detach from team (roster maintenance will refill)
-        Player::updateAll(['team_id' => null, 'number' => null], [
-            'and',
-            ['id' => $playerIds],
-            ['not', ['team_id' => $humanTeamIds ?: [0]]],
-        ]);
+        $cpuPlayerIds = Player::find()
+            ->select('id')
+            ->where(['id' => $playerIds])
+            ->andWhere(['not', ['team_id' => $humanTeamIds ?: [0]]])
+            ->column();
+        Player::updateAll(['team_id' => null, 'number' => null], ['id' => $cpuPlayerIds]);
+        FormationAvailabilityService::removePlayersFromFormations($cpuPlayerIds);
 
         $now       = time();
         $ttlFull   = AuctionService::hoursForType(MarketBid::TYPE_TRANSFER_MARKET) * 3600;
@@ -4914,8 +4921,11 @@ class EconomyController extends Controller
         foreach ($humanPlayers as $player) {
             $age = (int) $player->age;
 
-            // ≥ 38: retire — delete player
+            // ≥ 38: retire — delete player. The formation_slot FK is SET NULL on
+            // delete, leaving an empty slot in the active formation; remove the
+            // slot itself first.
             if ($age >= 38) {
+                FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
                 $player->delete();
                 $retired++;
                 continue;
@@ -4925,6 +4935,7 @@ class EconomyController extends Controller
             $player->team_id = null;
             $player->number = null;
             $player->save(false, ['team_id', 'number']);
+            FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
             $released++;
 
             // Skip if already in pool
@@ -6917,6 +6928,7 @@ class EconomyController extends Controller
             $player->team_id = null;
             $player->number = null;
             $player->save(false, ['team_id', 'number']);
+            FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
         }
     }
 }

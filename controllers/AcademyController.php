@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\controllers;
 use app\components\TeamAccessTrait;
 
+use app\components\FormationAvailabilityService;
 use app\components\YouthAcademyService;
 use app\components\YouthLeagueService;
 use app\components\NotificationService;
@@ -555,6 +556,7 @@ class AcademyController extends Controller
         }
 
         $name = (string) $player->name;
+        FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
         $player->delete();
 
         Yii::$app->session->setFlash('success', Yii::t('app', '{name} released from academy.', ['name' => $name]));

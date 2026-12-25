@@ -31,6 +31,7 @@ final class TransferListingTest extends \Codeception\Test\Unit
     private const OFFER_ID = 996811;
     private const LOSING_OFFER_ID = 996812;
     private const FORMATION_ID = 99681;
+    private const SNAPSHOT_FORMATION_ID = 99682;
 
     protected function _before(): void
     {
@@ -232,6 +233,22 @@ final class TransferListingTest extends \Codeception\Test\Unit
             'zone' => 1011,
             'player_id' => self::PLAYER_ID,
         ])->execute();
+        // A played fixture's lineup snapshot is history and must survive the sale.
+        Yii::$app->db->createCommand()->insert('{{%formation}}', [
+            'id' => self::SNAPSHOT_FORMATION_ID,
+            'team_id' => self::SELLER_TEAM_ID,
+            'name' => '_test_listing_snapshot_',
+            'is_active' => 0,
+            'is_youth' => 0,
+            'is_snapshot' => 1,
+            'created_at' => time(),
+            'updated_at' => time(),
+        ])->execute();
+        Yii::$app->db->createCommand()->insert('{{%formation_slot}}', [
+            'formation_id' => self::SNAPSHOT_FORMATION_ID,
+            'zone' => 1011,
+            'player_id' => self::PLAYER_ID,
+        ])->execute();
         Yii::$app->db->createCommand()->batchInsert('{{%man_marking}}', [
             'fixture_id', 'team_id', 'marker_id', 'marked_id', 'created_at',
         ], [
@@ -263,7 +280,10 @@ final class TransferListingTest extends \Codeception\Test\Unit
             ->where(['player_id' => self::PLAYER_ID, 'status' => Contract::STATUS_ACTIVE])
             ->select('team_id')
             ->scalar());
-        $this->assertSame(0, (int) FormationSlot::find()->where(['player_id' => self::PLAYER_ID])->count());
+        $this->assertSame(0, (int) FormationSlot::find()
+            ->where(['player_id' => self::PLAYER_ID, 'formation_id' => self::FORMATION_ID])->count());
+        $this->assertSame(1, (int) FormationSlot::find()
+            ->where(['player_id' => self::PLAYER_ID, 'formation_id' => self::SNAPSHOT_FORMATION_ID])->count());
         $this->assertSame(0, (int) ManMarking::find()
             ->where(['or', ['marker_id' => self::PLAYER_ID], ['marked_id' => self::PLAYER_ID]])
             ->count());
@@ -393,8 +413,10 @@ final class TransferListingTest extends \Codeception\Test\Unit
         $response = $controller->actionAcceptOffer(self::OFFER_ID);
 
         $this->assertSame(302, $response->statusCode);
-        $this->assertSame(TransferOffer::STATUS_PENDING, TransferOffer::findOne(self::OFFER_ID)?->status);
-        $this->assertSame(250_000, (int) TransferOffer::findOne(self::OFFER_ID)?->offered_fee);
+        $offer = TransferOffer::findOne(self::OFFER_ID);
+        $this->assertNotNull($offer);
+        $this->assertSame(TransferOffer::STATUS_PENDING, $offer->status);
+        $this->assertSame(250_000, (int) $offer->offered_fee);
         $this->assertSame(Transfer::STATUS_BID_MADE, Transfer::findOne(self::TRANSFER_ID)?->status);
         $this->assertSame(self::SELLER_TEAM_ID, (int) Player::findOne(self::PLAYER_ID)?->team_id);
     }
@@ -422,8 +444,8 @@ final class TransferListingTest extends \Codeception\Test\Unit
             ['marker_id' => self::PLAYER_ID],
             ['marked_id' => self::PLAYER_ID],
         ])->execute();
-        $db->createCommand()->delete('{{%formation_slot}}', ['formation_id' => self::FORMATION_ID])->execute();
-        $db->createCommand()->delete('{{%formation}}', ['id' => self::FORMATION_ID])->execute();
+        $db->createCommand()->delete('{{%formation_slot}}', ['formation_id' => [self::FORMATION_ID, self::SNAPSHOT_FORMATION_ID]])->execute();
+        $db->createCommand()->delete('{{%formation}}', ['id' => [self::FORMATION_ID, self::SNAPSHOT_FORMATION_ID]])->execute();
         $db->createCommand()->delete('{{%transfer_offer}}', ['id' => [self::OFFER_ID, self::LOSING_OFFER_ID]])->execute();
         $db->createCommand()->delete('{{%transfer}}', ['id' => self::TRANSFER_ID])->execute();
         $db->createCommand()->delete('{{%contract}}', ['player_id' => self::PLAYER_ID])->execute();

@@ -7,6 +7,8 @@ namespace app\tests\Unit\Controllers;
 use app\components\PlayerValuator;
 use app\controllers\ContractController;
 use app\models\Contract;
+use app\models\Formation;
+use app\models\FormationSlot;
 use app\models\Player;
 use app\models\User;
 use Yii;
@@ -16,6 +18,7 @@ final class ContractYouthTerminationTest extends \Codeception\Test\Unit
     private const USER_ID = 99841;
     private const TEAM_ID = 99841;
     private const PLAYER_ID = 998411;
+    private const FORMATION_ID = 99841;
 
     protected function _before(): void
     {
@@ -63,6 +66,22 @@ final class ContractYouthTerminationTest extends \Codeception\Test\Unit
             'created_at' => $now,
             'updated_at' => $now,
         ])->execute();
+        $db->createCommand()->insert('{{%formation}}', [
+            'id' => self::FORMATION_ID,
+            'team_id' => self::TEAM_ID,
+            'name' => '_test_contract_youth_terminate_',
+            'is_active' => 1,
+            'is_youth' => 1,
+            'is_snapshot' => 0,
+            'captain_player_id' => self::PLAYER_ID,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->execute();
+        $db->createCommand()->insert('{{%formation_slot}}', [
+            'formation_id' => self::FORMATION_ID,
+            'zone' => 1011,
+            'player_id' => self::PLAYER_ID,
+        ])->execute();
     }
 
     protected function _after(): void
@@ -76,6 +95,8 @@ final class ContractYouthTerminationTest extends \Codeception\Test\Unit
         $db = Yii::$app->db;
         $db->createCommand()->delete('{{%news_item}}', ['user_id' => self::USER_ID])->execute();
         $db->createCommand()->delete('{{%player_pool}}', ['player_id' => self::PLAYER_ID])->execute();
+        $db->createCommand()->delete('{{%formation_slot}}', ['formation_id' => self::FORMATION_ID])->execute();
+        $db->createCommand()->delete('{{%formation}}', ['id' => self::FORMATION_ID])->execute();
         $db->createCommand()->delete('{{%contract}}', ['player_id' => self::PLAYER_ID])->execute();
         $db->createCommand()->delete('{{%player}}', ['id' => self::PLAYER_ID])->execute();
         $db->createCommand()->delete('{{%team}}', ['id' => self::TEAM_ID])->execute();
@@ -98,5 +119,24 @@ final class ContractYouthTerminationTest extends \Codeception\Test\Unit
             Contract::STATUS_TERMINATED,
             Contract::findOne(['player_id' => self::PLAYER_ID])?->status
         );
+    }
+
+    public function testTerminatedPlayerIsRemovedFromActiveFormation(): void
+    {
+        $user = User::findIdentity(self::USER_ID);
+        $this->assertNotNull($user);
+        Yii::$app->user->login($user);
+
+        $controller = new ContractController('contract', Yii::$app);
+        Yii::$app->controller = $controller;
+        $controller->actionTerminate(self::PLAYER_ID);
+
+        $this->assertNull(FormationSlot::findOne([
+            'formation_id' => self::FORMATION_ID,
+            'player_id' => self::PLAYER_ID,
+        ]));
+        $formation = Formation::findOne(self::FORMATION_ID);
+        $this->assertNotNull($formation);
+        $this->assertNull($formation->captain_player_id);
     }
 }
