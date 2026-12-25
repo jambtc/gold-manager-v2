@@ -72,15 +72,7 @@ final class OrchestratorTaskBridge
         return ['exit_code' => $code];
     }
 
-    // ── Fixtures ──────────────────────────────────────────────────────────────
-
-    public static function runYouthFixtures(): array
-    {
-        /** @var \yii\queue\Queue $queue */
-        $queue = Yii::$app->get('queue');
-        $queue->push(new \app\jobs\RunYouthFixturesJob());
-        return ['exit_code' => 0];
-    }
+    // ── Fixtures ────────────────────────────────────────────────────────
 
     /** SIP-0315: weather code for scheduled fixtures entering the 24h window. */
     public static function assignWeather(): array

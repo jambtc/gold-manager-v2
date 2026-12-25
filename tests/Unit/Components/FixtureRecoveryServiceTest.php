@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace app\tests\Unit\Components;
 
 use app\components\FixtureRecoveryService;
-use app\commands\GameController;
 use app\models\Fixture;
 use app\models\MatchState;
 use Yii;
@@ -73,19 +72,15 @@ final class FixtureRecoveryServiceTest extends \Codeception\Test\Unit
         FixtureRecoveryService::reconcileTerminal($fixtureId);
     }
 
-    public function testYouthRunnerIgnoresPastSeasonScheduledFixture(): void
+    public function testScheduledFixtureIsRejected(): void
     {
+        // A fixture still scheduled (never kicked off) is not "stuck": the
+        // service must refuse it rather than force it to finished.
         $fixtureId = $this->insertFixture();
         Fixture::updateAll(['status' => Fixture::STATUS_SCHEDULED], ['id' => $fixtureId]);
 
-        $exitCode = (new GameController('game', Yii::$app))->actionRunYouthFixtures();
-
-        $this->assertSame(0, $exitCode);
-        $this->assertSame(
-            Fixture::STATUS_SCHEDULED,
-            (int) Fixture::find()->where(['id' => $fixtureId])->select('status')->scalar()
-        );
-        $this->assertFalse(MatchState::find()->where(['fixture_id' => $fixtureId])->exists());
+        $this->expectException(\RuntimeException::class);
+        FixtureRecoveryService::reconcileTerminal($fixtureId);
     }
 
     private function insertFixture(): int
