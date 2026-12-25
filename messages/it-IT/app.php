@@ -3607,6 +3607,9 @@ return [
     'Stadium amenity revenue' => 'Ricavi servizi stadio',
     // Replay 3D camera panel (added while the catalogue was being completed)
     '3D view' => 'Vista 3D',
+    'Camera' => 'Inquadratura',
+    'TV' => 'TV',
+    'Behind the goal' => 'Dietro la porta',
     'Height (Y)' => 'Altezza (Y)',
     'Distance (Z)' => 'Distanza (Z)',
     'Rotation' => 'Rotazione',
