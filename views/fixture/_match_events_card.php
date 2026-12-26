@@ -7,23 +7,25 @@ declare(strict_types=1);
  *
  * @var array       $eventsSheet  ['home' => [...], 'away' => [...]] from ScorerSheetService::buildEventsFromEvents
  * @var string|null $userSide
+ * @var bool|null   $bare  true = no card shell (inside a panel that is already a card)
  */
 
 use yii\helpers\Html;
 
 $userSide = $userSide ?? null;
+$bare = !empty($bare);
 $home = $eventsSheet['home'] ?? [];
 $away = $eventsSheet['away'] ?? [];
 
 $icons = [
-    'goal' => '⚽',
-    'substitution' => '🔄',
-    'yellow_card' => '🟨',
-    'red_card' => '🟥',
+    'goal' => '<i class="bi bi-record-circle-fill gm-ev-icon gm-ev-goal" aria-hidden="true"></i>',
+    'substitution' => '<i class="bi bi-arrow-left-right gm-ev-icon gm-ev-sub" aria-hidden="true"></i>',
+    'yellow_card' => '<span class="gm-ev-card gm-ev-card-yellow" aria-hidden="true"></span>',
+    'red_card' => '<span class="gm-ev-card gm-ev-card-red" aria-hidden="true"></span>',
 ];
 
 $renderEvent = static function (array $e) use ($icons): string {
-    $icon = $icons[$e['type']] ?? '•';
+    $icon = $icons[$e['type']] ?? '<i class="bi bi-dot gm-ev-icon" aria-hidden="true"></i>';
     switch ($e['type']) {
         case 'goal':
             $text = Html::encode($e['player_name']);
@@ -48,7 +50,7 @@ $renderEvent = static function (array $e) use ($icons): string {
 $homeColor = $userSide === 'home' ? 'var(--gold)' : '#94a3b8';
 $awayColor = $userSide === 'away' ? 'var(--gold)' : '#94a3b8';
 ?>
-<div class="gm-card flex-shrink-0" id="match-events-card">
+<div class="<?= $bare ? 'gm-match-events' : 'gm-card flex-shrink-0' ?>" id="match-events-card">
     <h6 class="text-white fw-bold mb-2" style="font-size:.8rem">
         <i class="bi bi-list-ol text-gold me-1"></i><?= Yii::t('app', 'Events') ?>
     </h6>

@@ -23,12 +23,14 @@ function node(id) {
         firstChild: null,
         parentElement: null,
         listeners: {},
+        _children: {},
         addEventListener(type, fn) { this.listeners[type] = fn; },
         click() { if (!this.disabled && this.listeners.click) { this.listeners.click(); } },
         insertBefore() {},
         appendChild() {},
         remove() {},
-        getAttribute() { return null; }
+        getAttribute() { return null; },
+        querySelector(selector) { return this._children[selector] || null; }
     };
 }
 

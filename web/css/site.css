@@ -869,3 +869,18 @@ h1, h2, h3, h4 {
 .gm-weather-hint-note { margin-top: .4rem !important; color: var(--text-secondary); }
 .gm-weather-inline { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
 .gm-weather-inline .bi { color: var(--gold); }
+
+/* Match event marks (scorers sheet, replay ticker and lineup): drawn icons, not emoji. */
+.gm-ev-icon { display: inline-block; line-height: 1; vertical-align: -.1em; }
+.gm-ev-goal { color: var(--accent-green); }
+.gm-ev-sub { color: var(--accent-blue); }
+.gm-ev-card {
+    display: inline-block;
+    width: .55em;
+    height: .78em;
+    border-radius: 1px;
+    vertical-align: -.08em;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+.gm-ev-card-yellow { background: #facc15; }
+.gm-ev-card-red { background: var(--accent-red); }
