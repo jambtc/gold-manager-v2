@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 /** @var yii\web\View $this */
 /** @var app\models\Team $team */
-/** @var int $playerWages */
-/** @var int $staffWages */
+/** @var int $playerWagesWeekly */
+/** @var int $staffWagesWeekly */
+/** @var int $totalWagesWeekly */
 /** @var float $weeklyStadiumIncome */
 /** @var float $weeklySponsorIncome */
 /** @var int $weeklyTvRights */
 /** @var int $weeklyAmenityIncome */
 /** @var int $stadiumMaintenance */
 /** @var int $infrastructureMaintenance */
-/** @var int $seasonDays */
 /** @var int $actualIncome */
 /** @var int $actualExpenses */
 /** @var app\models\TeamWageDue|null $wageDue */
@@ -26,11 +26,8 @@ EconomyIndexAsset::register($this);
 $this->title = Yii::t('app', 'Financial Balance');
 $this->params['breadcrumbs'][] = $this->title;
 
-// SIP-0157: Contract::salary/Staff::salary are per-season figures (1 season ==
-// seasonDays() real days). Weekly projection = daily rate * 7.
-$weeklyWageBill = ($playerWages + $staffWages) / $seasonDays * 7;
 // SIP-0172: weekly maintenance (stadium + infrastructures) is part of fixed expenses.
-$totalExpenses = $weeklyWageBill + $stadiumMaintenance + $infrastructureMaintenance;
+$totalExpenses = $totalWagesWeekly + $stadiumMaintenance + $infrastructureMaintenance;
 $totalIncome = $weeklyStadiumIncome + $weeklySponsorIncome + $weeklyTvRights + $weeklyAmenityIncome;
 $netBalance = $totalIncome - $totalExpenses;
 $cashBalance = (int) $team->budget;
@@ -217,11 +214,11 @@ $actualNet = $actualIncome - $actualExpenses;
                 <ul class="attribute-list">
                     <li>
                         <span class="text-muted-gm"><?= Yii::t('app', 'Player Wages') ?></span>
-                        <span class="text-white fw-bold">€<?= number_format($playerWages / $seasonDays * 7, 0, ',', '.') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($playerWagesWeekly, 0, ',', '.') ?></span>
                     </li>
                     <li>
                         <span class="text-muted-gm"><?= Yii::t('app', 'Staff Wages') ?></span>
-                        <span class="text-white fw-bold">€<?= number_format($staffWages / $seasonDays * 7, 0, ',', '.') ?></span>
+                        <span class="text-white fw-bold">€<?= number_format($staffWagesWeekly, 0, ',', '.') ?></span>
                     </li>
                     <li>
                         <span class="text-muted-gm"><?= Yii::t('app', 'Stadium Maintenance') ?></span>
