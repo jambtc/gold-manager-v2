@@ -18,12 +18,15 @@ final class BoardMandateService
 {
     /**
      * Assign a new mandate for a human team entering the given season.
-     * Does nothing if a mandate for that team+season already exists.
+     * If a mandate for that team+season already exists it is kept, re-targeted to
+     * this league when it was assigned for another one (issue #80).
      */
     public static function assignForTeam(int $teamId, int $competitionId, int $season): ?BoardMandate
     {
         $existing = BoardMandate::findOne(['team_id' => $teamId, 'season' => $season]);
         if ($existing) {
+            self::realignToLeague($existing, $competitionId);
+
             return $existing;
         }
 
@@ -72,6 +75,37 @@ final class BoardMandateService
         ));
 
         return $mandate;
+    }
+
+    /**
+     * Issue #80: re-target an active mandate that was assigned for a league the team
+     * no longer plays (it was promoted or relegated at the rollover). Objective, bonus
+     * and penalty are recomputed for the league the team is in now; no news is sent.
+     * Returns true when the mandate was changed.
+     */
+    public static function realignToLeague(BoardMandate $mandate, int $competitionId): bool
+    {
+        if ($mandate->status !== BoardMandate::STATUS_ACTIVE || (int) $mandate->competition_id === $competitionId) {
+            return false;
+        }
+
+        $competition = Competition::findOne($competitionId);
+        if (!$competition) {
+            return false;
+        }
+
+        $teamId = (int) $mandate->team_id;
+        $rep = ManagerReputation::findOne(['team_id' => $teamId]);
+        $repTier = $rep ? (string) $rep->tier : ManagerReputation::TIER_UNKNOWN;
+
+        [$objective, $bonus, $penaltyPct] = self::determineObjective($repTier, (int) $competition->tier, $teamId, $competitionId, (int) $mandate->season);
+
+        $mandate->competition_id = $competitionId;
+        $mandate->objective      = $objective;
+        $mandate->budget_bonus   = $bonus;
+        $mandate->penalty_pct    = $penaltyPct;
+
+        return $mandate->save(false, ['competition_id', 'objective', 'budget_bonus', 'penalty_pct']);
     }
 
     /**

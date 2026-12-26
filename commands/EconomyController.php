@@ -1726,20 +1726,6 @@ class EconomyController extends Controller
             $this->applySeasonBudgetGrants($rankedTeamIds, $economicTeamIds);
             $this->stdout("💰 Budget stagionale allocato alle {$this->countTeams($rankedTeamIds)} squadre del campionato\n");
 
-            // SIP-0150: assign new board mandates for the incoming season
-            $mandateAssigned = 0;
-            foreach ($rankedTeamIds as $tid) {
-                try {
-                    $isHuman = (bool) \app\models\Team::find()->select('id')->where(['id' => $tid, 'is_cpu' => 0])->scalar();
-                    if ($isHuman) {
-                        \app\components\BoardMandateService::assignForTeam((int) $tid, $competitionId, $newSeason);
-                        $mandateAssigned++;
-                    }
-                } catch (\Throwable) {
-                }
-            }
-            $this->stdout("📋 Board mandate assegnati: {$mandateAssigned}\n");
-
             $this->resetSeasonRevenueForTeams($rankedTeamIds);
             $this->stdout("🏟  Incassi stadio azzerati per le squadre del campionato\n");
 
@@ -1750,6 +1736,22 @@ class EconomyController extends Controller
             if (empty($nextSeasonTeamIds)) {
                 $nextSeasonTeamIds = $rankedTeamIds;
             }
+
+            // SIP-0150: assign new board mandates for the incoming season.
+            // Issue #80: iterate the teams that play this league NEXT season (after
+            // promotion/relegation), not last season's table: a relegated team used
+            // to get the mandate of the league it had just left.
+            $mandateAssigned = 0;
+            foreach ($nextSeasonTeamIds as $tid) {
+                try {
+                    $isHuman = (bool) \app\models\Team::find()->select('id')->where(['id' => $tid, 'is_cpu' => 0])->scalar();
+                    if ($isHuman && \app\components\BoardMandateService::assignForTeam((int) $tid, $competitionId, $newSeason) !== null) {
+                        $mandateAssigned++;
+                    }
+                } catch (\Throwable) {
+                }
+            }
+            $this->stdout("📋 Board mandate assegnati: {$mandateAssigned}\n");
 
             Standing::deleteAll(['competition_id' => $competitionId]);
             $this->recreateZeroStandings($competitionId, $nextSeasonTeamIds);
