@@ -96,6 +96,10 @@ if ($isAdmin):
     $cur = static function (string $route) use ($currentRoute): string {
         return $currentRoute === $route ? ' class="current"' : '';
     };
+    // Issue #72: one fragment for all 9 submenu close buttons instead of repeating the markup.
+    $closeSubmenuButton = static function (): string {
+        return '<button type="button" class="close-pill" data-close aria-label="' . Html::encode(Yii::t('app', 'Close menu')) . '"><i class="bi bi-x" aria-hidden="true"></i></button>';
+    };
 
     // SIP-0312: stessa navigazione del desktop, letta come struttura dati per
     // alimentare la bottom nav mobile (drill-down a 2 livelli). Nessun nuovo
@@ -192,7 +196,7 @@ if ($isAdmin):
                 <a<?= $cur('training/index') ?> href="<?= Url::to(['/training/index']) ?>"><?= Yii::t('app', 'Training') ?></a>
                 <a<?= $cur('formation/view') ?> href="<?= Url::to(['/formation/view']) ?>"><?= Yii::t('app', 'Tactic') ?></a>
                 <a<?= $cur('contract/index') ?> href="<?= Url::to(['/contract/index']) ?>"><?= Yii::t('app', 'Contracts') ?></a>
-                <button class="close-pill" data-close><i class="bi bi-x"></i></button>
+                <?= $closeSubmenuButton() ?>
             </span>
         </div>
         <div class="gm-nav-group<?= $grp('scouting') ?>" data-group>
@@ -200,7 +204,7 @@ if ($isAdmin):
             <span class="gm-nav-pills">
                 <a<?= $cur('scouting/index') ?> href="<?= Url::to(['/scouting/index']) ?>"><?= Yii::t('app', 'First team') ?></a>
                 <a<?= $cur('academy/scouting') ?> href="<?= Url::to(['/academy/scouting']) ?>"><?= Yii::t('app', 'Youth') ?></a>
-                <button class="close-pill" data-close><i class="bi bi-x"></i></button>
+                <?= $closeSubmenuButton() ?>
             </span>
         </div>
         <div class="gm-nav-group<?= $grp('league') ?>" data-group>
@@ -209,7 +213,7 @@ if ($isAdmin):
                 <a<?= $cur('fixture/index') ?> href="<?= Url::to(['/fixture/index']) ?>"><?= Yii::t('app', 'Calendar') ?></a>
                 <a<?= $cur('standing/index') ?> href="<?= Url::to(['/standing/index']) ?>"><?= Yii::t('app', 'Standings') ?></a>
                 <a<?= $cur('stats/scorers') ?> href="<?= Url::to(['/stats/scorers']) ?>"><?= Yii::t('app', 'Statistics') ?></a>
-                <button class="close-pill" data-close><i class="bi bi-x"></i></button>
+                <?= $closeSubmenuButton() ?>
             </span>
         </div>
         <div class="gm-nav-group<?= $grp('cups') ?>" data-group>
@@ -219,7 +223,7 @@ if ($isAdmin):
                 <a<?= $cur('cup/champions') ?> href="<?= Url::to(['/cup/champions']) ?>"><?= Yii::t('app', 'Champions Cup') ?></a>
                 <a<?= $cur('hall-of-fame/index') ?> href="<?= Url::to(['/hall-of-fame/index']) ?>"><?= Yii::t('app', 'Hall of Fame') ?></a>
                 <a<?= $cur('friendly/index') ?> href="<?= Url::to(['/friendly/index']) ?>"><?= Yii::t('app', 'Friendlies') ?></a>
-                <button class="close-pill" data-close><i class="bi bi-x"></i></button>
+                <?= $closeSubmenuButton() ?>
             </span>
         </div>
         <div class="gm-nav-group<?= $grp('academy') ?>" data-group>
@@ -229,7 +233,7 @@ if ($isAdmin):
                 <a<?= $cur('academy/roster') ?> href="<?= Url::to(['/academy/roster']) ?>"><?= Yii::t('app', 'Youth Roster') ?></a>
                 <a<?= $cur('academy/matches') ?> href="<?= Url::to(['/academy/matches']) ?>"><?= Yii::t('app', 'Primavera League') ?></a>
                 <a<?= $cur('standing/youth') ?> href="<?= Url::to(['/standing/youth']) ?>"><?= Yii::t('app', 'Primavera Standings') ?></a>
-                <button class="close-pill" data-close><i class="bi bi-x"></i></button>
+                <?= $closeSubmenuButton() ?>
             </span>
         </div>
         <div class="gm-nav-group<?= $grp('finance') ?>" data-group>
@@ -238,7 +242,7 @@ if ($isAdmin):
                 <a<?= $cur('economy/index') ?> href="<?= Url::to(['/economy/index']) ?>"><?= Yii::t('app', 'Economy') ?></a>
                 <a<?= $cur('economy/movements') ?> href="<?= Url::to(['/economy/movements']) ?>"><?= Yii::t('app', 'Movements') ?></a>
                 <a<?= $cur('bank/index') ?> href="<?= Url::to(['/bank/index']) ?>"><?= Yii::t('app', 'Bank') ?></a>
-                <button class="close-pill" data-close><i class="bi bi-x"></i></button>
+                <?= $closeSubmenuButton() ?>
             </span>
         </div>
         <div class="gm-nav-group<?= $grp('club') ?>" data-group>
@@ -249,7 +253,7 @@ if ($isAdmin):
                 <?php if ($identityTeam): ?>
                 <a<?= $cur('team/profile') ?> href="<?= Url::to(['/team/profile', 'id' => $identityTeam->id]) ?>"><?= Yii::t('app', 'Public profile') ?></a>
                 <?php endif; ?>
-                <button class="close-pill" data-close><i class="bi bi-x"></i></button>
+                <?= $closeSubmenuButton() ?>
             </span>
         </div>
         <a class="gm-icon-btn<?= $currentController === 'stadium' ? ' active' : '' ?>" href="<?= Url::to(['/stadium/view']) ?>" data-label="<?= Yii::t('app', 'Infrastructure') ?>" title="<?= Yii::t('app', 'Infrastructure') ?>"><i class="bi bi-buildings"></i></a>
@@ -261,7 +265,7 @@ if ($isAdmin):
             <span class="gm-nav-pills">
                 <a<?= $cur('transfer/market') ?> href="<?= Url::to(['/transfer/market']) ?>"><?= Yii::t('app', 'Market') ?></a>
                 <a<?= $cur('transfer/loans') ?> href="<?= Url::to(['/transfer/loans']) ?>"><?= Yii::t('app', 'Loans') ?></a>
-                <button class="close-pill" data-close><i class="bi bi-x"></i></button>
+                <?= $closeSubmenuButton() ?>
             </span>
         </div>
         <div class="gm-nav-group<?= $grp('messages') ?>" data-group>
@@ -272,7 +276,7 @@ if ($isAdmin):
             <span class="gm-nav-pills">
                 <a<?= $cur('message/inbox') ?> href="<?= Url::to(['/message/inbox']) ?>"><?= Yii::t('app', 'Inbox') ?></a>
                 <a<?= $cur('message/sent') ?> href="<?= Url::to(['/message/sent']) ?>"><?= Yii::t('app', 'Sent') ?></a>
-                <button class="close-pill" data-close><i class="bi bi-x"></i></button>
+                <?= $closeSubmenuButton() ?>
             </span>
         </div>
         <a id="gm-news-bell" href="<?= Url::to(['/news/index']) ?>" class="gm-icon-btn<?= $currentController === 'news' ? ' active' : '' ?>" data-label="<?= Yii::t('app', 'News') ?>" title="<?= Yii::t('app', 'News') ?>">
