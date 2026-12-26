@@ -84,9 +84,39 @@ final class StandingsRankOfTest extends \Codeception\Test\Unit
         $this->assertStringContainsString('orderBy(StandingsHelper::orderExpression())', $site);
         $this->assertSame(2, substr_count($standing, 'orderBy(StandingsHelper::orderExpression())'));
         $this->assertSame(
-            'points DESC, (goals_for - goals_against) DESC, goals_for DESC',
+            'points DESC, (goals_for - goals_against) DESC, goals_for DESC, team_id ASC',
             StandingsHelper::orderExpression()->expression
         );
+    }
+
+    /** Issue #75: before any played match no page may show a position. */
+    public function testTablePositionIsNullBeforeTheFirstPlayedMatch(): void
+    {
+        $this->assertFalse(StandingsHelper::competitionStarted(self::COMP));
+        foreach ([self::A, self::B, self::C, self::D] as $team) {
+            $standing = Standing::findOne(['competition_id' => self::COMP, 'team_id' => $team]);
+            $this->assertNull(StandingsHelper::tablePosition($standing));
+        }
+        $this->assertFalse(StandingsHelper::rowsStarted(Standing::findAll(['competition_id' => self::COMP])));
+    }
+
+    /** Issue #75: the profile position is the table row number, tie included. */
+    public function testTablePositionMatchesTheStandingsTableRow(): void
+    {
+        Yii::$app->db->createCommand()->update('{{%standing}}', ['played' => 4], ['competition_id' => self::COMP])->execute();
+
+        $this->assertTrue(StandingsHelper::competitionStarted(self::COMP));
+        $this->assertTrue(StandingsHelper::rowsStarted(Standing::findAll(['competition_id' => self::COMP])));
+        $table = [];
+        foreach (StandingsHelper::rankedWithForm(self::COMP) as $row) {
+            $table[$row['team_id']] = $row['position'];
+        }
+        // A and B are an exact tie: the lower team_id comes first, everywhere.
+        $this->assertSame([self::A => 1, self::B => 2, self::C => 3, self::D => 4], $table);
+        foreach ($table as $team => $position) {
+            $standing = Standing::findOne(['competition_id' => self::COMP, 'team_id' => $team]);
+            $this->assertSame($position, StandingsHelper::tablePosition($standing));
+        }
     }
 
     private function cleanup(): void
