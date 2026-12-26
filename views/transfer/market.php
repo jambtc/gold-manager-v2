@@ -367,7 +367,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                                     $isAuctionOutbid = $myMarketBid && (int) $myMarketBid->bid_amount < $highestBid;
                                     $myTransferOffer = $transfer ? ($myTransferOfferMap[(int) $transfer->id] ?? null) : null;
                                     // Scout timing: disable if auction expires before report would be ready
-                                    $scoutBlocked = $expiresAt > 0 && (time() + ($scoutMinDays ?? 7) * 86400) > $expiresAt;
+                                    $scoutBlocked = $expiresAt > 0 && (time() + $scoutMinDays * 86400) > $expiresAt;
                                     $talents = PlayerAttributeHelper::talents($p, 2);
                                     ?>
                                     <tr data-market-player-id="<?= (int) $p->id ?>"<?= $expiresAt > 0 ? ' data-expire-lock="order"' : '' ?><?= $isFlash ? ' style="background:rgba(251,191,36,.04);border-left:2px solid rgba(251,191,36,.4)"' : '' ?>>
@@ -401,7 +401,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                                             <?php if ($talents): ?>
                                                 <div class="d-flex flex-wrap gap-1 align-items-center">
                                                     <?php foreach ($talents as $tal): ?>
-                                                        <?= UiIconHelper::renderTalentIcon((string) ($tal['code'] ?? ''), (string) ($tal['label'] ?? ''), (int) ($tal['level'] ?? 1), 12) ?>
+                                                        <?= UiIconHelper::renderTalentIcon((string) $tal['code'], (string) $tal['label'], (int) $tal['level'], 12) ?>
                                                     <?php endforeach; ?>
                                                 </div>
                                             <?php else: ?>
@@ -469,6 +469,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                                                     <button class="btn btn-outline-danger btn-sm" type="submit"><?= Yii::t('app', 'Withdraw') ?></button>
                                                     <?= Html::endForm() ?>
                                                 <?php elseif ($kind === 'market' && $marketEntry): ?>
+                                                    <?php $marketBidTooLow = !$myMarketBid && $team && $marketEntry->minimumBid() > $team->budget; ?>
                                                     <button type="button" class="btn btn-gold btn-sm js-bid-open"
                                                             data-player="<?= Html::encode($p->name) ?>"
                                                             data-action="<?= Html::encode(\yii\helpers\Url::to(['/transfer/sign-free-agent', 'id' => (int) $marketEntry->id])) ?>"
@@ -476,9 +477,13 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                                                             data-min-bid="<?= $marketEntry->minimumBid() ?>"
                                                             data-type="<?= Yii::t('app', 'Free agent auction') ?>"
                                                             data-current-bid="<?= $myMarketBid ? (int) $myMarketBid->bid_amount : 0 ?>"
-                                                            <?php if ($highestBid > 0 && (!$myMarketBid || $isAuctionOutbid)): ?>data-suggested-bid="<?= max($ask, FreeAgentAuctionService::suggestedRaise($highestBid)) ?>"<?php endif; ?>>
+                                                            <?php if ($highestBid > 0 && (!$myMarketBid || $isAuctionOutbid)): ?>data-suggested-bid="<?= max($ask, FreeAgentAuctionService::suggestedRaise($highestBid)) ?>"<?php endif; ?>
+                                                            <?= $marketBidTooLow ? 'disabled' : '' ?>>
                                                         <?= $isAuctionOutbid ? Yii::t('app', 'Raise') : ($myMarketBid ? Yii::t('app', 'Edit offer') : Yii::t('app', 'Bid')) ?>
                                                     </button>
+                                                    <?php if ($marketBidTooLow): ?>
+                                                        <div class="market-budget-reason"><?= Yii::t('app', 'Insufficient budget: €{amount} needed', ['amount' => number_format($marketEntry->minimumBid(), 0, ',', '.')]) ?></div>
+                                                    <?php endif; ?>
                                                 <?php elseif ($myTransferOffer): ?>
                                                     <?php /* Manager already has a pending offer on this transfer */ ?>
                                                     <span class="badge" style="background:rgba(245,158,11,.15);color:var(--gold);font-size:.74rem;border:1px solid rgba(245,158,11,.3);white-space:nowrap">
@@ -493,14 +498,25 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                                                         <?= Yii::t('app', 'Edit') ?>
                                                     </button>
                                                 <?php else: ?>
+                                                    <?php
+                                                    $isFreeTransfer = $transfer && $transfer->transfer_type === Transfer::TYPE_FREE;
+                                                    $directBidBlocked = $team && !$isFreeTransfer && (int) $team->budget <= 0;
+                                                    $directBidBelowAsk = $team && !$isFreeTransfer && !$directBidBlocked && $ask > $team->budget;
+                                                    ?>
                                                     <button type="button" class="btn btn-gold btn-sm js-bid-open"
                                                             data-player="<?= Html::encode($p->name) ?>"
                                                             data-action="<?= Html::encode(\yii\helpers\Url::to(['/transfer/make-offer', 'id' => (int) $transfer?->id])) ?>"
                                                             data-ask="<?= $ask ?>"
                                                             data-type="<?= $transfer && $transfer->transfer_type === Transfer::TYPE_LOAN ? Yii::t('app', 'Loan') : Yii::t('app', 'Sale') ?>"
-                                                            data-current-bid="0">
+                                                            data-current-bid="0"
+                                                            <?= $directBidBlocked ? 'disabled' : '' ?>>
                                                         <?= Yii::t('app', 'Bid') ?>
                                                     </button>
+                                                    <?php if ($directBidBlocked): ?>
+                                                        <div class="market-budget-reason"><?= Yii::t('app', 'Club budget is empty.') ?></div>
+                                                    <?php elseif ($directBidBelowAsk): ?>
+                                                        <div class="market-budget-note"><?= Yii::t('app', 'Asking price above your budget: you can offer up to €{amount}', ['amount' => number_format((int) $team->budget, 0, ',', '.')]) ?></div>
+                                                    <?php endif; ?>
                                                 <?php endif; ?>
                                             </div>
                                         </td>
@@ -510,7 +526,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                         </table>
                     </div>
                 </div>
-                <?php if (($marketPages ?? 1) > 1): ?>
+                <?php if ($marketPages > 1): ?>
                     <div class="d-flex justify-content-between align-items-center mt-2 px-2 pb-2">
                         <span class="text-muted-gm" style="font-size:.72rem"><?= Yii::t('app', 'Total') ?> <?= (int) $marketTotal ?> · <?= Yii::t('app', 'page') ?> <?= (int) $marketPage ?>/<?= (int) $marketPages ?></span>
                         <div class="btn-group btn-group-sm">

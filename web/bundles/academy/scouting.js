@@ -23,6 +23,25 @@
         });
     }
 
+    // Issue #77: the mission cost depends on the budget dropdown the manager picks,
+    // so the "Send scout" button's disabled state has to react live, not just at load.
+    function updateScoutBudgetState() {
+        var select = document.querySelector('.js-scout-budget');
+        var form = select && select.closest('form');
+        var button = form && form.querySelector('.js-scout-submit');
+        var reason = document.getElementById('academy-scout-budget-reason');
+        if (!select || !form || !button || !reason) return;
+        var cost = parseInt(select.value, 10) || 0;
+        var budget = parseInt(form.dataset.academyBudget || '0', 10);
+        var tooLow = cost > budget;
+        button.disabled = tooLow;
+        reason.hidden = !tooLow;
+        if (tooLow) {
+            var template = reason.dataset.template || '';
+            reason.textContent = template.replace('{amount}', cost.toLocaleString(document.documentElement.lang || 'it-IT'));
+        }
+    }
+
     document.addEventListener('click', function (event) {
         var button = event.target.closest('.js-academy-fund');
         if (!button) return;
@@ -40,6 +59,12 @@
             window.gmConfirm(message).then(function (confirmed) { if (confirmed) form.submit(); });
         }
     });
+
+    var scoutBudgetSelect = document.querySelector('.js-scout-budget');
+    if (scoutBudgetSelect) {
+        scoutBudgetSelect.addEventListener('change', updateScoutBudgetState);
+        updateScoutBudgetState();
+    }
 
     updateCountdowns();
     window.setInterval(updateCountdowns, 1000);

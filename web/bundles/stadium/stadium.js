@@ -22,6 +22,7 @@
     if (!root) return;
 
     var CAP         = parseInt(root.dataset.capacity, 10)   || 0;
+    var REVENUE_MULTIPLIER = parseFloat(root.dataset.revenueMultiplier) || 1;
     var COMP_PRICE  = parseInt(root.dataset.compPrice, 10)  || 0;
     var FRIEND_PRICE = parseInt(root.dataset.friendlyPrice, 10) || 0;
     var numberFormat = new Intl.NumberFormat(root.dataset.locale || document.documentElement.lang);
@@ -38,7 +39,7 @@
         var s70 = Math.round(CAP * 0.70);
         document.getElementById('comp-preview').innerHTML = template(root.dataset.compPreviewTemplate, {
             spectators: '<strong style="color:#fff">' + numberFormat.format(s70) + '</strong>',
-            revenue: '<strong style="color:var(--gold)">€' + numberFormat.format(Math.round(s70 * val)) + '</strong>'
+            revenue: '<strong style="color:var(--gold)">€' + numberFormat.format(Math.round(s70 * val * REVENUE_MULTIPLIER)) + '</strong>'
         });
     };
 

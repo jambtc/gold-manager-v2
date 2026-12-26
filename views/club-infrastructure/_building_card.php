@@ -141,7 +141,9 @@ $demolishConfirm = Yii::t('app', 'Demolish {name} from level {old} to {new}? Dem
             <i class="bi bi-wrench-adjustable me-1"></i><?= Yii::t('app', 'Repair for €{amount}', ['amount' => number_format($building->repairCost(), 0, ',', '.')]) ?>
         </button>
         <?php else: ?>
-        <button class="btn btn-outline-secondary w-100 btn-sm fw-bold mb-3" disabled><?= Yii::t('app', 'Insufficient budget') ?></button>
+        <button class="btn btn-outline-secondary w-100 btn-sm fw-bold mb-3" disabled>
+            <?= Yii::t('app', 'Insufficient budget: €{amount} needed', ['amount' => number_format($building->repairCost(), 0, ',', '.')]) ?>
+        </button>
         <?php endif; ?>
         <?php elseif ($building->maintenance_unpaid_weeks > 0): ?>
         <div class="mb-3" style="background:rgba(245,158,11,.08);border:1px solid var(--gold);border-radius:.5rem;padding:.6rem;font-size:.72rem;color:var(--gold)">
@@ -184,8 +186,7 @@ $demolishConfirm = Yii::t('app', 'Demolish {name} from level {old} to {new}? Dem
             </button>
             <?php else: ?>
             <button class="btn btn-outline-secondary w-100 btn-sm fw-bold" disabled>
-                <?= Yii::t('app', 'Insufficient budget') ?>
-                <span style="color:var(--accent-red);font-size:.7rem;display:block;font-weight:400">-€<?= number_format($nextCost - $team->budget, 0, ',', '.') ?></span>
+                <?= Yii::t('app', 'Insufficient budget: €{amount} needed', ['amount' => number_format($nextCost, 0, ',', '.')]) ?>
             </button>
             <?php endif; ?>
             <?php endif; ?>

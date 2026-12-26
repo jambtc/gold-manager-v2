@@ -112,6 +112,23 @@ class Stadium extends ActiveRecord
     }
 
     /**
+     * Revenue multiplier applied on top of capacity x attendance x ticket price:
+     * 1.0 normally, reduced by GM_STADIUM_FAILURE_REVENUE_PENALTY while a failure is active.
+     * Issue #77: shared by calculateMatchRevenue() and the ticket-price preview (stadium.js),
+     * so both quote the same estimate.
+     */
+    public function revenueMultiplier(): float
+    {
+        if (!$this->failure_active) {
+            return 1.0;
+        }
+
+        $penalty = (float) (getenv('GM_STADIUM_FAILURE_REVENUE_PENALTY') ?: 0.25);
+
+        return 1 - $penalty;
+    }
+
+    /**
      * Calculates match-day revenue based on:
      * - current operative capacity (built capacity minus active seat damage)
      * - ticket price
@@ -122,12 +139,7 @@ class Stadium extends ActiveRecord
         $attendanceFactor = max(0.0, min(1.0, $attendanceFactor));
         $revenue = (int)($this->operativeCapacity() * $attendanceFactor * $this->ticket_price);
 
-        if ($this->failure_active) {
-            $penalty = (float) (getenv('GM_STADIUM_FAILURE_REVENUE_PENALTY') ?: 0.25);
-            $revenue = (int) round($revenue * (1 - $penalty));
-        }
-
-        return $revenue;
+        return (int) round($revenue * $this->revenueMultiplier());
     }
 
     // ── SIP-0121: Construction timer ─────────────────────────────────────────
@@ -442,7 +454,7 @@ class Stadium extends ActiveRecord
             TeamTransaction::log((int) $team->id, TeamTransaction::CAT_MAINTENANCE, -$cost, sprintf('Manutenzione %s', $this->typeLabel()));
 
             $this->maintenance_unpaid_weeks = 0;
-            $this->condition = min(100, (int) $this->condition + (int) (getenv('GM_INFRA_CONDITION_RECOVERY_PAID') ?: 5));
+            $this->condition = $this->conditionAfterPaidMaintenance();
         } else {
             $this->maintenance_unpaid_weeks++;
             $this->condition = max(0, (int) $this->condition - (int) (getenv('GM_INFRA_CONDITION_DECAY_UNPAID') ?: 15));
@@ -453,10 +465,28 @@ class Stadium extends ActiveRecord
         $this->save(false);
     }
 
+    /** Condition below which random failures can occur; also the level a repair restores. */
+    public static function failureConditionThreshold(): int
+    {
+        return (int) (getenv('GM_INFRA_FAILURE_CONDITION_THRESHOLD') ?: 50);
+    }
+
+    /**
+     * Condition after a paid maintenance week. Issue #77 (Sergio, option 3): while a
+     * failure is active the condition does not climb above the failure threshold; only
+     * the paid repair clears the failure and lets it recover further.
+     */
+    public function conditionAfterPaidMaintenance(): int
+    {
+        $next = min(100, (int) $this->condition + (int) (getenv('GM_INFRA_CONDITION_RECOVERY_PAID') ?: 5));
+
+        return $this->failure_active ? min($next, self::failureConditionThreshold()) : $next;
+    }
+
     /** Rolls a chance of random failure, increasing as condition drops below the threshold. */
     private function maybeRollFailure(): void
     {
-        $threshold = (int) (getenv('GM_INFRA_FAILURE_CONDITION_THRESHOLD') ?: 50);
+        $threshold = self::failureConditionThreshold();
 
         if ($this->failure_active || $this->condition >= $threshold) {
             return;
@@ -506,7 +536,7 @@ class Stadium extends ActiveRecord
             }
             TeamTransaction::log((int) $wallet->id, TeamTransaction::CAT_MAINTENANCE, -$cost, Yii::t('app', 'Repair: {name}', ['name' => $stadium->typeLabel()]));
             $stadium->failure_active = 0;
-            $stadium->condition = max((int) $stadium->condition, (int) (getenv('GM_INFRA_FAILURE_CONDITION_THRESHOLD') ?: 50));
+            $stadium->condition = max((int) $stadium->condition, self::failureConditionThreshold());
             if (!$stadium->save(false, ['failure_active', 'condition', 'updated_at'])) {
                 throw new \RuntimeException('Unable to persist stadium repair.');
             }
