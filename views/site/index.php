@@ -473,7 +473,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
             ?>
             <section class="gm-card dash-week-card">
                 <h2><i class="bi bi-calendar-week-fill" style="color:var(--gold)"></i> <?= Yii::t('app', 'Weekly Missions') ?>
-                    <span style="font-weight:400;color:var(--text-secondary);font-size:.85rem"><?= $weekDone ?>/<?= count($weeklyMissions) ?></span>
+                    <span style="font-weight:400;color:var(--text-secondary);font-size:.85rem"><?= Yii::t('app', '{done} of {total} completed', ['done' => $weekDone, 'total' => count($weeklyMissions)]) ?></span>
                 </h2>
                 <?php foreach ($weeklyMissions as $m): ?>
                     <?php

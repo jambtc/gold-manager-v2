@@ -1630,6 +1630,7 @@ return [
     'Weather damage' => '',
     'Weekly Debt' => '',
     'Weekly Missions' => '',
+    '{done} of {total} completed' => '',
     'Weekly cash flow' => '',
     'Weekly cash flow is separate from real cash balance.' => '',
     'Weekly maintenance cost' => '',

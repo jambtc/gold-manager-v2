@@ -1911,6 +1911,7 @@ return [
     'Weather damage' => 'Danno da maltempo',
     'Weekly Debt' => 'Rata settimanale',
     'Weekly Missions' => 'Missioni settimanali',
+    '{done} of {total} completed' => '{done} di {total} completate',
     'Weekly cash flow' => 'Flusso cassa settimanale',
     'Weekly cash flow is separate from real cash balance.' => 'Il flusso cassa settimanale è distinto dal saldo reale.',
     'Weekly maintenance cost' => 'Costo manutenzione settimanale',
