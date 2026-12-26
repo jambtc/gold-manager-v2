@@ -15,7 +15,9 @@ use yii\db\Expression;
  */
 final class StandingsHelper
 {
-    private const OFFICIAL_ORDER = 'points DESC, (goals_for - goals_against) DESC, goals_for DESC';
+    // team_id is the last, deterministic tie-break: without it fully tied rows (e.g. every team
+    // on 0 points before kickoff) came back in arbitrary order and pages disagreed (issue #75).
+    private const OFFICIAL_ORDER = 'points DESC, (goals_for - goals_against) DESC, goals_for DESC, team_id ASC';
 
     /** Canonical order shared by every league-table UI. */
     public static function orderExpression(): Expression
@@ -53,6 +55,57 @@ final class StandingsHelper
                 [':points' => (int) $standing->points, ':goalDiff' => $goalDiff, ':goalsFor' => (int) $standing->goals_for]
             )
             ->count();
+    }
+
+    /**
+     * Issue #75: the row number a team has in the league table, for display. Uses the full
+     * table order (including the team_id tie-break), so the dashboard, the public profile and
+     * the standings page always show the same number. Null before the competition has a
+     * played match: a position at 0 games is meaningless.
+     */
+    public static function tablePosition(Standing $standing): ?int
+    {
+        $competitionId = (int) $standing->competition_id;
+        if (!self::competitionStarted($competitionId)) {
+            return null;
+        }
+        $points = (int) $standing->points;
+        $goalDiff = (int) $standing->goals_for - (int) $standing->goals_against;
+        $goalsFor = (int) $standing->goals_for;
+
+        return 1 + (int) Standing::find()
+            ->where(['competition_id' => $competitionId])
+            ->andWhere(
+                '(points, (goals_for - goals_against), goals_for) > (:points, :goalDiff, :goalsFor)'
+                . ' OR ((points, (goals_for - goals_against), goals_for) = (:points, :goalDiff, :goalsFor) AND team_id < :teamId)',
+                [':points' => $points, ':goalDiff' => $goalDiff, ':goalsFor' => $goalsFor, ':teamId' => (int) $standing->team_id]
+            )
+            ->count();
+    }
+
+    /** Issue #75: true once at least one team of the competition has played a match. */
+    public static function competitionStarted(int $competitionId): bool
+    {
+        return $competitionId > 0 && Standing::find()
+            ->where(['competition_id' => $competitionId])
+            ->andWhere(['>', 'played', 0])
+            ->exists();
+    }
+
+    /**
+     * Issue #75: same check on rows already loaded (live Standing or StandingArchive).
+     *
+     * @param iterable<object> $rows
+     */
+    public static function rowsStarted(iterable $rows): bool
+    {
+        foreach ($rows as $row) {
+            if ((int) ($row->played ?? 0) > 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

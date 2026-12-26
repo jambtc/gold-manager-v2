@@ -9,7 +9,7 @@ declare(strict_types=1);
 /** @var app\models\ManagerReputation|null $reputation */
 /** @var array<int, array{season:int, comp:string, position:int, points:int, tier:int}> $seasonHistory */
 /** @var array<int, array{opponent_id:int,opponent_name:string,matches:int,my_wins:int,opp_wins:int,draws:int,goals:int,score:int}> $clubRivalries */
-/** @var array<int, array{competition:app\models\Competition, position:int, standing:app\models\Standing}> $standingRows */
+/** @var array<int, array{competition:app\models\Competition, position:?int, standing:app\models\Standing}> $standingRows */
 /** @var app\models\ClubFixturesSearch|null $matchFilters */
 /** @var yii\data\ActiveDataProvider|null $matchProvider */
 
@@ -84,7 +84,8 @@ $crest = function (\app\models\Team $club, int $width = 48, int $height = 54): s
             <?php if ($manager && (int) $manager->id !== (int) Yii::$app->user->id): ?>
                 <?= Html::a('<i class="bi bi-envelope"></i> ' . Yii::t('app', 'Send message'), ['/message/thread', 'userId' => (int) $manager->id], ['class' => 'btn btn-sm btn-gold', 'encode' => false]) ?>
             <?php endif; ?>
-            <?php if (Yii::$app->user->identity?->isAdmin()): ?>
+            <?php $viewer = Yii::$app->user->identity; ?>
+            <?php if ($viewer instanceof \app\models\User && $viewer->isAdmin()): ?>
                 <?= Html::a('<i class="bi bi-people"></i> ' . Yii::t('app', 'View roster'), ['/admin/team-roster', 'id' => (int) $team->id], ['class' => 'btn btn-sm btn-outline-light', 'encode' => false]) ?>
             <?php endif; ?>
         </div>
@@ -117,7 +118,7 @@ $crest = function (\app\models\Team $club, int $width = 48, int $height = 54): s
                                         <td>
                                             <?= Html::a(Html::encode($row['competition']->getLabel()), ['/standing/index', 'competitionId' => $row['competition']->id], ['class' => 'text-decoration-none', 'style' => 'color:inherit']) ?>
                                         </td>
-                                        <td class="text-center <?= $row['position'] <= 3 ? 'text-gold fw-bold' : '' ?>"><?= $row['position'] ?></td>
+                                        <td class="text-center <?= $row['position'] !== null && $row['position'] <= 3 ? 'text-gold fw-bold' : '' ?>"><?= $row['position'] ?? '—' ?></td>
                                         <td class="text-center"><?= $s->played ?></td>
                                         <td class="text-center"><?= $s->won ?></td>
                                         <td class="text-center"><?= $s->drawn ?></td>
