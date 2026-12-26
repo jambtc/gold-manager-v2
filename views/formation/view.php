@@ -402,6 +402,10 @@ if ($opponentFlash) {
                 <div class="mb-3" style="font-size:.6rem;color:var(--text-secondary)">
                     <?= Yii::t('app', 'Effective strength (live) — match engine value') ?>
                 </div>
+                <div class="gm-lineup-warn mb-3" id="lineup-warn"<?= $startersCount < 11 ? '' : ' hidden' ?>>
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                    <span id="lineup-warn-text"><?= Html::encode(Yii::t('app', 'Incomplete lineup: {n}/11 selected', ['n' => $startersCount])) ?></span>
+                </div>
                 <!-- Team strength calculator -->
                 <div>
                     <?php foreach (
@@ -1100,6 +1104,7 @@ $gmData = [
         'responseError' => Yii::t('app', 'Unable to read the server response. Reload and retry.'),
         'zone' => Yii::t('app', 'Zone'),
         'engine' => Yii::t('app', 'Effective (engine)'),
+        'incompleteLineup' => Yii::t('app', 'Incomplete lineup: {n}/11 selected'),
     ],
     'tacticFull'    => $tacticOptions,
     'tacticKeys'    => $tacticKeys,

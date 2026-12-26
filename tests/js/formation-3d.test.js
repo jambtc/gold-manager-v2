@@ -61,6 +61,21 @@ test('style strength updates the scene data and the fit card together', () => {
     assert.equal(h.window._gm.bestZoneInfo[1].engScore, 70);
 });
 
+test('applyStrength shows the incomplete-lineup notice below 11 starters and hides it at 11 (issue #74)', () => {
+    const nodes = { 'lineup-warn': { hidden: false }, 'lineup-warn-text': { textContent: '' } };
+    const window = {
+        GM_FORMATION: { i18n: { incompleteLineup: 'Incomplete lineup: {n}/11 selected' } }
+    };
+    vm.runInNewContext(core, { window, document: { getElementById: id => nodes[id] || null, querySelectorAll: () => [], addEventListener() {} } });
+
+    window.applyStrength({ starters: 7 });
+    assert.equal(nodes['lineup-warn'].hidden, false);
+    assert.equal(nodes['lineup-warn-text'].textContent, 'Incomplete lineup: 7/11 selected');
+
+    window.applyStrength({ starters: 11 });
+    assert.equal(nodes['lineup-warn'].hidden, true);
+});
+
 test('formation fallback stays hidden during delayed load and rebuild, appears only on failure', () => {
     const elements = {};
     function element(id) {

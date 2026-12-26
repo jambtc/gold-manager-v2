@@ -58,7 +58,7 @@ class FriendlyController extends Controller
         FriendlyChallengeService::syncPlayedStatus();
 
         $myStanding = Standing::find()->with('competition')->where(['team_id' => $myTeam->id])->orderBy(['id' => SORT_DESC])->one();
-        $myCountry = $myStanding?->competition?->country_code ?? 'IT';
+        $myCountry = $myStanding?->competition->country_code ?? 'IT';
         $myTier = $myStanding ? (int) $myStanding->competition->tier : 3;
 
         $filterCountry = Yii::$app->request->get('country', $myCountry);
@@ -111,7 +111,7 @@ class FriendlyController extends Controller
                 'team' => $team,
                 'league' => $standing ? $standing->competition->getLabel() : '—',
                 'tier' => $standing ? (int) $standing->competition->tier : 3,
-                'countryCode' => $standing?->competition?->country_code ?? '',
+                'countryCode' => $standing?->competition->country_code ?? '',
                 'overall' => $overall,
                 'gk' => (int) ($strengthData['dept']['GK'] ?? 0),
                 'def' => (int) ($strengthData['dept']['DF'] ?? 0),
@@ -163,11 +163,13 @@ class FriendlyController extends Controller
 
         $myStrengthData = \app\components\FormationStrengthHelper::forTeam((int) $myTeam->id);
         $myOverall = (int) ($myStrengthData['overall'] ?? 0);
+        $myStarters = (int) ($myStrengthData['starters'] ?? 0);
         $myStadium = \app\models\Stadium::findOne(['team_id' => $myTeam->id]);
 
         return $this->render('index', [
             'myTeam' => $myTeam,
             'myOverall' => $myOverall,
+            'myStarters' => $myStarters,
             'teamData' => $teamData,
             'myStadium' => $myStadium,
             'incomingChallenges' => $incoming,
