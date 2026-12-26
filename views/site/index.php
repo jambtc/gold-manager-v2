@@ -349,13 +349,14 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
         <?php foreach (
             [
                 // SIP-0238: each dashboard pill links to its page.
-                [Yii::t('app', 'Players'),    count($players),                   'bi-people',     ['/team/view']],
-                [Yii::t('app', 'Team Strength'), $avgSkill,                      'bi-lightning',  ['/formation/view']],
-                [Yii::t('app', 'Wages/week'), $eur($wageBill),                   'bi-cash-stack', ['/economy/index']],
-                [Yii::t('app', 'Stadium cap.'), $stadium ? number_format($stadium->capacity) : '—', 'bi-building', ['/stadium/view']],
-            ] as [$label, $val, $icon, $url]
+                [Yii::t('app', 'Players'),    count($players),                   'bi-people',     ['/team/view'], ''],
+                [Yii::t('app', 'Team Strength'), $avgSkill,                      'bi-lightning',  ['/formation/view'], ''],
+                // Issue #73: the same label is used on Economy, but there it's split player/staff.
+                [Yii::t('app', 'Wages/week'), $eur($wageBill),                   'bi-cash-stack', ['/economy/index'], Yii::t('app', 'Players + staff')],
+                [Yii::t('app', 'Stadium cap.'), $stadium ? number_format($stadium->capacity) : '—', 'bi-building', ['/stadium/view'], ''],
+            ] as [$label, $val, $icon, $url, $pillTitle]
         ): ?>
-            <a href="<?= \yii\helpers\Url::to($url) ?>" class="dash-pill">
+            <a href="<?= \yii\helpers\Url::to($url) ?>" class="dash-pill"<?= $pillTitle !== '' ? ' title="' . Html::encode($pillTitle) . '"' : '' ?>>
                 <i class="bi <?= $icon ?>"></i>
                 <span class="val"><?= $val ?></span>
                 <span class="lbl"><?= $label ?></span>

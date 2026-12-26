@@ -34,8 +34,8 @@ foreach ($contracts as $contract) {
 }
 $contractCount = count($contracts);
 $averageSeasonSalary = $contractCount > 0 ? (int) round($seasonSalaryTotal / $contractCount) : 0;
-$monthlyTotal = SeasonHelper::periodicWage($seasonSalaryTotal);
-$averageMonthly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeasonSalary) : 0;
+$weeklyTotal = SeasonHelper::periodicWage($seasonSalaryTotal);
+$averageWeekly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeasonSalary) : 0;
 ?>
 
 <div class="py-2 contract-view">
@@ -50,7 +50,7 @@ $averageMonthly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeason
             <div class="contract-payroll-lbl"><?= Yii::t('app', 'Payroll summary') ?></div>
             <div class="contract-payroll-title"><?= Yii::t('app', 'Active player contracts') ?></div>
             <div class="contract-payroll-note">
-                <?= Yii::t('app', 'Salaries are stored per season and paid in 12 equal monthly installments (salary ÷ 12 per pay period).') ?>
+                <?= Yii::t('app', 'Salaries are set per season and paid every Monday in 12 equal weekly installments (salary ÷ 12).') ?>
             </div>
         </div>
         <div class="contract-payroll-stats">
@@ -64,9 +64,9 @@ $averageMonthly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeason
                 <div class="contract-payroll-vs"><?= Yii::t('app', 'Avg. €{amount}/season', ['amount' => number_format($averageSeasonSalary, 0, ',', '.')]) ?></div>
             </div>
             <div class="contract-payroll-stat">
-                <div class="contract-payroll-lbl"><?= Yii::t('app', 'Total / month') ?></div>
-                <div class="contract-payroll-v">€<?= number_format($monthlyTotal, 0, ',', '.') ?></div>
-                <div class="contract-payroll-vs"><?= Yii::t('app', 'Avg. €{amount}/mo', ['amount' => number_format($averageMonthly, 0, ',', '.')]) ?></div>
+                <div class="contract-payroll-lbl"><?= Yii::t('app', 'Total / week (players)') ?></div>
+                <div class="contract-payroll-v">€<?= number_format($weeklyTotal, 0, ',', '.') ?></div>
+                <div class="contract-payroll-vs"><?= Yii::t('app', 'Avg. €{amount}/week', ['amount' => number_format($averageWeekly, 0, ',', '.')]) ?></div>
             </div>
         </div>
     </div>
