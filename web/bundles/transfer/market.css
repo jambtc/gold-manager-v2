@@ -22,6 +22,23 @@
     margin-top: .2rem;
 }
 
+/* Issue #77: visible reason next to a disabled "Bid" button. */
+.market-budget-reason {
+    font-size: .72rem;
+    color: var(--accent-red);
+    font-weight: 600;
+    margin-top: .25rem;
+    text-align: right;
+}
+
+/* Issue #77: non-blocking note next to an active "Bid" button whose asking price is above budget. */
+.market-budget-note {
+    font-size: .72rem;
+    color: var(--text-secondary);
+    margin-top: .25rem;
+    text-align: right;
+}
+
 .market-offer-outbid {
     background: rgba(248, 113, 113, .06);
     border-left: 2px solid #f87171;

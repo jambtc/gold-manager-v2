@@ -35,6 +35,9 @@ $stadiumUpgradesLeft = $team->seasonUpgradesRemaining($season, Team::UPGRADE_GRO
 // SIP-0279: tetto stagionale separato per gli ampliamenti stadio (parcheggio/museo/ecc.).
 $amenityUpgradesLeft = $team->seasonUpgradesRemaining($season, Team::UPGRADE_GROUP_STADIUM_AMENITY);
 
+// Issue #77: percentuale di penalità incasso per guasto attivo, mostrata accanto a ogni stima.
+$stadiumFailurePenaltyPct = (int) round((1 - $stadium->revenueMultiplier()) * 100);
+
 $stat = function (string $label, string $value, string $color = 'var(--text-primary)'): string {
     return '<div class="stadium-stat-box" style="text-align:center;padding:.8rem 1rem;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:.6rem">'
          . '<div style="font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem">' . $label . '</div>'
@@ -44,7 +47,8 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
 ?>
 
 <div class="py-2" id="stadium-root"
-     data-capacity="<?= (int)$stadium->capacity ?>"
+     data-capacity="<?= (int) $stadium->operativeCapacity() ?>"
+     data-revenue-multiplier="<?= $stadium->revenueMultiplier() ?>"
      data-comp-price="<?= (int)$stadium->ticket_price ?>"
      data-friendly-price="<?= (int)$stadium->friendly_ticket_price ?>"
      data-locale="<?= Html::encode(Yii::$app->language) ?>"
@@ -147,6 +151,9 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                         <span><?= Yii::t('app', '€5 max attendance') ?></span><span><?= Yii::t('app', '€200 max revenue/ticket') ?></span>
                     </div>
                     <div id="comp-preview" style="font-size:.75rem;color:var(--text-secondary)"></div>
+                    <?php if ($stadiumFailurePenaltyPct > 0): ?>
+                    <div class="stadium-failure-note"><?= Yii::t('app', 'Failure active: revenue −{percent}% until repaired', ['percent' => $stadiumFailurePenaltyPct]) ?></div>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Amichevoli -->
@@ -196,6 +203,9 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                         </div>
                     <?php endforeach; ?>
                 </div>
+                <?php if ($stadiumFailurePenaltyPct > 0): ?>
+                <div class="stadium-failure-note mt-2"><?= Yii::t('app', 'Failure active: revenue −{percent}% until repaired', ['percent' => $stadiumFailurePenaltyPct]) ?></div>
+                <?php endif; ?>
             </div>
             <div class="gm-card" id="stadium-expansion">
                 <h3 class="h5 fw-bold text-white mb-4"><i class="bi bi-hammer text-gold me-2"></i><?= Yii::t('app', 'Expansion') ?></h3>
@@ -300,10 +310,9 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                     <i class="bi bi-arrow-up-circle me-1"></i> <?= Yii::t('app', 'Start construction') ?>
                 </button>
                     <?php else: ?>
-                <button class="btn btn-outline-secondary w-100 fw-bold py-2" disabled><?= Yii::t('app', 'Insufficient budget') ?></button>
-                <div class="text-center mt-2" style="font-size:.75rem;color:var(--accent-red)">
-                        <?= Yii::t('app', 'Missing') ?> €<?= number_format($expansionCost - $team->budget, 0, ',', '.') ?>
-                </div>
+                <button class="btn btn-outline-secondary w-100 fw-bold py-2" disabled>
+                    <?= Yii::t('app', 'Insufficient budget: €{amount} needed', ['amount' => number_format($expansionCost, 0, ',', '.')]) ?>
+                </button>
                     <?php endif; ?>
 
                 <div class="mt-4 pt-3" style="border-top:1px solid var(--border)">
@@ -373,7 +382,7 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                     <i class="bi bi-wrench-adjustable me-1"></i> <?= Yii::t('app', 'Repair for €{amount}', ['amount' => number_format($stadium->repairCost(), 0, ',', '.')]) ?>
                 </button>
                     <?php else: ?>
-                <button class="btn btn-outline-secondary w-100 fw-bold py-2" disabled><?= Yii::t('app', 'Insufficient budget') ?></button>
+                <button class="btn btn-outline-secondary w-100 fw-bold py-2" disabled><?= Yii::t('app', 'Insufficient budget: €{amount} needed', ['amount' => number_format($stadium->repairCost(), 0, ',', '.')]) ?></button>
                     <?php endif; ?>
                 <?php elseif ($stadium->maintenance_unpaid_weeks > 0): ?>
                 <div style="background:rgba(245,158,11,.08);border:1px solid var(--gold);border-radius:.6rem;padding:.7rem;font-size:.76rem;color:var(--gold)">

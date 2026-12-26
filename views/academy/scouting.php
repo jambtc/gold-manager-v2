@@ -68,8 +68,11 @@ $defaultFundAmount = max(1, min(10000, (int) $team->budget));
                 'data-invalid-amount' => Yii::t('app', 'Invalid amount.'),
             ]) ?>
                 <input type="number" name="amount" min="1" step="1000" max="<?= (int) $team->budget ?>" value="<?= $defaultFundAmount ?>" class="form-control form-control-sm">
-                <button type="button" class="btn btn-outline-secondary btn-sm js-academy-fund" <?= (int) $team->budget <= 0 ? 'disabled' : '' ?>><?= Yii::t('app', 'Transfer') ?></button>
+                <button type="button" class="btn btn-outline-secondary btn-sm js-academy-fund" <?= (int) $team->budget <= 0 ? 'disabled aria-describedby="academy-fund-empty-reason"' : '' ?>><?= Yii::t('app', 'Transfer') ?></button>
             <?= Html::endForm() ?>
+            <?php if ((int) $team->budget <= 0): ?>
+                <small id="academy-fund-empty-reason" class="academy-budget-reason"><?= Yii::t('app', 'Club budget is empty.') ?></small>
+            <?php endif; ?>
             <small><?= Yii::t('app', 'Club budget') ?>: €<?= number_format((int) $team->budget, 0, ',', '.') ?></small>
         </div>
 
@@ -78,11 +81,12 @@ $defaultFundAmount = max(1, min(10000, (int) $team->budget));
             <?php if ($pendingRequests !== []): ?>
                 <span class="text-warning"><i class="bi bi-hourglass-split me-1"></i><?= Yii::t('app', 'A scout request is already in progress.') ?></span>
             <?php else: ?>
-                <?= Html::beginForm(['/academy/request-scout'], 'post', ['class' => 'academy-inline-form']) ?>
-                    <?= Html::dropDownList('budget', '10000', [10000 => '€10.000', 25000 => '€25.000', 50000 => '€50.000'], ['class' => 'form-select form-select-sm']) ?>
+                <?= Html::beginForm(['/academy/request-scout'], 'post', ['class' => 'academy-inline-form', 'data-academy-budget' => (int) $team->academy_budget]) ?>
+                    <?= Html::dropDownList('budget', '10000', [10000 => '€10.000', 25000 => '€25.000', 50000 => '€50.000'], ['class' => 'form-select form-select-sm js-scout-budget']) ?>
                     <?= Html::dropDownList('position', '', $positions, ['class' => 'form-select form-select-sm']) ?>
-                    <button type="submit" class="btn btn-gold btn-sm"><?= Yii::t('app', 'Send scout') ?></button>
+                    <button type="submit" class="btn btn-gold btn-sm js-scout-submit" aria-describedby="academy-scout-budget-reason"><?= Yii::t('app', 'Send scout') ?></button>
                 <?= Html::endForm() ?>
+                <small id="academy-scout-budget-reason" class="academy-budget-reason" data-template="<?= Html::encode(Yii::t('app', 'Academy budget too low: €{amount} needed')) ?>" hidden></small>
             <?php endif; ?>
             <small><?= Yii::t('app', 'Results arrive within 8 hours.') ?></small>
         </div>

@@ -112,6 +112,23 @@ class Stadium extends ActiveRecord
     }
 
     /**
+     * Revenue multiplier applied on top of capacity x attendance x ticket price:
+     * 1.0 normally, reduced by GM_STADIUM_FAILURE_REVENUE_PENALTY while a failure is active.
+     * Issue #77: shared by calculateMatchRevenue() and the ticket-price preview (stadium.js),
+     * so both quote the same estimate.
+     */
+    public function revenueMultiplier(): float
+    {
+        if (!$this->failure_active) {
+            return 1.0;
+        }
+
+        $penalty = (float) (getenv('GM_STADIUM_FAILURE_REVENUE_PENALTY') ?: 0.25);
+
+        return 1 - $penalty;
+    }
+
+    /**
      * Calculates match-day revenue based on:
      * - current operative capacity (built capacity minus active seat damage)
      * - ticket price
@@ -122,12 +139,7 @@ class Stadium extends ActiveRecord
         $attendanceFactor = max(0.0, min(1.0, $attendanceFactor));
         $revenue = (int)($this->operativeCapacity() * $attendanceFactor * $this->ticket_price);
 
-        if ($this->failure_active) {
-            $penalty = (float) (getenv('GM_STADIUM_FAILURE_REVENUE_PENALTY') ?: 0.25);
-            $revenue = (int) round($revenue * (1 - $penalty));
-        }
-
-        return $revenue;
+        return (int) round($revenue * $this->revenueMultiplier());
     }
 
     // ── SIP-0121: Construction timer ─────────────────────────────────────────
