@@ -572,6 +572,7 @@ class FormationController extends Controller
             'strength' => [
                 'overall' => (int) $strength['overall'],
                 'dept' => $strength['dept'],
+                'starters' => (int) $strength['starters'],
                 'players' => array_map(
                     static fn(array $p): int => (int) $p['score'],
                     $strength['players']

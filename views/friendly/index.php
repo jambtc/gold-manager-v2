@@ -3,6 +3,7 @@
 /** @var yii\web\View $this */
 /** @var app\models\Team $myTeam */
 /** @var int $myOverall */
+/** @var int $myStarters */
 /** @var array[] $teamData */
 /** @var app\models\Stadium|null $myStadium */
 /** @var app\models\FriendlyChallenge[] $incomingChallenges */
@@ -53,7 +54,7 @@ $renderIncoming = static function (FriendlyChallenge $row): string {
         . '<div class="d-flex align-items-center gap-2">'
         . '<span style="line-height:0">' . FixtureViewHelper::renderShieldSvg($cl, $cr, $letter, 28, 32, 'friendlyInvite') . '</span>'
         . '<div>'
-        . '<div class="text-white fw-bold">' . Html::encode($row->challenger?->name ?? 'N/D') . '</div>'
+        . '<div class="text-white fw-bold">' . Html::encode($row->challenger->name ?? 'N/D') . '</div>'
         . '<div class="text-muted-gm" style="font-size:.68rem">' . Html::encode(Yii::t('app', 'Team Strength')) . ': <span class="text-gold fw-bold">' . (int) ($challengerStrength['overall'] ?? 0) . '</span></div>'
         . '<div class="text-muted-gm" style="font-size:.72rem">' . Html::encode(Yii::t('app', 'Proposal')) . ': ' . date('d/m H:i', (int) $row->proposed_at) . '</div>'
         . '<span class="badge ' . ($row->play_to_penalties ? 'bg-warning text-dark' : 'bg-secondary') . '" style="font-size:.62rem">'
@@ -119,6 +120,13 @@ $renderIncoming = static function (FriendlyChallenge $row): string {
             <div class="text-center mb-3 p-3 rounded-3" style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2)">
                 <div class="text-muted-gm" style="font-size:.65rem;text-transform:uppercase;letter-spacing:.06em"><?= Yii::t('app', 'Team Strength') ?></div>
                 <div class="fw-black text-gold" style="font-size:2rem"><?= $myOverall ?: '—' ?></div>
+                <?php if ($myStarters < 11): ?>
+                    <div class="gm-lineup-warn is-centered">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <?= Html::encode(Yii::t('app', 'Incomplete lineup: {n}/11 selected', ['n' => $myStarters])) ?>
+                        <?= Html::a(Yii::t('app', 'Complete the lineup'), ['/formation/view'], ['class' => 'gm-lineup-warn-link']) ?>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -126,7 +134,7 @@ $renderIncoming = static function (FriendlyChallenge $row): string {
                 <span style="font-weight:900;color:var(--gold)"><?= date('D d/m H:i', $proposedAt) ?></span>
             </div>
 
-            <?php $friendlyPrice = $myStadium?->friendly_ticket_price ?? 10; ?>
+            <?php $friendlyPrice = $myStadium->friendly_ticket_price ?? 10; ?>
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <span style="font-size:.75rem;color:var(--text-secondary)"><i class="bi bi-ticket-perforated me-1"></i><?= Yii::t('app', 'Friendly ticket') ?></span>
                 <span style="font-weight:900;color:var(--gold)">€<?= (int) $friendlyPrice ?></span>
@@ -251,7 +259,7 @@ $renderIncoming = static function (FriendlyChallenge $row): string {
                             <?php foreach ($outgoingChallenges as $row): ?>
                                 <div class="d-flex align-items-center justify-content-between p-2 rounded" style="border:1px solid var(--border);background:rgba(255,255,255,.03)">
                                     <div>
-                                        <div class="text-white fw-bold"><?= Html::encode($row->challenged?->name ?? 'N/D') ?></div>
+                                        <div class="text-white fw-bold"><?= Html::encode($row->challenged->name ?? 'N/D') ?></div>
                                         <div class="text-muted-gm" style="font-size:.72rem"><?= Yii::t('app', 'Proposal') ?>: <?= date('d/m H:i', (int) $row->proposed_at) ?></div>
                                         <span class="badge <?= $row->play_to_penalties ? 'bg-warning text-dark' : 'bg-secondary' ?>" style="font-size:.62rem">
                                             <?= $row->play_to_penalties ? Yii::t('app', 'Decisive match') : Yii::t('app', '90 minutes') ?>
@@ -300,7 +308,7 @@ $renderIncoming = static function (FriendlyChallenge $row): string {
                                     };
                                     ?>
                                     <tr>
-                                        <td><?= Html::encode($opponent?->name ?? 'N/D') ?></td>
+                                        <td><?= Html::encode($opponent->name ?? 'N/D') ?></td>
                                         <td><?= date('d/m/Y H:i', (int) $row->proposed_at) ?></td>
                                         <td>
                                             <span class="badge bg-<?= $statusBadge ?>"><?= strtoupper(Html::encode($row->status)) ?></span>

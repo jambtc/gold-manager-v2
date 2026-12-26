@@ -251,6 +251,8 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
     // $players   = $team->players;
     $teamStr = \app\components\FormationStrengthHelper::forTeam((int) $team->id);
     $avgSkill = (int) ($teamStr['overall'] ?? 0);
+    // Issue #74: a strength computed from a handful of starters needs to say so, or it reads as a bug.
+    $teamStarters = (int) ($teamStr['starters'] ?? 0);
     $wageBill  = \app\components\SeasonHelper::periodicWage($team->totalWageBill());
     $stadium   = $team->stadium;
     $timeTravelEnabled = YII_ENV_DEV && getenv('GM_TEST_TIME_TRAVEL') === '1';
@@ -362,6 +364,13 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
             </a>
         <?php endforeach; ?>
     </div>
+    <?php if ($teamStarters < 11): ?>
+        <div class="gm-lineup-warn dash-lineup-warn">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <?= Html::encode(Yii::t('app', 'Incomplete lineup: {n}/11 selected', ['n' => $teamStarters])) ?>
+            <?= Html::a(Yii::t('app', 'Complete the lineup'), ['/formation/view'], ['class' => 'gm-lineup-warn-link']) ?>
+        </div>
+    <?php endif; ?>
 
     <?php if ($timeTravelEnabled): ?>
         <div class="d-flex gap-2 mb-4 flex-wrap">
