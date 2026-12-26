@@ -257,7 +257,8 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
     $stadium   = $team->stadium;
     $timeTravelEnabled = YII_ENV_DEV && getenv('GM_TEST_TIME_TRAVEL') === '1';
     $myRank    = 0;
-    foreach ($leagueTable as $i => $s) {
+    // Issue #75: no position before the first played match (every team is level on 0).
+    foreach (\app\components\StandingsHelper::rowsStarted($leagueTable) ? $leagueTable : [] as $i => $s) {
         if ($s->team_id === $team->id) {
             $myRank = $i + 1;
             break;

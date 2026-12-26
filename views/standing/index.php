@@ -99,21 +99,23 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                     </tr>
                 </thead>
                 <tbody>
+                    <?php $tableStarted = \app\components\StandingsHelper::rowsStarted($standings); ?>
                     <?php foreach ($standings as $index => $row): ?>
-                        <?php 
+                        <?php
                             $pos = $index + 1;
                             $isUserTeam = ($row->team_id === $myTeamId);
                             $rowClass = $isUserTeam ? 'class="standing-user-row"' : '';
                             
                             // Visual zones (example: 1st place promotion, last 3 relegation)
+                            // Issue #75: before the first played match there is no position and no zone.
                             $posClass = '';
-                            if ($pos === 1) $posClass = 'border-start border-4 border-success';
-                            if ($pos > count($standings) - 3) $posClass = 'border-start border-4 border-danger';
+                            if ($tableStarted && $pos === 1) $posClass = 'border-start border-4 border-success';
+                            if ($tableStarted && $pos > count($standings) - 3) $posClass = 'border-start border-4 border-danger';
                         ?>
                         <tr <?= $rowClass ?>>
                             <td class="text-center name-cell std-pos-cell std-grp-identity <?= $posClass ?>">
-                                <span class="fw-bold <?= $pos <= 3 ? 'text-gold' : 'text-white' ?>">
-                                    <?= $pos ?>
+                                <span class="fw-bold <?= $tableStarted && $pos <= 3 ? 'text-gold' : 'text-white' ?>">
+                                    <?= $tableStarted ? $pos : '—' ?>
                                 </span>
                             </td>
                             <td class="name-cell std-team-cell std-grp-identity">

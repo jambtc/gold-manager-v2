@@ -265,7 +265,7 @@ class TeamController extends Controller
             }
             $standingRows[] = [
                 'competition' => $standing->competition,
-                'position'    => StandingsHelper::rankOfStanding($standing),
+                'position'    => StandingsHelper::tablePosition($standing),
                 'standing'    => $standing,
             ];
         }
