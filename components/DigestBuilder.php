@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\components;
 
 use app\components\SponsorService;
+use app\models\Competition;
 use app\models\MarketBid;
 use app\models\Player;
 use app\models\Team;
@@ -79,17 +80,25 @@ final class DigestBuilder
         // Incoming transfer bids on the team's listed players
         $incomingBids = \app\models\TransferOffer::pendingIncomingCount((int) $team->id);
 
-        // ── Next match ─────────────────────────────────────────────────────
+        // ── Next match ─────────────────────────────────────────────────
+        // Issue #76: must agree with SeasonStatusService::forTeam()'s next_fixture, which
+        // only looks at league/cup/playoff competitions — otherwise a Youth (Primavera)
+        // fixture can slip in here and show a different "next match" than the dashboard.
         $nextFixture = Yii::$app->db->createCommand(
             'SELECT f.match_date, th.name AS home, ta.name AS away
              FROM {{%fixture}} f
              JOIN {{%team}} th ON th.id = f.home_team_id
              JOIN {{%team}} ta ON ta.id = f.away_team_id
+             JOIN {{%competition}} c ON c.id = f.competition_id
              WHERE f.status = :s
                AND (f.home_team_id = :tid OR f.away_team_id = :tid2)
                AND f.match_date >= :now
+               AND c.type IN (:tLeague, :tCup, :tPlayoff)
              ORDER BY f.match_date ASC LIMIT 1',
-            [':s' => 'scheduled', ':tid' => $team->id, ':tid2' => $team->id, ':now' => time()]
+            [
+                ':s' => 'scheduled', ':tid' => $team->id, ':tid2' => $team->id, ':now' => time(),
+                ':tLeague' => Competition::TYPE_LEAGUE, ':tCup' => Competition::TYPE_CUP, ':tPlayoff' => Competition::TYPE_PLAYOFF,
+            ]
         )->queryOne();
 
         // ── Build texts ────────────────────────────────────────────────────

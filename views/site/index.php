@@ -567,7 +567,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
         </div>
 
         <div class="dash-ref-card">
-            <h4><span><i class="bi bi-calendar2-event"></i><?= Yii::t('app', 'Following match') ?></span></h4>
+            <h4><span><i class="bi bi-calendar2-event"></i><?= Yii::t('app', 'After the next match') ?></span></h4>
             <?php if ($followingFixture):
                 $sides = FixtureViewHelper::orderedSides($followingFixture, (int) $team->id);
                 $opponent = $sides['homeIsMine'] ? $sides['away'] : $sides['home'];
