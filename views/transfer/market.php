@@ -367,7 +367,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                                     $isAuctionOutbid = $myMarketBid && (int) $myMarketBid->bid_amount < $highestBid;
                                     $myTransferOffer = $transfer ? ($myTransferOfferMap[(int) $transfer->id] ?? null) : null;
                                     // Scout timing: disable if auction expires before report would be ready
-                                    $scoutBlocked = $expiresAt > 0 && (time() + ($scoutMinDays ?? 7) * 86400) > $expiresAt;
+                                    $scoutBlocked = $expiresAt > 0 && (time() + $scoutMinDays * 86400) > $expiresAt;
                                     $talents = PlayerAttributeHelper::talents($p, 2);
                                     ?>
                                     <tr data-market-player-id="<?= (int) $p->id ?>"<?= $expiresAt > 0 ? ' data-expire-lock="order"' : '' ?><?= $isFlash ? ' style="background:rgba(251,191,36,.04);border-left:2px solid rgba(251,191,36,.4)"' : '' ?>>
@@ -401,7 +401,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                                             <?php if ($talents): ?>
                                                 <div class="d-flex flex-wrap gap-1 align-items-center">
                                                     <?php foreach ($talents as $tal): ?>
-                                                        <?= UiIconHelper::renderTalentIcon((string) ($tal['code'] ?? ''), (string) ($tal['label'] ?? ''), (int) ($tal['level'] ?? 1), 12) ?>
+                                                        <?= UiIconHelper::renderTalentIcon((string) $tal['code'], (string) $tal['label'], (int) $tal['level'], 12) ?>
                                                     <?php endforeach; ?>
                                                 </div>
                                             <?php else: ?>
@@ -526,7 +526,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                         </table>
                     </div>
                 </div>
-                <?php if (($marketPages ?? 1) > 1): ?>
+                <?php if ($marketPages > 1): ?>
                     <div class="d-flex justify-content-between align-items-center mt-2 px-2 pb-2">
                         <span class="text-muted-gm" style="font-size:.72rem"><?= Yii::t('app', 'Total') ?> <?= (int) $marketTotal ?> · <?= Yii::t('app', 'page') ?> <?= (int) $marketPage ?>/<?= (int) $marketPages ?></span>
                         <div class="btn-group btn-group-sm">
