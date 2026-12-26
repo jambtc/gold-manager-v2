@@ -65,13 +65,21 @@ class EconomyController extends Controller
         $team = $this->currentTeam();
         if (!$team) return $this->redirect(['/site/index']);
 
-        // Expenses
-        $playerWages = (int) Contract::find()
+        // Expenses. SIP-0157: Contract::salary/Staff::salary are season totals; issue #73
+        // standardized the weekly figure everywhere on SeasonHelper::periodicWage() (1/12 of
+        // the season total, the same formula Dashboard and DigestBuilder already use), instead
+        // of the season-length-dependent "/ seasonDays * 7" this page used to compute on its own.
+        $playerWagesSeasonTotal = (int) Contract::find()
             ->where(['team_id' => $team->id, 'status' => Contract::STATUS_ACTIVE])
             ->sum('salary');
-        $staffWages = (int) Staff::find()
+        $staffWagesSeasonTotal = (int) Staff::find()
             ->where(['team_id' => $team->id])
             ->sum('salary');
+        $playerWagesWeekly = SeasonHelper::periodicWage($playerWagesSeasonTotal);
+        $totalWagesWeekly = SeasonHelper::periodicWage($playerWagesSeasonTotal + $staffWagesSeasonTotal);
+        // Staff is the remainder, not its own periodicWage(): rounding player and staff
+        // separately can be off by €1 from the combined total shown on Dashboard.
+        $staffWagesWeekly = $totalWagesWeekly - $playerWagesWeekly;
 
         // Income
         $stadium = Stadium::findOne(['team_id' => $team->id]);
@@ -117,15 +125,15 @@ class EconomyController extends Controller
 
         return $this->render('index', [
             'team' => $team,
-            'playerWages' => $playerWages,
-            'staffWages' => $staffWages,
+            'playerWagesWeekly' => $playerWagesWeekly,
+            'staffWagesWeekly' => $staffWagesWeekly,
+            'totalWagesWeekly' => $totalWagesWeekly,
             'weeklyStadiumIncome' => $weeklyStadiumIncome,
             'weeklySponsorIncome' => $weeklySponsorIncome,
             'weeklyTvRights' => $weeklyTvRights,
             'weeklyAmenityIncome' => $weeklyAmenityIncome,
             'stadiumMaintenance' => $stadiumMaintenance,
             'infrastructureMaintenance' => $infrastructureMaintenance,
-            'seasonDays' => SeasonHelper::seasonDays(),
             'actualIncome' => $actualIncome,
             'actualExpenses' => $actualExpenses,
             'wageDue' => WagePaymentService::pendingFor((int) $team->id),

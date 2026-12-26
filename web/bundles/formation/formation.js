@@ -629,8 +629,22 @@ window.saveFormationSettings = function(reload) {
 };
 
 window.applyStrength = function(st) {
+    var gm = window._gm;
     var badge = document.getElementById('team-strength-badge');
     if (badge && st.overall !== undefined) badge.textContent = st.overall > 0 ? st.overall : '—';
+    // Issue #74: a lineup completed/broken after a save must flip the notice without a reload.
+    if (st.starters !== undefined) {
+        var warn = document.getElementById('lineup-warn');
+        var warnText = document.getElementById('lineup-warn-text');
+        if (warn) {
+            if (st.starters < 11) {
+                if (warnText) warnText.textContent = (gm.i18n.incompleteLineup || 'Incomplete lineup: {n}/11 selected').replace('{n}', String(st.starters));
+                warn.hidden = false;
+            } else {
+                warn.hidden = true;
+            }
+        }
+    }
     ['GK', 'DF', 'MF', 'FW'].forEach(function(dept) {
         var value = st.dept ? st.dept[dept] : undefined;
         if (value === undefined) return;

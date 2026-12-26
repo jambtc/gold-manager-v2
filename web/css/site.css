@@ -884,3 +884,19 @@ h1, h2, h3, h4 {
 }
 .gm-ev-card-yellow { background: #facc15; }
 .gm-ev-card-red { background: var(--accent-red); }
+
+/* Issue #74: incomplete-lineup notice next to a team-strength value (dashboard, tactics, friendlies). */
+.gm-lineup-warn {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    flex-wrap: wrap;
+    font-size: .72rem;
+    color: var(--accent-red);
+    margin-top: .4rem;
+}
+.gm-lineup-warn-link {
+    color: inherit;
+    text-decoration: underline;
+}
+.gm-lineup-warn.is-centered { justify-content: center; }

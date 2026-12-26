@@ -251,6 +251,8 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
     // $players   = $team->players;
     $teamStr = \app\components\FormationStrengthHelper::forTeam((int) $team->id);
     $avgSkill = (int) ($teamStr['overall'] ?? 0);
+    // Issue #74: a strength computed from a handful of starters needs to say so, or it reads as a bug.
+    $teamStarters = (int) ($teamStr['starters'] ?? 0);
     $wageBill  = \app\components\SeasonHelper::periodicWage($team->totalWageBill());
     $stadium   = $team->stadium;
     $timeTravelEnabled = YII_ENV_DEV && getenv('GM_TEST_TIME_TRAVEL') === '1';
@@ -349,19 +351,27 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
         <?php foreach (
             [
                 // SIP-0238: each dashboard pill links to its page.
-                [Yii::t('app', 'Players'),    count($players),                   'bi-people',     ['/team/view']],
-                [Yii::t('app', 'Team Strength'), $avgSkill,                      'bi-lightning',  ['/formation/view']],
-                [Yii::t('app', 'Wages/week'), $eur($wageBill),                   'bi-cash-stack', ['/economy/index']],
-                [Yii::t('app', 'Stadium cap.'), $stadium ? number_format($stadium->capacity) : '—', 'bi-building', ['/stadium/view']],
-            ] as [$label, $val, $icon, $url]
+                [Yii::t('app', 'Players'),    count($players),                   'bi-people',     ['/team/view'], ''],
+                [Yii::t('app', 'Team Strength'), $avgSkill,                      'bi-lightning',  ['/formation/view'], ''],
+                // Issue #73: the same label is used on Economy, but there it's split player/staff.
+                [Yii::t('app', 'Wages/week'), $eur($wageBill),                   'bi-cash-stack', ['/economy/index'], Yii::t('app', 'Players + staff')],
+                [Yii::t('app', 'Stadium cap.'), $stadium ? number_format($stadium->capacity) : '—', 'bi-building', ['/stadium/view'], ''],
+            ] as [$label, $val, $icon, $url, $pillTitle]
         ): ?>
-            <a href="<?= \yii\helpers\Url::to($url) ?>" class="dash-pill">
+            <a href="<?= \yii\helpers\Url::to($url) ?>" class="dash-pill"<?= $pillTitle !== '' ? ' title="' . Html::encode($pillTitle) . '"' : '' ?>>
                 <i class="bi <?= $icon ?>"></i>
                 <span class="val"><?= $val ?></span>
                 <span class="lbl"><?= $label ?></span>
             </a>
         <?php endforeach; ?>
     </div>
+    <?php if ($teamStarters < 11): ?>
+        <div class="gm-lineup-warn dash-lineup-warn">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <?= Html::encode(Yii::t('app', 'Incomplete lineup: {n}/11 selected', ['n' => $teamStarters])) ?>
+            <?= Html::a(Yii::t('app', 'Complete the lineup'), ['/formation/view'], ['class' => 'gm-lineup-warn-link']) ?>
+        </div>
+    <?php endif; ?>
 
     <?php if ($timeTravelEnabled): ?>
         <div class="d-flex gap-2 mb-4 flex-wrap">
@@ -567,7 +577,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
         </div>
 
         <div class="dash-ref-card">
-            <h4><span><i class="bi bi-calendar2-event"></i><?= Yii::t('app', 'Following match') ?></span></h4>
+            <h4><span><i class="bi bi-calendar2-event"></i><?= Yii::t('app', 'After the next match') ?></span></h4>
             <?php if ($followingFixture):
                 $sides = FixtureViewHelper::orderedSides($followingFixture, (int) $team->id);
                 $opponent = $sides['homeIsMine'] ? $sides['away'] : $sides['home'];
