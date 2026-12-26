@@ -697,6 +697,7 @@ return [
     'Failed' => 'Falliti',
     'Failure active: revenue −{percent}% until repaired' => 'Guasto attivo: incasso −{percent}% finché non viene riparato',
     'Failure! {name} is damaged and underperforming until repaired.' => 'Guasto! {name} è danneggiato e sotto rendimento finché non viene riparato.',
+    'Until then, condition cannot exceed {pct}%.' => 'Fino ad allora la condizione non supera il {pct}%.',
     'Fair' => 'Corretto',
     'Fallback' => 'Fallback',
     'Fallback ranking used.' => 'Usato il ranking di ripiego.',

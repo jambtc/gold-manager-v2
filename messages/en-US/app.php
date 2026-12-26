@@ -515,6 +515,7 @@ return [
     'Failed' => '',
     'Failure active: revenue −{percent}% until repaired' => '',
     'Failure! {name} is damaged and underperforming until repaired.' => '',
+    'Until then, condition cannot exceed {pct}%.' => '',
     'Fallback' => '',
     'Fallback ranking used.' => '',
     'Feature available in test environment only.' => '',

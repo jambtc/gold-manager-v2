@@ -372,6 +372,7 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                 <?php if ($stadium->failure_active): ?>
                 <div style="background:rgba(239,68,68,.08);border:1px solid var(--accent-red);border-radius:.6rem;padding:.8rem;margin-bottom:1rem;font-size:.78rem;color:var(--accent-red);font-weight:700">
                     <i class="bi bi-exclamation-triangle me-1"></i><?= Yii::t('app', 'Failure! {name} is damaged and underperforming until repaired.', ['name' => $stadium->name]) ?>
+                    <span class="stadium-failure-cap"><?= Yii::t('app', 'Until then, condition cannot exceed {pct}%.', ['pct' => \app\models\Stadium::failureConditionThreshold()]) ?></span>
                 </div>
 
                     <?= Html::beginForm(['stadium/repair'], 'post', ['id' => 'frmStadiumRepair']) ?>

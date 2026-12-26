@@ -1,6 +1,13 @@
 /* SIP-0307 lotto 8 (Club): regole mobile della pagina Stadio, spostate dal blocco <style> inline di views/stadium/view.php. */
 
 /* Issue #77: spiega la differenza tra la stima a piena capacità e l'incasso reale quando c'è un guasto attivo. */
+/* Issue #77: second line of the failure box, explains the condition cap. */
+.stadium-failure-cap {
+    display: block;
+    margin-top: .35rem;
+    font-weight: 400;
+}
+
 .stadium-failure-note {
     font-size: .72rem;
     color: var(--accent-red);
