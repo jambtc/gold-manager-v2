@@ -1244,6 +1244,7 @@ return [
     'Repair started: {name}, back in {days} days.' => '',
     'Repeat password' => '',
     'Replay' => '',
+    'Replay unavailable: the league leader has no finished matches yet.' => '',
     'Report' => '',
     'Report archived. You can recover it from archived reports.' => '',
     'Report not found.' => '',
