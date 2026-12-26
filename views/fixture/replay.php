@@ -157,7 +157,7 @@ $viewerSide = in_array($userSide ?? null, ['home', 'away'], true) ? $userSide : 
     'homeScore' => $homeScore,
     'awayScore' => $awayScore,
     'defaultSpeedMs' => 1500,
-    'panelLink' => ['label' => Yii::t('app', 'Go to report'), 'icon' => 'bi-file-earmark-text', 'url' => ['/fixture/view', 'id' => $fixture->id]],
+    'panelLink' => ['label' => Yii::t('app', 'Go to report'), 'icon' => 'bi-file-earmark-text', 'url' => ['/fixture/view', 'id' => $fixture->id], 'revealAtEnd' => true],
     'shieldPrefix' => 'replayShield',
     'rivalry' => $rivalry ?? null,
 ]) ?>
@@ -183,6 +183,8 @@ $formationsUrl = Url::to(['fixture/formations', 'fixtureId' => $fixture->id]);
             'goalSubtitle' => Yii::t('app', 'Goal! An extraordinary move!'),
             'startReplayPrompt' => Yii::t('app', 'Press Start to begin the replay'),
             'ready' => Yii::t('app', 'READY'),
+            'start' => Yii::t('app', 'Start'),
+            'resume' => Yii::t('app', 'Resume'),
             'goalBy' => Yii::t('app', 'Goal'),
             'yellowCard' => Yii::t('app', 'Yellow card'),
             'redCard' => Yii::t('app', 'Red card'),

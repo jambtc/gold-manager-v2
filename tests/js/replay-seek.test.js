@@ -13,10 +13,11 @@ const source = fs.readFileSync(path.join(root, 'web/bundles/fixture/replay.js'),
 function node(id) {
     return {
         id, disabled: false, hidden: false, textContent: '', innerHTML: '', className: '', style: {},
-        firstChild: null, parentElement: null, listeners: {},
+        firstChild: null, parentElement: null, listeners: {}, _children: {},
         addEventListener(type, fn) { this.listeners[type] = fn; },
         click() { if (!this.disabled && this.listeners.click) { this.listeners.click(); } },
-        insertBefore() {}, appendChild() {}, remove() {}, getAttribute() { return null; }
+        insertBefore() {}, appendChild() {}, remove() {}, getAttribute() { return null; },
+        querySelector(selector) { return this._children[selector] || null; }
     };
 }
 
@@ -26,6 +27,7 @@ function loadReplay(events) {
     const elements = {};
     ids.forEach(id => { elements[id] = node(id); });
     elements['btn-pause'].disabled = true;
+    elements['btn-play']._children.span = node('btn-play-span');
     const reveal = [node('final-result')];
     reveal[0].hidden = true;
     const timeouts = new Map();
@@ -92,4 +94,23 @@ test('Start after a seek continues from the cursor', () => {
     assert.equal(r.intervals.size, 1);
     [...r.intervals.values()][0]();
     assert.equal(r.elements['match-clock'].textContent, "31'");
+});
+
+test('play button label toggles between Start and Resume', () => {
+    const r = loadReplay(EVENTS);
+    const label = r.elements['btn-play']._children.span;
+    assert.equal(label.textContent, '', 'no label change before anything happens');
+
+    r.elements['btn-play'].click();
+    r.elements['btn-pause'].click();
+    assert.equal(label.textContent, 'Resume', 'pausing a started replay offers to resume it');
+
+    r.elements['btn-reset'].click();
+    assert.equal(label.textContent, 'Start', 'reset goes back to the beginning');
+
+    r.window.seekReplay(30);
+    assert.equal(label.textContent, 'Resume', 'seeking mid-match leaves the replay paused there');
+
+    r.window.seekReplay(0);
+    assert.equal(label.textContent, 'Start', 'seeking back to kick-off is the same as not having started');
 });

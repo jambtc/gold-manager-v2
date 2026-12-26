@@ -184,6 +184,8 @@ $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectator
             'goalSubtitle' => Yii::t('app', 'Goal! An extraordinary move!'),
             'startReplayPrompt' => Yii::t('app', 'Press Start to begin the replay'),
             'ready' => Yii::t('app', 'READY'),
+            'start' => Yii::t('app', 'Start'),
+            'resume' => Yii::t('app', 'Resume'),
             'goalBy' => Yii::t('app', 'Goal'),
             'yellowCard' => Yii::t('app', 'Yellow card'),
             'redCard' => Yii::t('app', 'Red card'),

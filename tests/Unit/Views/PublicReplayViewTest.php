@@ -35,7 +35,7 @@ final class PublicReplayViewTest extends \Codeception\Test\Unit
     public function testResultAndScorersAreHiddenUntilTheEnd(): void
     {
         $view = $this->source('views/fixture/_replay_shell.php');
-        $this->assertSame(3, substr_count($view, 'data-replay-reveal hidden'));
+        $this->assertSame(4, substr_count($view, 'data-replay-reveal hidden'));
         $this->assertMatchesRegularExpression("/data-replay-reveal hidden>\\s*<\\?= Yii::t\\('app', 'Final result:'\\)/", $view);
         $this->assertMatchesRegularExpression('/replay-events-slot" data-replay-reveal hidden>/', $view);
         $js = $this->source('web/bundles/fixture/replay.js');

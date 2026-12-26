@@ -85,6 +85,12 @@
         var target = phaseTargetEl();
         if (target) { target.innerHTML = html; }
     }
+    // SIP-0304 §3: the Play button's accessible name says which action it performs next.
+    function setPlayLabel(key) {
+        var btn = el('btn-play');
+        var span = btn && btn.querySelector('span');
+        if (span) { span.textContent = I18N[key] || (key === 'resume' ? 'Resume' : 'Start'); }
+    }
 
     if (window.GMFixtureFormationUi && typeof window.GMFixtureFormationUi.init === 'function') {
         window.GMFixtureFormationUi.init({
@@ -352,6 +358,7 @@
         timer = null;
         if (el('btn-play')) { el('btn-play').disabled = false; }
         if (el('btn-pause')) { el('btn-pause').disabled = true; }
+        setPlayLabel('resume');
     };
 
     // Elements marked data-replay-reveal (final result, scorer list) stay hidden until the replay ends.
@@ -392,6 +399,7 @@
         }
         if (window.GMPitch3D && window.GMPitch3D.setPlaybackPaused) { window.GMPitch3D.setPlaybackPaused(true); }
         paused = true;
+        setPlayLabel('resume');
     };
 
     window.resetReplay = function (options) {
@@ -429,6 +437,7 @@
         }
         if (el('btn-play')) { el('btn-play').disabled = false; }
         if (el('btn-pause')) { el('btn-pause').disabled = true; }
+        setPlayLabel('start');
         setPhaseBadgeHtml('<span class="badge-gm px-3 py-1" style="background:rgba(245,158,11,.15);color:var(--gold);border:1px solid rgba(245,158,11,.3);font-size:.72rem;letter-spacing:.06em">' + escapeHtml(I18N.ready || '') + '</span>');
     };
 
@@ -438,6 +447,7 @@
         if (el('btn-play')) { el('btn-play').disabled = true; }
         if (el('btn-pause')) { el('btn-pause').disabled = true; }
         setResultRevealed(true);
+        setPlayLabel('start');
     }
 
     window.setSpeed = function (ms, btn) {

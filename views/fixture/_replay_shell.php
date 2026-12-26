@@ -20,7 +20,7 @@ declare(strict_types=1);
  * @var int $homeScore
  * @var int $awayScore
  * @var int $defaultSpeedMs
- * @var array{label:string,icon:string,url:array|string} $panelLink
+ * @var array{label:string,icon:string,url:array|string,revealAtEnd?:bool} $panelLink
  * @var string $shieldPrefix
  * @var \app\models\ClubRivalry|null $rivalry
  */
@@ -193,7 +193,12 @@ $rivalry = $rivalry ?? null;
                     <div><dt><?= Yii::t('app', 'Shots off target') ?></dt><dd><span id="stat-near" class="gm-replay-stat">0</span></dd></div>
                     <div><dt><?= Yii::t('app', 'Minute') ?></dt><dd><span id="stat-minute" class="text-muted-gm">—</span></dd></div>
                 </dl>
-                <?= Html::a('<i class="bi ' . Html::encode($panelLink['icon']) . '" aria-hidden="true"></i>' . Html::encode($panelLink['label']), $panelLink['url'], ['class' => 'btn btn-outline-gold w-100 gm-replay-report', 'encode' => false]) ?>
+                <?php $reportLink = Html::a('<i class="bi ' . Html::encode($panelLink['icon']) . '" aria-hidden="true"></i>' . Html::encode($panelLink['label']), $panelLink['url'], ['class' => 'btn btn-outline-gold w-100 gm-replay-report', 'encode' => false]); ?>
+                <?php if (!empty($panelLink['revealAtEnd'])): ?>
+                <div data-replay-reveal hidden><?= $reportLink ?></div>
+                <?php else: ?>
+                <?= $reportLink ?>
+                <?php endif; ?>
             </div>
             <div role="tabpanel" id="replay-view-match" aria-labelledby="replay-tab-match" tabindex="0" hidden>
                 <?= $this->render('//fixture/_match_info_card', [

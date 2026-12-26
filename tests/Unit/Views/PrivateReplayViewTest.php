@@ -49,11 +49,12 @@ final class PrivateReplayViewTest extends \Codeception\Test\Unit
             'homeScore' => 0,
             'awayScore' => 2,
             'defaultSpeedMs' => 1500,
-            'panelLink' => ['label' => 'Go to report', 'icon' => 'bi-file-earmark-text', 'url' => ['/fixture/view', 'id' => 7]],
+            'panelLink' => ['label' => 'Go to report', 'icon' => 'bi-file-earmark-text', 'url' => ['/fixture/view', 'id' => 7], 'revealAtEnd' => true],
             'shieldPrefix' => 'replayShield',
             'rivalry' => null,
         ]);
 
+        $this->assertMatchesRegularExpression('/data-replay-reveal hidden><a[^>]*gm-replay-report/', $html, 'with revealAtEnd the report link is hidden until the end');
         $this->assertStringContainsString('Home &lt;b&gt;FC', $html, 'team names are encoded');
         $this->assertStringNotContainsString('Home <b>FC', $html);
         $this->assertStringContainsString('id="replay-track" role="slider"', $html);
@@ -76,7 +77,7 @@ final class PrivateReplayViewTest extends \Codeception\Test\Unit
     public function testFinalResultScorersAndShootoutAreHiddenUntilTheEnd(): void
     {
         $view = $this->shell();
-        $this->assertSame(3, substr_count($view, 'data-replay-reveal hidden'));
+        $this->assertSame(4, substr_count($view, 'data-replay-reveal hidden'));
         $this->assertMatchesRegularExpression("/data-replay-reveal hidden>\\s*<\\?= Yii::t\\('app', 'Final result:'\\)/", $view);
         $this->assertMatchesRegularExpression('/class="replay-events-slot" data-replay-reveal hidden>/', $view);
         $this->assertMatchesRegularExpression("/data-replay-reveal hidden><\\?= Html::encode\\(Yii::t\\('app', 'Penalties \\{home\\}-\\{away\\}'/", $view);
