@@ -12,14 +12,15 @@ use yii\helpers\Html;
  * @var string|null $spectatorsLabel  null = no data: the row is omitted (finished replay)
  * @var bool $showLiveDebugControls
  * @var \app\models\ClubRivalry|null $rivalry
+ * @var bool|null $bare               true = no card shell (inside a panel that is already a card)
  */
-
 
 $showLiveDebugControls = isset($showLiveDebugControls) ? (bool) $showLiveDebugControls : false;
 $rivalry = $rivalry ?? null;
+$bare = !empty($bare);
 ?>
 
-<div class="gm-card flex-shrink-0">
+<div class="<?= $bare ? 'gm-match-info' : 'gm-card flex-shrink-0' ?>">
     <h6 class="text-white fw-bold mb-2" style="font-size:.8rem">
         <i class="bi bi-info-circle text-gold me-1"></i><?= Yii::t('app', 'Info') ?>
     </h6>

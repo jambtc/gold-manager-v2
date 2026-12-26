@@ -233,6 +233,10 @@
                 for (var i = 0; i < steps; i++) { director.update(raw / steps); }
             }
             players.forEach(function (p) { p.update(raw, director.bp); });
+        } else if (director && paused) {
+            // Paused (also right after a seek rebuilt the teams): hold the current pose without
+            // advancing time, so freshly built players do not stand in the rig's bind pose.
+            players.forEach(function (p) { p.update(0, director.bp); });
         }
         updateCamera(raw);
         w.GMWorld.updateRoofs(world);
