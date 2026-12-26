@@ -15,9 +15,10 @@ use yii\helpers\Json;
 // che occupa spazio nel flusso (sticky) invece di sovrapporsi come la navbar
 // Bootstrap fixed-top di admin/ospite: niente padding-top di compensazione.
 $mainIdentity = Yii::$app->user->identity;
-$usesIconNav = $mainIdentity && !$mainIdentity->isAdmin();
+$mainIdentityIsAdmin = $mainIdentity instanceof \app\models\User && $mainIdentity->isAdmin();
+$usesIconNav = $mainIdentity && !$mainIdentityIsAdmin;
 // SIP-0307 lot 13: the admin gets its own shell (bar + grouped side menu) on every page.
-$usesAdminShell = $mainIdentity && $mainIdentity->isAdmin();
+$usesAdminShell = $mainIdentity && $mainIdentityIsAdmin;
 if ($usesAdminShell) {
     AdminAsset::register($this);
 }
@@ -39,14 +40,21 @@ if ($usesAdminShell) {
 
 <?= $this->render('_header') ?>
 
-<div id="pwa-update-banner" class="d-none" style="position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:1rem;" aria-modal="true" role="dialog" aria-labelledby="pwa-update-title"
+<div id="pwa-update-banner" class="d-none gm-update-overlay" aria-modal="true" role="dialog" aria-labelledby="pwa-update-title"
      data-update-message="<?= Html::encode(Yii::t('app', 'A new version of Gold Manager is available. Reload to continue.')) ?>">
-    <div style="background:#1a1d27;border:1px solid rgba(245,158,11,.35);border-radius:.75rem;padding:2rem 1.75rem;max-width:380px;width:100%;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,.6);">
-        <div style="font-size:2rem;margin-bottom:.75rem;">⟳</div>
-        <h5 id="pwa-update-title" style="color:#f59e0b;font-size:1rem;font-weight:700;margin:0 0 .6rem;"><?= Yii::t('app', 'Update available') ?></h5>
-        <p id="pwa-update-msg" style="color:#94a3b8;font-size:.85rem;margin:0 0 1.25rem;line-height:1.5;"></p>
-        <button id="pwa-reload-btn" type="button" style="background:#f59e0b;color:#000;border:0;border-radius:.375rem;padding:.5rem 1.5rem;font-size:.875rem;font-weight:700;cursor:pointer;width:100%;"><?= Yii::t('app', 'Reload now') ?></button>
+    <div class="gm-update-modal">
+        <div class="gm-update-icon">⟳</div>
+        <h5 id="pwa-update-title"><?= Yii::t('app', 'Update available') ?></h5>
+        <p id="pwa-update-msg"></p>
+        <div class="gm-update-actions">
+            <button id="pwa-reload-btn" type="button" class="gm-update-btn gm-update-btn-primary"><?= Yii::t('app', 'Reload now') ?></button>
+            <button id="pwa-later-btn" type="button" class="gm-update-btn gm-update-btn-secondary"><?= Yii::t('app', 'Later') ?></button>
+        </div>
     </div>
+</div>
+<div id="pwa-update-toast" class="d-none gm-update-toast" role="status" aria-live="polite">
+    <span><?= Yii::t('app', 'Update ready') ?></span>
+    <button id="pwa-toast-reload-btn" type="button"><?= Yii::t('app', 'Reload') ?></button>
 </div>
 <div id="pwa-offline-banner" class="d-none" style="position:fixed;bottom:0;left:0;right:0;z-index:9999;background:rgba(239,68,68,.12);border-top:1px solid rgba(239,68,68,.3);padding:.4rem 1rem;text-align:center;font-size:.8rem;color:#fca5a5;" aria-live="polite">
     <?= Yii::t('app', 'No connection. Some features may not be available.') ?>
