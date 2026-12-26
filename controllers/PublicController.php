@@ -8,6 +8,7 @@ use app\components\FixtureViewHelper;
 use app\components\FormationStrengthHelper;
 use app\models\MatchEvent;
 use app\models\MatchState;
+use Yii;
 use yii\filters\AccessControl;
 use yii\web\Controller;
 use yii\web\Response;
@@ -39,6 +40,8 @@ class PublicController extends Controller
     {
         $fixture = FixtureViewHelper::getSerieALeaderLastFinishedFixture()['fixture'];
         if (!$fixture) {
+            Yii::$app->session->setFlash('info', Yii::t('app', 'Replay unavailable: the league leader has no finished matches yet.'));
+
             return $this->redirect(['/site/index']);
         }
 

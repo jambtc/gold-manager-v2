@@ -1456,6 +1456,7 @@ return [
     'Repair started: {name}, back in {days} days.' => 'Riparazione avviata: {name}, pronto tra {days} giorni.',
     'Repeat password' => 'Ripeti la password',
     'Replay' => 'Replay',
+    'Replay unavailable: the league leader has no finished matches yet.' => 'Replay non disponibile: la capolista non ha ancora partite concluse',
     'Report' => 'Rapporto',
     'Report archived. You can recover it from archived reports.' => 'Report archiviato. Puoi recuperarlo dai report archiviati.',
     'Report not found.' => 'Rapporto non trovato.',
