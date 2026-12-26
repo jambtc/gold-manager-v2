@@ -471,6 +471,7 @@ return [
     'Climb from Serie C to Serie A. Automatic promotion, relegation, weekly friendlies and inter-league challenges.' => 'Scala dalla Serie C alla Serie A. Promozioni e retrocessioni automatiche, amichevoli settimanali e sfide tra campionati.',
     'Climb the leagues' => 'Scala le serie',
     'Close' => 'Chiudi',
+    'Close menu' => 'Chiudi menu',
     'Closed' => 'Chiusa',
     'Club' => 'Club',
     'Club Bank' => 'Banca del Club',

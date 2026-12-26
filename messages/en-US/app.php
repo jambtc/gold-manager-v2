@@ -310,6 +310,7 @@ return [
     'Climb from Serie C to Serie A. Automatic promotion, relegation, and new leagues.' => '',
     'Climb from Serie C to Serie A. Automatic promotion, relegation, weekly friendlies and inter-league challenges.' => '',
     'Close' => '',
+    'Close menu' => '',
     'Club' => '',
     'Club Bank' => '',
     'Club Bankruptcy' => '',
