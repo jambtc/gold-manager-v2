@@ -549,7 +549,7 @@ class AdminController extends Controller
             'playing'               => (int) $db->createCommand('SELECT COUNT(*) FROM {{%fixture}} WHERE status = 1')->queryScalar(),
             'scheduled'             => (int) $db->createCommand('SELECT COUNT(*) FROM {{%fixture}} WHERE status = 0')->queryScalar(),
             'finished'              => (int) $db->createCommand('SELECT COUNT(*) FROM {{%fixture}} WHERE status = 2')->queryScalar(),
-            'season'                => (int) $db->createCommand('SELECT MIN(season) FROM {{%competition}}')->queryScalar(),
+            'season'                => SeasonHelper::currentLeagueSeason(),
             'total_players'         => (int) $db->createCommand('SELECT COUNT(*) FROM {{%player}}')->queryScalar(),
             'countries_total'       => count(CountryContext::catalog()),
             'countries_initialized' => (int) Team::find()->select('country_code')->distinct()->count('country_code'),

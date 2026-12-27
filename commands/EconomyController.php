@@ -641,9 +641,7 @@ class EconomyController extends Controller
         }
         Yii::$app->cache->set($cooldownKey, true, 3600);
 
-        $season = (int) Yii::$app->db->createCommand(
-            'SELECT MIN(season) FROM {{%competition}}'
-        )->queryScalar() ?: 1;
+        $season = SeasonHelper::TRAINING_STORAGE_SEASON;
         $week = (int) date('W');
         $now = time();
         $dailyScale = $this->dailyTrainingScale();
@@ -1320,6 +1318,8 @@ class EconomyController extends Controller
 
                 /** @var Contract|null $contract */
                 $contract = $activeContracts[$pid] ?? null;
+                // Compares with the training storage season (1), so this penalty never fires
+                // today; enabling it against the league season is a balance decision (#104).
                 if ($contract && (int) $contract->season_end <= $season) {
                     $moraleDelta -= 5;
                 }

@@ -7,6 +7,7 @@ namespace app\controllers;
 use app\components\TeamAccessTrait;
 use app\components\AdminActivityService;
 use app\components\PlayerAttributeHelper;
+use app\components\SeasonHelper;
 use app\components\TrainingRoleHelper;
 use app\components\TrainingPlayerHelper;
 use app\components\TacticalTrainingHelper;
@@ -58,7 +59,7 @@ class TrainingController extends Controller
             return $this->redirect(['/site/index']);
         }
 
-        $season = (int) Yii::$app->db->createCommand('SELECT MIN(season) FROM {{%competition}}')->queryScalar() ?: 1;
+        $season = SeasonHelper::TRAINING_STORAGE_SEASON;
         $hasSetPieceAlloc = $this->hasSetPiecePhysicalAllocColumn();
 
         // Load or initialise skill training record
@@ -225,7 +226,7 @@ class TrainingController extends Controller
         if (!$team) {
             return $this->redirect(['/site/index']);
         }
-        $season = (int) Yii::$app->db->createCommand('SELECT MIN(season) FROM {{%competition}}')->queryScalar() ?: 1;
+        $season = SeasonHelper::TRAINING_STORAGE_SEASON;
         $playerId = (int) Yii::$app->request->post('player_id', 0);
         $copyRole = (int) Yii::$app->request->post('copy_role', 0) === 1;
 
@@ -330,7 +331,7 @@ class TrainingController extends Controller
         if (!$team) {
             return $this->redirect(['/site/index']);
         }
-        $season = (int) Yii::$app->db->createCommand('SELECT MIN(season) FROM {{%competition}}')->queryScalar() ?: 1;
+        $season = SeasonHelper::TRAINING_STORAGE_SEASON;
 
         $fields = TacticalTrainingHelper::FIELDS;
         $data = ['updated_at' => time()];
@@ -523,7 +524,7 @@ class TrainingController extends Controller
             return $this->asJson(['error' => 'not found']);
         }
 
-        $season = (int) Yii::$app->db->createCommand('SELECT MIN(season) FROM {{%competition}}')->queryScalar() ?: 1;
+        $season = SeasonHelper::TRAINING_STORAGE_SEASON;
 
         $skillRow = TrainingPlayerHelper::loadEffectiveRow((int) $team->id, $season, (int) $player->id);
 
@@ -800,8 +801,8 @@ class TrainingController extends Controller
                     'position' => (string) $players[$pid]->position,
                     'delta' => $delta,
                     'current' => (int) ($last[$pid] ?? 0),
-                    'skill_label' => ($dominantCol !== null && $dominantDelta !== 0) ? ($skillLabels[$dominantCol] ?? $dominantCol) : null,
-                    'skill_delta' => ($dominantCol !== null && $dominantDelta !== 0) ? $dominantDelta : null,
+                    'skill_label' => $dominantDelta !== 0 ? $skillLabels[$dominantCol] : null,
+                    'skill_delta' => $dominantDelta !== 0 ? $dominantDelta : null,
                 ];
             }
         }
@@ -815,7 +816,7 @@ class TrainingController extends Controller
         $tacticTrend = [];
         $plan = [];
         try {
-            $season = (int) Yii::$app->db->createCommand('SELECT MIN(season) FROM {{%competition}}')->queryScalar() ?: 1;
+            $season = SeasonHelper::TRAINING_STORAGE_SEASON;
             $tacticFields = TacticalTrainingHelper::FIELDS;
             $snap = Yii::$app->db->createCommand(
                 'SELECT * FROM {{%training_tactic_snapshot}}
