@@ -23,6 +23,7 @@ use app\components\YouthAcademyService;
 use app\components\WagePaymentService;
 use app\components\ScoutingService;
 use app\components\SeasonHelper;
+use app\components\ExpiringContractMorale;
 use app\components\TrainingRoleHelper;
 use app\components\TrainingPlayerHelper;
 use app\components\TacticalTrainingHelper;
@@ -642,6 +643,7 @@ class EconomyController extends Controller
         Yii::$app->cache->set($cooldownKey, true, 3600);
 
         $season = SeasonHelper::TRAINING_STORAGE_SEASON;
+        $leagueSeason = SeasonHelper::currentLeagueSeason();
         $week = (int) date('W');
         $now = time();
         $dailyScale = $this->dailyTrainingScale();
@@ -1292,6 +1294,10 @@ class EconomyController extends Controller
                 ->indexBy('player_id')
                 ->all() : [];
 
+            // #104: weekly morale cost of contracts ending this league season.
+            $contractWeekKey = ExpiringContractMorale::weekKey($now);
+            $contractPenaltyDue = !ExpiringContractMorale::alreadyApplied((int) $team->id, $contractWeekKey);
+
             $moraleUpdated = 0;
             foreach ($players as $player) {
                 $pid = (int) $player->id;
@@ -1316,15 +1322,11 @@ class EconomyController extends Controller
                     $moraleDelta -= 8;
                 }
 
-                /** @var Contract|null $contract */
-                $contract = $activeContracts[$pid] ?? null;
-                // Compares with the training storage season (1), so this penalty never fires
-                // today; enabling it against the league season is a balance decision (#104).
-                if ($contract && (int) $contract->season_end <= $season) {
-                    $moraleDelta -= 5;
-                }
-
                 $moraleDelta = (int) round($moraleDelta * $competitionWeight);
+
+                if ($contractPenaltyDue) {
+                    $moraleDelta -= ExpiringContractMorale::penaltyFor($activeContracts[$pid] ?? null, $leagueSeason);
+                }
 
                 if ($moraleDelta === 0) {
                     continue;
@@ -1354,6 +1356,9 @@ class EconomyController extends Controller
             }
             if ($moraleUpdated > 0) {
                 $this->stdout("😊 {$team->name}: morale aggiornato {$moraleUpdated} giocatori\n");
+            }
+            if ($contractPenaltyDue) {
+                ExpiringContractMorale::markApplied((int) $team->id, $contractWeekKey, $week, $now);
             }
             if (!$moraleAlreadyProcessed && $moraleFixtureId > 0) {
                 Yii::$app->db->createCommand()->insert('{{%training_log}}', [
