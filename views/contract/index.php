@@ -6,6 +6,7 @@ declare(strict_types=1);
 /** @var app\models\Team $team */
 /** @var app\models\Contract[] $contracts */
 /** @var int $season */
+/** @var array<int, array{market:int, min:int, reason:string, cap:?int, suggested:int}> $terms */
 
 use app\assets\ContractIndexAsset;
 use app\components\SeasonHelper;
@@ -36,6 +37,7 @@ $contractCount = count($contracts);
 $averageSeasonSalary = $contractCount > 0 ? (int) round($seasonSalaryTotal / $contractCount) : 0;
 $weeklyTotal = SeasonHelper::periodicWage($seasonSalaryTotal);
 $averageWeekly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeasonSalary) : 0;
+$capNote = Yii::t('app', 'Raise capped: at most {factor}× the current salary per renewal.', ['factor' => \app\models\Contract::maxRaiseFactorLabel()]);
 ?>
 
 <div class="py-2 contract-view">
@@ -104,9 +106,10 @@ $averageWeekly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeasonS
                     <tbody>
                         <?php foreach ($contracts as $contract):
                             $player       = $contract->player;
-                            $marketSalary = (int) ($player->general_skill * 500 + $player->experience * 100);
-                            $minSalary    = (int) floor($marketSalary * 0.80);
-                            $suggested    = (int) round(($marketSalary * \app\models\Contract::durationSalaryMultiplier(2)) / 100) * 100;
+                            // Issue #78: same terms the renewal enforces, computed by the controller.
+                            $rowTerms     = $terms[(int) $player->id];
+                            $salaryInput  = \app\models\Contract::salaryInput($rowTerms);
+                            $isCapped     = $rowTerms['reason'] === 'raise_cap';
                             $rem          = $contract->season_end - $season;
                             $expColor     = $urgencyColor($contract->season_end, $season);
                             $formId       = 'frm-renew-' . $player->id;
@@ -134,10 +137,10 @@ $averageWeekly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeasonS
 
                                 <!-- Salary -->
                                 <td class="text-center contract-grp-salary">
-                                    €<?= number_format(SeasonHelper::periodicWage((int) $contract->salary), 0, ',', '.') ?><span class="text-muted-gm contract-unit">/mo</span>
+                                    €<?= number_format(SeasonHelper::periodicWage((int) $contract->salary), 0, ',', '.') ?><span class="text-muted-gm contract-unit">/<?= Yii::t('app', 'mo') ?></span>
                                 </td>
                                 <td class="text-center contract-grp-salary">
-                                    €<?= number_format((int) $contract->salary, 0, ',', '.') ?><span class="text-muted-gm contract-unit">/yr</span>
+                                    €<?= number_format((int) $contract->salary, 0, ',', '.') ?><span class="text-muted-gm contract-unit">/<?= Yii::t('app', 'yr') ?></span>
                                 </td>
 
                                 <!-- Seasons remaining -->
@@ -151,8 +154,12 @@ $averageWeekly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeasonS
                                 </td>
 
                                 <!-- Min renewal salary -->
-                                <td class="text-center contract-grp-expiry text-gold">
-                                    €<?= number_format($minSalary, 0, ',', '.') ?>
+                                <td class="text-center contract-grp-expiry text-gold"<?= $isCapped ? ' title="' . Html::encode($capNote) . '"' : '' ?>>
+                                    €<?= number_format($rowTerms['min'], 0, ',', '.') ?>
+                                    <?php if ($isCapped): ?>
+                                        <i class="bi bi-info-circle contract-cap-icon" aria-hidden="true"></i>
+                                        <span class="visually-hidden"><?= Html::encode($capNote) ?></span>
+                                    <?php endif; ?>
                                 </td>
 
                                 <!-- Termination fee -->
@@ -167,12 +174,15 @@ $averageWeekly = $contractCount > 0 ? SeasonHelper::periodicWage($averageSeasonS
                                         'class' => 'contract-mini-form',
                                     ]) ?>
                                     <input type="hidden" name="player_id" value="<?= $player->id ?>">
-                                    <select name="seasons" class="form-select form-select-sm bg-dark text-white border-secondary contract-mini-select">
+                                    <label class="visually-hidden" for="<?= $formId ?>-seasons"><?= Html::encode(Yii::t('app', 'Duration') . ' — ' . $player->name) ?></label>
+                                    <select name="seasons" id="<?= $formId ?>-seasons" class="form-select form-select-sm bg-dark text-white border-secondary contract-mini-select">
                                         <?php foreach ([1, 2, 3, 4, 5] as $s): ?>
-                                            <option value="<?= $s ?>" <?= $s === 2 ? 'selected' : '' ?>><?= $s ?>yr</option>
+                                            <option value="<?= $s ?>" <?= $s === 2 ? 'selected' : '' ?>><?= Html::encode(Yii::t('app', '{n, plural, =1{# season} other{# seasons}}', ['n' => $s])) ?></option>
                                         <?php endforeach; ?>
                                     </select>
-                                    <input type="number" name="new_salary" value="<?= $suggested ?>" min="<?= $minSalary ?>" step="500"
+                                    <label class="visually-hidden" for="<?= $formId ?>-salary"><?= Html::encode(Yii::t('app', 'Salary (€/season)') . ' — ' . $player->name) ?></label>
+                                    <input type="number" name="new_salary" id="<?= $formId ?>-salary"
+                                        value="<?= $salaryInput['value'] ?>" min="<?= $salaryInput['min'] ?>" step="<?= $salaryInput['step'] ?>"
                                         class="form-control form-control-sm bg-dark text-white border-secondary contract-mini-input">
                                     <button type="submit" formnovalidate class="btn btn-gold btn-sm px-2 contract-mini-btn"
                                         data-gm-confirm="<?= Html::encode(Yii::t('app', 'Renew contract for') . ' ' . $player->name . '?') ?>">

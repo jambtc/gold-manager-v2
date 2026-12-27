@@ -217,6 +217,32 @@ class Contract extends ActiveRecord
         return ['market' => $market, 'min' => $min, 'reason' => $reason, 'cap' => $cap, 'suggested' => $suggested];
     }
 
+    /** Salary inputs move in steps of this many euro. */
+    public const SALARY_INPUT_STEP = 100;
+
+    /**
+     * Issue #78: attributes for the salary field built from renewalTerms(). Minimum and value
+     * are multiples of the step, so the prefilled field is valid when the page opens (an
+     * arbitrary minimum with step 500 made the browser flag it as invalid).
+     *
+     * @param array{min:int, suggested:int} $terms
+     * @return array{min:int, value:int, step:int}
+     */
+    public static function salaryInput(array $terms): array
+    {
+        $step = self::SALARY_INPUT_STEP;
+        $min = (int) (ceil($terms['min'] / $step) * $step);
+        $value = max($min, (int) (round($terms['suggested'] / $step) * $step));
+
+        return ['min' => $min, 'value' => $value, 'step' => $step];
+    }
+
+    /** The raise-cap factor for display: "2", "1,5". */
+    public static function maxRaiseFactorLabel(): string
+    {
+        return rtrim(rtrim(number_format(self::maxRaiseFactor(), 2, ',', ''), '0'), ',');
+    }
+
     /** Is this contract currently binding? */
     public function isActive(): bool
     {

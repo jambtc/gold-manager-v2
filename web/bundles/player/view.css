@@ -27,3 +27,8 @@
 .player-action-row .txt { font-size: .85rem; color: var(--text-primary); }
 .player-action-row .txt small { display: block; color: var(--text-secondary); font-size: .74rem; margin-top: .15rem; }
 .player-action-row.is-alert .txt { color: #ffb6b6; }
+
+/* Issue #78: contract page renew/offer fields with visible labels, cap note. */
+.contract-form-fields { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr; gap: .6rem; }
+.contract-cap-note { margin-top: .75rem; font-size: .78rem; color: var(--text-secondary); }
+.contract-cap-note .bi { color: var(--gold); }

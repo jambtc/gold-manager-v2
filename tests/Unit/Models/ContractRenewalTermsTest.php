@@ -80,4 +80,33 @@ final class ContractRenewalTermsTest extends \Codeception\Test\Unit
         putenv('GM_RENEWAL_MAX_RAISE_FACTOR=0.5');
         verify(Contract::maxRaiseFactor())->equals(1.0);
     }
+
+    public function testSalaryInputIsValidWhenThePageOpens(): void
+    {
+        // Issue #78: the browser flags a number field invalid unless (value - min) % step === 0.
+        foreach ([[5280, 5300], [24000, 27600], [2641, 2600], [15001, 99999]] as [$min, $suggested]) {
+            $input = Contract::salaryInput(['min' => $min, 'suggested' => $suggested]);
+
+            verify($input['min'])->greaterThanOrEqual($min);
+            verify($input['value'])->greaterThanOrEqual($input['min']);
+            verify(($input['value'] - $input['min']) % $input['step'])->equals(0);
+            verify($input['min'] % $input['step'])->equals(0);
+        }
+    }
+
+    public function testSalaryInputNeverOffersLessThanTheRealMinimum(): void
+    {
+        // A suggested value below the minimum is lifted to the (rounded-up) minimum.
+        $input = Contract::salaryInput(['min' => 5280, 'suggested' => 1000]);
+
+        verify($input['min'])->equals(5300);
+        verify($input['value'])->equals(5300);
+    }
+
+    public function testRaiseFactorLabel(): void
+    {
+        verify(Contract::maxRaiseFactorLabel())->equals('2');
+        putenv('GM_RENEWAL_MAX_RAISE_FACTOR=1.5');
+        verify(Contract::maxRaiseFactorLabel())->equals('1,5');
+    }
 }

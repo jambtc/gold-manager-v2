@@ -109,7 +109,27 @@ final class ContractRenewalSeasonFromLeagueTest extends Unit
 
         // currentSeason() now resolves to the league's season (3), not the friendly's (1):
         // season_start = season + 1 = 4, season_end = season + 1 + seasons = 6.
+        // The end season is one past the chosen length: tracked in #108, not changed here.
         $this->assertSame(4, (int) $newContract->season_start);
         $this->assertSame(6, (int) $newContract->season_end);
+    }
+
+    public function testOfferToAPlayerWithoutContractStartsInTheLeagueSeason(): void
+    {
+        foreach ([[Competition::TYPE_FRIENDLY, 1], [Competition::TYPE_LEAGUE, 3]] as [$type, $season]) {
+            $this->assertTrue((new Competition(['name' => '_contract_offer_' . $type . '_', 'type' => $type,
+                'season' => $season, 'tier' => Competition::TIER_C, 'group_number' => 1, 'country_code' => 'IT']))->save(false));
+        }
+        Contract::updateAll(['status' => Contract::STATUS_EXPIRED], ['player_id' => $this->_playerId]);
+
+        $_SERVER['REQUEST_URI'] = '/contract/offer';
+        Yii::$app->request->setBodyParams(['player_id' => $this->_playerId, 'seasons' => 2, 'new_salary' => 20000]);
+        Yii::$app->controller->runAction('offer');
+
+        $newContract = Contract::find()
+            ->where(['player_id' => $this->_playerId, 'team_id' => $this->_teamId, 'status' => Contract::STATUS_ACTIVE])
+            ->one();
+        $this->assertNotNull($newContract, 'the offer must have created a new active contract');
+        $this->assertSame(3, (int) $newContract->season_start, 'An offer starts in the current league season.');
     }
 }

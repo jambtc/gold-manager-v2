@@ -10,6 +10,7 @@ declare(strict_types=1);
 /** @var bool $isMyPlayer */
 /** @var int $loanMarketValue */
 /** @var app\models\Transfer|null $activeTransfer */
+/** @var array{market:int, min:int, reason:string, cap:?int, suggested:int} $terms */
 
 use app\assets\PlayerViewAsset;
 use app\components\UiIconHelper;
@@ -23,9 +24,11 @@ $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Squad'), 'url' => ['
 $this->params['breadcrumbs'][] = ['label' => Yii::t('app', 'Contracts'), 'url' => ['/contract/index']];
 $this->params['breadcrumbs'][] = Html::encode($player->name);
 
-$marketSalary = (int) ($player->general_skill * 500 + $player->experience * 100);
-$minSalary = (int) floor($marketSalary * 0.85);
-$suggested = (int) round(($marketSalary * \app\models\Contract::durationSalaryMultiplier(2)) / 100) * 100;
+// Issue #78: same terms the renewal/offer enforces, computed by the controller.
+$salaryInput = \app\models\Contract::salaryInput($terms);
+$isCapped = $terms['reason'] === 'raise_cap';
+$capNote = Yii::t('app', 'Raise capped: at most {factor}× the current salary per renewal.', ['factor' => \app\models\Contract::maxRaiseFactorLabel()]);
+$durationLabel = static fn (int $s): string => Yii::t('app', '{n, plural, =1{# season} other{# seasons}}', ['n' => $s]);
 $renewId = 'frmRenewPlayer' . $player->id;
 $offerId = 'frmOfferPlayer' . $player->id;
 $terminateId = 'frmTerminatePlayer' . $player->id;
@@ -55,13 +58,16 @@ $terminationFee = $contract && $contract->season_end > $season ? $contract->curr
                 <ul class="attribute-list mb-0">
                     <li><span class="text-muted-gm"><?= Yii::t('app', 'Team') ?></span> <span class="fw-bold"><?= Html::encode($team->name) ?></span></li>
                     <li><span class="text-muted-gm"><?= Yii::t('app', 'Player') ?></span> <span class="fw-bold"><?= Html::encode($player->name) ?></span></li>
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Salary') ?></span> <span class="fw-bold">€<?= number_format((int) round(($contract?->salary ?? 0) / 12), 0, ',', '.') ?>/<?= Yii::t('app', 'mo') ?></span> <span class="text-muted-gm" style="font-size:.75em">(€<?= number_format($contract?->salary ?? 0, 0, ',', '.') ?>/<?= Yii::t('app', 'yr') ?>)</span></li>
+                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Salary') ?></span> <span class="fw-bold">€<?= number_format((int) round(($contract->salary ?? 0) / 12), 0, ',', '.') ?>/<?= Yii::t('app', 'mo') ?></span> <span class="text-muted-gm" style="font-size:.75em">(€<?= number_format($contract->salary ?? 0, 0, ',', '.') ?>/<?= Yii::t('app', 'yr') ?>)</span></li>
                     <li><span class="text-muted-gm"><?= Yii::t('app', 'Seasons') ?></span> <span class="fw-bold"><?= $contract ? max(0, $contract->season_end - $season) : 0 ?></span></li>
                     <li><span class="text-muted-gm"><?= Yii::t('app', 'Expiry') ?></span> <span class="fw-bold"><?= $contract ? Yii::t('app', 'S') . $contract->season_end : Yii::t('app', 'None') ?></span></li>
                     <li><span class="text-muted-gm"><?= Yii::t('app', 'Termination fee') ?></span> <span class="fw-bold text-warning">€<?= number_format($terminationFee, 0, ',', '.') ?></span></li>
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Value') ?></span> <span class="fw-bold text-gold">€<?= number_format($marketSalary, 0, ',', '.') ?></span></li>
-                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Minimum accepted') ?></span> <span class="fw-bold">€<?= number_format($minSalary, 0, ',', '.') ?></span></li>
+                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Value') ?></span> <span class="fw-bold text-gold">€<?= number_format($terms['market'], 0, ',', '.') ?></span></li>
+                    <li><span class="text-muted-gm"><?= Yii::t('app', 'Minimum accepted') ?></span> <span class="fw-bold">€<?= number_format($terms['min'], 0, ',', '.') ?></span></li>
                 </ul>
+                <?php if ($isCapped): ?>
+                    <p class="contract-cap-note mb-0"><i class="bi bi-info-circle me-1" aria-hidden="true"></i><?= Html::encode($capNote) ?></p>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -71,14 +77,21 @@ $terminationFee = $contract && $contract->season_end > $season ? $contract->curr
                     <h3 class="h5 mb-3 text-white"><i class="bi bi-arrow-repeat text-gold me-2"></i><?= Yii::t('app', 'Renew contract') ?></h3>
                     <?= Html::beginForm(['/contract/renew'], 'post', ['id' => $renewId]) ?>
                         <input type="hidden" name="player_id" value="<?= (int) $player->id ?>">
-                        <div class="d-flex gap-2 mb-3">
-                            <select name="seasons" class="form-select form-select-sm bg-dark text-white border-secondary" style="width:100px">
-                                <?php foreach ([1, 2, 3, 4, 5] as $s): ?>
-                                    <option value="<?= $s ?>" <?= $s === 2 ? 'selected' : '' ?>><?= $s ?> <?= Yii::t('app', 'yr') ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <input type="number" name="new_salary" value="<?= $suggested ?>" min="<?= $minSalary ?>" step="100"
-                                   class="form-control form-control-sm bg-dark text-white border-secondary">
+                        <div class="contract-form-fields mb-3">
+                            <div>
+                                <label class="text-muted-gm small d-block mb-1" for="<?= $renewId ?>-seasons"><?= Yii::t('app', 'Duration') ?></label>
+                                <select name="seasons" id="<?= $renewId ?>-seasons" class="form-select form-select-sm bg-dark text-white border-secondary">
+                                    <?php foreach ([1, 2, 3, 4, 5] as $s): ?>
+                                        <option value="<?= $s ?>" <?= $s === 2 ? 'selected' : '' ?>><?= Html::encode($durationLabel($s)) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-muted-gm small d-block mb-1" for="<?= $renewId ?>-salary"><?= Yii::t('app', 'Salary (€/season)') ?></label>
+                                <input type="number" name="new_salary" id="<?= $renewId ?>-salary"
+                                       value="<?= $salaryInput['value'] ?>" min="<?= $salaryInput['min'] ?>" step="<?= $salaryInput['step'] ?>"
+                                       class="form-control form-control-sm bg-dark text-white border-secondary">
+                            </div>
                         </div>
                         <button type="submit" formnovalidate class="btn btn-gold w-100"
                                 data-gm-confirm="<?= Html::encode(Yii::t('app', 'Renew contract for') . ' ' . $player->name . '?') ?>">
@@ -96,7 +109,7 @@ $terminationFee = $contract && $contract->season_end > $season ? $contract->curr
                     <?= Html::endForm() ?>
                     <?php if ($isMyPlayer): ?>
                         <?php
-                        $listedType   = $activeTransfer?->transfer_type ?? null;
+                        $listedType   = $activeTransfer->transfer_type ?? null;
                         $isSaleListed = $listedType === \app\models\Transfer::TYPE_SALE;
                         $isLoanListed = $listedType === \app\models\Transfer::TYPE_LOAN;
                         $anyListed    = $activeTransfer !== null;
@@ -132,14 +145,21 @@ $terminationFee = $contract && $contract->season_end > $season ? $contract->curr
                     <h3 class="h5 mb-3 text-white"><i class="bi bi-file-earmark-plus text-gold me-2"></i><?= Yii::t('app', 'Offer contract') ?></h3>
                     <?= Html::beginForm(['/contract/offer'], 'post', ['id' => $offerId]) ?>
                         <input type="hidden" name="player_id" value="<?= (int) $player->id ?>">
-                        <div class="d-flex gap-2 mb-3">
-                            <select name="seasons" class="form-select form-select-sm bg-dark text-white border-secondary" style="width:100px">
-                                <?php foreach ([1, 2, 3, 4, 5] as $s): ?>
-                                    <option value="<?= $s ?>" <?= $s === 2 ? 'selected' : '' ?>><?= $s ?> <?= Yii::t('app', 'yr') ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <input type="number" name="new_salary" value="<?= $suggested ?>" min="<?= $minSalary ?>" step="100"
-                                   class="form-control form-control-sm bg-dark text-white border-secondary">
+                        <div class="contract-form-fields mb-3">
+                            <div>
+                                <label class="text-muted-gm small d-block mb-1" for="<?= $offerId ?>-seasons"><?= Yii::t('app', 'Duration') ?></label>
+                                <select name="seasons" id="<?= $offerId ?>-seasons" class="form-select form-select-sm bg-dark text-white border-secondary">
+                                    <?php foreach ([1, 2, 3, 4, 5] as $s): ?>
+                                        <option value="<?= $s ?>" <?= $s === 2 ? 'selected' : '' ?>><?= Html::encode($durationLabel($s)) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-muted-gm small d-block mb-1" for="<?= $offerId ?>-salary"><?= Yii::t('app', 'Salary (€/season)') ?></label>
+                                <input type="number" name="new_salary" id="<?= $offerId ?>-salary"
+                                       value="<?= $salaryInput['value'] ?>" min="<?= $salaryInput['min'] ?>" step="<?= $salaryInput['step'] ?>"
+                                       class="form-control form-control-sm bg-dark text-white border-secondary">
+                            </div>
                         </div>
                         <button type="submit" formnovalidate class="btn btn-gold w-100"
                                 data-gm-confirm="<?= Html::encode(Yii::t('app', 'Offer contract') . ' ' . $player->name . '?') ?>">

@@ -10,6 +10,8 @@ declare(strict_types=1);
 /** @var bool $isMyPlayer */
 /** @var array<string,mixed>|false $seasonStats */
 /** @var int $season */
+/** @var int[] $playerSeasons */
+/** @var int $currentSeason */
 /** @var string $backUrl */
 /** @var app\models\Transfer|null $activeTransfer */
 /** @var app\models\PlayerPool|null $playerPool */
@@ -525,7 +527,7 @@ $trainingLogs = Yii::$app->db->createCommand(
                     }
                     // x labels: use entries from first stat (all share same timeline order)
                     $firstStat  = array_key_first($statSeries);
-                    $xLabels    = array_column($statSeries[$firstStat] ?? [], 'x');
+                    $xLabels    = array_column($statSeries[$firstStat], 'x');
                     $chartJson  = Json::encode(['labels' => $xLabels, 'datasets' => $datasets]);
                     $chartId    = 'trainChart_' . $player->id;
                     ?>
@@ -706,7 +708,7 @@ $trainingLogs = Yii::$app->db->createCommand(
                             <label class="text-muted-gm small d-block mb-1"><?= Yii::t('app', 'Seasons') ?></label>
                             <select name="seasons" id="offerModalSeasons" class="form-select bg-dark text-white border-secondary">
                                 <?php foreach ([1, 2, 3, 4, 5] as $s): ?>
-                                    <option value="<?= $s ?>" <?= $s === 2 ? 'selected' : '' ?>><?= $s ?> <?= Yii::t('app', 'yr') ?></option>
+                                    <option value="<?= $s ?>" <?= $s === 2 ? 'selected' : '' ?>><?= Html::encode(Yii::t('app', '{n, plural, =1{# season} other{# seasons}}', ['n' => $s])) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
