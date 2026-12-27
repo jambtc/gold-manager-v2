@@ -3475,6 +3475,7 @@ return [
     'Player listed for sale on the market.' => 'Giocatore messo in vendita sul mercato.',
     'Sal.' => 'Stip.',
     '{name} has an active wage demand and will not accept less than €{min}/season.' => '{name} ha una richiesta di ingaggio in corso e non accetterà meno di €{min}/stagione.',
+    '{name} refused the offer (€{offered}/season). This time the minimum is €{min}/season, at most double the previous salary.' => '{name} ha rifiutato l\'offerta (€{offered}/stagione). Questa volta il minimo è €{min}/stagione, al massimo il doppio dello stipendio precedente.',
     '{name} has been unhappy for weeks and demands at least €{min}/season.' => '{name} è scontento da settimane e chiede almeno €{min}/stagione.',
     '{name} is unhappy and will not accept less than €{min}/season.' => '{name} è scontento e non accetterà meno di €{min}/stagione.',
     '{name} is very unhappy and demands at least €{min}/season.' => '{name} è molto scontento e chiede almeno €{min}/stagione.',

@@ -153,6 +153,70 @@ class Contract extends ActiveRecord
         return [$minFromMorale, $reason];
     }
 
+    /** Market salary per season: skill x 500 + experience x 100. Single source for pages and checks. */
+    public static function marketSalary(Player $player): int
+    {
+        return (int) ($player->general_skill * 500 + $player->experience * 100);
+    }
+
+    /**
+     * Issue #78 (Sergio, option 2): a renewal can at most multiply the previous salary by
+     * this factor (GM_RENEWAL_MAX_RAISE_FACTOR, default 2). Contracts far below market reach
+     * it over a few renewals instead of in one jump.
+     */
+    public static function maxRaiseFactor(): float
+    {
+        $factor = (float) (getenv('GM_RENEWAL_MAX_RAISE_FACTOR') ?: 2.0);
+
+        return max(1.0, $factor);
+    }
+
+    /**
+     * Salary of the player's most recent contract with this team (any status), or null.
+     * Used as the base of the raise cap when a contract has already expired.
+     */
+    public static function lastSalaryFor(int $playerId, int $teamId): ?int
+    {
+        $salary = self::find()
+            ->select('salary')
+            ->where(['player_id' => $playerId, 'team_id' => $teamId])
+            ->orderBy(['season_end' => SORT_DESC, 'id' => SORT_DESC])
+            ->scalar();
+
+        return $salary === false || $salary === null ? null : (int) $salary;
+    }
+
+    /**
+     * Renewal terms shown on the pages and enforced on submit: the same numbers everywhere.
+     * Minimum = calcMinAccepted() (morale floor or wage demand), capped at
+     * previous salary x maxRaiseFactor() when there is a previous salary (reason 'raise_cap').
+     * Suggested = market x 2-season multiplier, kept between minimum and cap.
+     *
+     * @return array{market:int, min:int, reason:string, cap:?int, suggested:int}
+     */
+    public static function renewalTerms(Player $player, ?int $previousSalary, ?int $wageDemandSalary): array
+    {
+        $market = self::marketSalary($player);
+        [$min, $reason] = self::calcMinAccepted($player, $market, $wageDemandSalary);
+
+        $cap = null;
+        if ($previousSalary !== null && $previousSalary > 0) {
+            $cap = (int) floor($previousSalary * self::maxRaiseFactor());
+            if ($min > $cap) {
+                $min = $cap;
+                $reason = 'raise_cap';
+            }
+        }
+
+        $suggested = (int) round(($market * self::durationSalaryMultiplier(2)) / 100) * 100;
+        if ($cap !== null) {
+            $suggested = min($suggested, $cap);
+        }
+        $suggested = max($suggested, $min);
+
+        return ['market' => $market, 'min' => $min, 'reason' => $reason, 'cap' => $cap, 'suggested' => $suggested];
+    }
+
     /** Is this contract currently binding? */
     public function isActive(): bool
     {

@@ -1634,6 +1634,7 @@ return [
     'Weekly Debt' => '',
     'Weekly Missions' => '',
     '{done} of {total} completed' => '',
+    '{name} refused the offer (€{offered}/season). This time the minimum is €{min}/season, at most double the previous salary.' => '',
     'Weekly cash flow' => '',
     'Weekly cash flow is separate from real cash balance.' => '',
     'Weekly maintenance cost' => '',
