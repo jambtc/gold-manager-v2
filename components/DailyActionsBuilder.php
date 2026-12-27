@@ -29,9 +29,7 @@ final class DailyActionsBuilder
         $actions = [];
         $teamId  = (int) $team->id;
 
-        $currentSeason = (int) (Yii::$app->db->createCommand(
-            'SELECT MIN(season) FROM {{%competition}}'
-        )->queryScalar() ?: 1);
+        $currentSeason = SeasonHelper::currentLeagueSeason();
 
         $formationUrl = Url::to(['/formation/view']);
 

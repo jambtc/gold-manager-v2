@@ -7,6 +7,8 @@ use app\components\TeamAccessTrait;
 
 use app\components\FormationAvailabilityService;
 use app\components\NewsService;
+use app\components\PlayerValuator;
+use app\components\SeasonHelper;
 use app\models\Contract;
 use app\models\Player;
 use app\models\PlayerPool;
@@ -100,7 +102,7 @@ class ContractController extends Controller
             'contract'       => $contract,
             'season'         => $season,
             'isMyPlayer'     => (int) $player->team_id === (int) $team->id,
-            'loanMarketValue' => (int) Yii::$app->playerValuator->marketValue($player),
+            'loanMarketValue' => (int) $this->playerValuator()->marketValue($player),
             'activeTransfer' => $activeTransfer,
         ]);
     }
@@ -361,8 +363,8 @@ class ContractController extends Controller
             $player->save(false, ['team_id', 'number', 'updated_at']);
             FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
 
-            $marketValue = max(1000, (int) Yii::$app->playerValuator->marketValue($player));
-            $salaryAsk = max(1000, (int) Yii::$app->playerValuator->suggestedSalary($player));
+            $marketValue = max(1000, (int) $this->playerValuator()->marketValue($player));
+            $salaryAsk = max(1000, (int) $this->playerValuator()->suggestedSalary($player));
             $pool = PlayerPool::findOne(['player_id' => $player->id]) ?? new PlayerPool();
             $pool->player_id = (int) $player->id;
             $pool->asking_fee = $marketValue;
@@ -389,7 +391,7 @@ class ContractController extends Controller
             $tx->commit();
         } catch (\Throwable $e) {
             $tx->rollBack();
-            throw new Exception($e->getMessage(), [], (int) $e->getCode(), $e);
+            throw new Exception($e->getMessage(), [], (string) $e->getCode(), $e);
         }
 
         Yii::$app->session->setFlash('success', Yii::t('app', '{name} released. Termination fee paid: €{amount}.', [
@@ -402,8 +404,11 @@ class ContractController extends Controller
 
     private function currentSeason(): int
     {
-        return (int) Yii::$app->db->createCommand(
-            'SELECT MIN(season) FROM {{%competition}}'
-        )->queryScalar() ?: 1;
+        return SeasonHelper::currentLeagueSeason();
+    }
+
+    private function playerValuator(): PlayerValuator
+    {
+        return Yii::$app->has('playerValuator') ? Yii::$app->get('playerValuator') : new PlayerValuator();
     }
 }

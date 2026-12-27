@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /** @var yii\web\View $this */
 
-use app\models\Competition;
+use app\components\SeasonHelper;
 use app\models\ManagerMessage;
 use app\models\Team;
 use app\models\TransferOffer;
@@ -29,7 +29,7 @@ if ($identity && !$isAdmin) {
 
 if ($isAdmin):
     // SIP-0307 lot 13: admin bar. The sections moved to the grouped side menu (_admin_side.php).
-    $adminSeason = (int) Competition::find()->min('season');
+    $adminSeason = SeasonHelper::currentLeagueSeason();
 ?>
 <header class="ad-top">
     <button class="ad-menu-btn" type="button" aria-label="<?= Html::encode(Yii::t('app', 'Admin menu')) ?>" aria-expanded="false" aria-controls="ad-side"><i class="bi bi-list"></i></button>

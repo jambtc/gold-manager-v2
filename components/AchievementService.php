@@ -271,7 +271,7 @@ final class AchievementService
 
         // SIP-0128: mirror achievement to trophy room when applicable
         try {
-            TrophyService::maybeFromAchievement($userId, $code, $season ?? 0);
+            TrophyService::maybeFromAchievement($userId, $code, $season);
         } catch (\Throwable) {}
 
         // SIP-0224: symbolic money reward. unlock() is idempotent (one row per
@@ -332,7 +332,7 @@ final class AchievementService
         }
 
         try {
-            return (int) (Yii::$app->db->createCommand('SELECT MIN(season) FROM {{%competition}}')->queryScalar() ?: 1);
+            return SeasonHelper::currentLeagueSeason();
         } catch (\Throwable) {
             return 1;
         }
@@ -359,7 +359,7 @@ final class AchievementService
                 [':s' => 2, ':t' => $teamId, ':t2' => $teamId]
             )->queryScalar();
 
-            $season = (int) (Yii::$app->db->createCommand('SELECT MIN(season) FROM {{%competition}}')->queryScalar() ?: 1);
+            $season = SeasonHelper::currentLeagueSeason();
 
             if ($wins >= 1) self::unlock($userId, 'first_win', $season);
             if ($wins >= 10) self::unlock($userId, 'win_10', $season);
@@ -389,7 +389,7 @@ final class AchievementService
     public static function checkPromotion(int $userId, int $teamId): void
     {
         try {
-            $season = (int) (Yii::$app->db->createCommand('SELECT MIN(season) FROM {{%competition}}')->queryScalar() ?: 1);
+            $season = SeasonHelper::currentLeagueSeason();
             $inTopFlight = (bool) Yii::$app->db->createCommand(
                 "SELECT COUNT(*) FROM {{%competition}} c
                  JOIN {{%standing}} s ON s.competition_id = c.id

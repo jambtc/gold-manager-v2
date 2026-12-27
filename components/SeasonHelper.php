@@ -29,6 +29,17 @@ class SeasonHelper
     public const WAGE_PERIOD_DAYS        = 7;
 
     /**
+     * Season key under which PHP stores training data (training_player, training_skill,
+     * training_tactic*, and the training_log rows of the daily pass).
+     *
+     * Training settings carry over from one season to the next, so they live under one fixed
+     * key. It used to be read as MIN(season) over all competitions, which is 1 only because
+     * test/friendly competitions stay at season 1: an explicit constant keeps the same data
+     * without depending on that.
+     */
+    public const TRAINING_STORAGE_SEASON = 1;
+
+    /**
      * Current game season = highest LEAGUE season (min 1).
      *
      * SIP-0217 Fase B (§3/§4): the league is the season backbone — cups (SIP-0214) inherit

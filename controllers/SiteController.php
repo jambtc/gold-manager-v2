@@ -197,9 +197,7 @@ class SiteController extends Controller
                 $weeklyMissions     = \app\components\WeeklyMissionService::getMissions((int) Yii::$app->user->id);
 
                 // SIP-0127: expiring contracts widget
-                $expiringContractsSeason = (int) Yii::$app->db->createCommand(
-                    'SELECT MIN(season) FROM {{%competition}}'
-                )->queryScalar() ?: 1;
+                $expiringContractsSeason = \app\components\SeasonHelper::currentLeagueSeason();
                 $expiringContracts = \app\models\Contract::find()
                     ->with('player')
                     ->where(['team_id' => $team->id, 'status' => \app\models\Contract::STATUS_ACTIVE])
