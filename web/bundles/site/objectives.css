@@ -34,7 +34,8 @@
 .ob-daily-row { display: flex; align-items: center; gap: .6rem; padding: .6rem 0; border-bottom: 1px solid var(--border); font-size: .84rem; }
 .ob-daily-row:last-of-type { border-bottom: none; }
 .ob-daily-row > .bi { flex-shrink: 0; color: var(--text-secondary); }
-.ob-daily-row.done > .bi { color: #4ade80; }
+.ob-daily-row.done > .bi,
+.ob-daily-row.claimable > .bi { color: #4ade80; }
 .ob-daily-row.done .ob-label { text-decoration: line-through; color: var(--text-secondary); }
 .ob-daily-row .ob-reward { margin-left: auto; }
 .ob-all-done { text-align: center; padding: 1rem 0; color: #4ade80; }

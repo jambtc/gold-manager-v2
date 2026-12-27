@@ -306,6 +306,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
     $totalObj      = count($allObjectives);
     $objStreak     = \app\components\AchievementService::currentStreak((int) Yii::$app->user->id);
     $objReward     = \app\components\DailyMissionRewardService::REWARD_PER_MISSION;
+    $objClaimable  = \app\components\AchievementService::claimableToday((int) Yii::$app->user->id);
     ?>
 
     <!-- ── Striscia identità ── -->
@@ -547,7 +548,11 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
             <h4><span><i class="bi bi-trophy-fill"></i><?= Yii::t('app', 'Today & Achievements') ?></span><?= Html::a(Yii::t('app', 'Objectives'), ['/site/objectives']) ?></h4>
             <?php foreach ($allObjectives as $code => $label): ?>
                 <div class="dash-ref-row">
-                    <?php if (in_array($code, $todayObjectives, true)): ?>
+                    <?php if (in_array($code, $objClaimable, true)): ?>
+                        <i class="bi bi-check-circle-fill" style="color:var(--accent-green)" aria-hidden="true"></i>
+                        <span style="flex:1;color:var(--accent-green)"><?= Html::encode($label) ?></span>
+                        <?= $this->render('_claim_mission', ['code' => $code, 'label' => $label, 'amount' => $objReward, 'return' => 'dashboard']) ?>
+                    <?php elseif (in_array($code, $todayObjectives, true)): ?>
                         <i class="bi bi-check-circle-fill" style="color:var(--accent-green)"></i>
                         <span style="flex:1;color:var(--accent-green);text-decoration:line-through"><?= Html::encode($label) ?></span>
                     <?php else: ?>
