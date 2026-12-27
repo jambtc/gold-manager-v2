@@ -15,8 +15,11 @@ class PlayerSeeder
      * Builds a Player and its Contract for a team, without saving.
      * Returns ['player' => Player, 'contract' => Contract].
      */
-    public function buildPlayer(int $teamId, string $position, int $number, string $name, string $nationality = 'ITA'): array
+    public function buildPlayer(int $teamId, string $position, int $number, string $name, string $nationality = 'ITA', ?int $season = null): array
     {
+        // Issue #100: contracts start in the season the player is created, not always in
+        // season 1 (teams seeded at a rollover got contracts already expired on paper).
+        $season ??= \app\components\SeasonHelper::currentLeagueSeason();
         $attrs = $this->buildAttributes($position, $number, $name, $nationality);
 
         $player = new Player();
@@ -29,8 +32,8 @@ class PlayerSeeder
         $contract = new Contract();
         $contract->team_id     = $teamId;
         $contract->salary      = $salary;
-        $contract->season_start = 1;
-        $contract->season_end   = $duration;
+        $contract->season_start = $season;
+        $contract->season_end   = $season + $duration - 1;
         $contract->status       = Contract::STATUS_ACTIVE;
 
         return ['player' => $player, 'contract' => $contract];
