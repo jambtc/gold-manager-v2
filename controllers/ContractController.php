@@ -187,8 +187,9 @@ class ContractController extends Controller
         $newContract->player_id   = $playerId;
         $newContract->team_id     = (int) $team->id;
         $newContract->salary      = $newSalary;
+        // Issue #108: from next season, for exactly $seasons seasons.
         $newContract->season_start = $season + 1;
-        $newContract->season_end  = $season + 1 + $seasons;
+        $newContract->season_end  = Contract::endSeasonFor($season + 1, $seasons);
         $newContract->status      = Contract::STATUS_ACTIVE;
         $newContract->release_clause = null;
         $newContract->termination_fee = Contract::calcTerminationFee($newSalary, $seasons, 0.40);
@@ -280,8 +281,9 @@ class ContractController extends Controller
         $newContract->player_id    = $playerId;
         $newContract->team_id      = (int) $team->id;
         $newContract->salary       = $newSalary;
+        // Issue #108: from the current season, counted, for exactly $seasons seasons.
         $newContract->season_start = $season;
-        $newContract->season_end   = $season + $seasons;
+        $newContract->season_end   = Contract::endSeasonFor($season, $seasons);
         $newContract->status       = Contract::STATUS_ACTIVE;
         $newContract->release_clause = null;
         $newContract->termination_fee = Contract::calcTerminationFee($newSalary, $seasons, 0.40);

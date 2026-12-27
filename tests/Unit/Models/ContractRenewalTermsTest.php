@@ -29,6 +29,15 @@ final class ContractRenewalTermsTest extends \Codeception\Test\Unit
         return $p;
     }
 
+    public function testEndSeasonCoversExactlyTheChosenSeasons(): void
+    {
+        // Issue #108: season_end is inclusive.
+        verify(Contract::endSeasonFor(4, 1))->equals(4);
+        verify(Contract::endSeasonFor(4, 2))->equals(5);
+        verify(Contract::endSeasonFor(3, 5))->equals(7);
+        verify(Contract::endSeasonFor(3, 0))->equals(3);
+    }
+
     public function testMarketSalaryFormula(): void
     {
         verify(Contract::marketSalary($this->player(57, 15)))->equals(57 * 500 + 15 * 100);

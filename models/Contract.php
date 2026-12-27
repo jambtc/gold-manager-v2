@@ -249,6 +249,15 @@ class Contract extends ActiveRecord
         return $this->status === self::STATUS_ACTIVE;
     }
 
+    /**
+     * Issue #108: last season of a contract that lasts exactly $seasons seasons from
+     * $startSeason, both counted (season_end is inclusive, as in the squad seeder).
+     */
+    public static function endSeasonFor(int $startSeason, int $seasons): int
+    {
+        return $startSeason + max(1, $seasons) - 1;
+    }
+
     /** Seasons remaining on this contract. */
     public function seasonsRemaining(int $currentSeason): int
     {
