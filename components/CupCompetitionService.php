@@ -377,6 +377,40 @@ final class CupCompetitionService
             : 0;
     }
 
+    /**
+     * Issue #81: when the cup of $season is expected to open (round 1), with the same rule
+     * ensure*Cups() applies (SIP-0295: final anchored right after the league season, counted
+     * backward one week per round). Null when it cannot be known yet (league calendar missing,
+     * too few participants) or the cup already exists.
+     */
+    public static function expectedOpenDate(string $scope, string $countryCode, int $season): ?int
+    {
+        if (CupTournament::findOne(['scope' => $scope, 'country_code' => $countryCode, 'season' => $season])) {
+            return null;
+        }
+
+        if ($scope === CupTournament::SCOPE_CHAMPIONS) {
+            $leagues = Competition::find()
+                ->where(['type' => Competition::TYPE_LEAGUE, 'tier' => Competition::TIER_A, 'season' => $season])
+                ->orderBy(['country_code' => SORT_ASC, 'id' => SORT_ASC])
+                ->all();
+            if ($season <= 1 || $leagues === [] || self::championsQuota(count($leagues)) === 0) {
+                return null;
+            }
+            $participants = count(self::championsParticipants($leagues, self::championsRunnerUpSlots(count($leagues)), $season - 1));
+            $targetFinal = self::championsFinalTargetDate($leagues, $season);
+        } else {
+            $participants = count(self::nationalParticipants(strtoupper($countryCode), $season));
+            $targetFinal = self::nationalFinalTargetDate(strtoupper($countryCode), $season);
+        }
+
+        if ($targetFinal === null || $participants < 2) {
+            return null;
+        }
+
+        return $targetFinal - self::totalRounds($participants) * 7 * 86400;
+    }
+
     /** @param Competition[] $leagues */
     private static function leagueSeasonEndDate(array $leagues): ?int
     {
