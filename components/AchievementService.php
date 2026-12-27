@@ -139,8 +139,7 @@ final class AchievementService
         $row->objectives = json_encode($done, JSON_THROW_ON_ERROR);
         $row->save(false);
 
-        // SIP-0213 Part A: pay the mission. Silent — never blocks the objective itself.
-        DailyMissionRewardService::credit($row, $code);
+        // #89: the mission is paid only when the manager claims it (DailyMissionRewardService::claim).
 
         // SIP-0100 Phase 2: if all daily objectives completed today, credit weekly mission
         if (count($done) >= count($objectives)) {
@@ -170,14 +169,12 @@ final class AchievementService
             $row->save(false, ['streak']);
             MissionRewardService::creditStreak($row);
 
-            $paid = DailyMissionRewardService::paidToday($row);
             UserLanguage::run($userId, static fn () => NewsService::create(
                 $userId,
                 NewsItem::CAT_SYSTEM,
                 '🎯',
                 Yii::t('app', 'Daily missions completed'),
-                Yii::t('app', 'All daily missions done: €{amount} credited. Streak: {days} day(s).', [
-                    'amount' => number_format($paid, 0, ',', '.'),
+                Yii::t('app', 'All daily missions done. Claim today\'s rewards in Objectives. Streak: {days} day(s).', [
                     'days' => (int) $row->streak,
                 ]),
                 '/site/objectives',
@@ -212,6 +209,14 @@ final class AchievementService
         $prev = DailyObjectiveProgress::findOne(['user_id' => $userId, 'date' => $yesterday]);
 
         return $prev ? (int) $prev->streak : 0;
+    }
+
+    /** #89: today's completed missions whose reward can still be claimed. @return string[] */
+    public static function claimableToday(int $userId): array
+    {
+        return DailyMissionRewardService::claimableCodes(
+            DailyObjectiveProgress::findOne(['user_id' => $userId, 'date' => date('Y-m-d')])
+        );
     }
 
     /** @return string[] completed codes for today */

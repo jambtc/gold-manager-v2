@@ -12,6 +12,9 @@ use Yii;
 /**
  * SIP-0213 Part A: pays the daily missions tracked by SIP-0100.
  *
+ * #89: completing a mission no longer pays it. The manager claims each completed mission
+ * explicitly, on the same day, through claim().
+ *
  * All methods are static and silent — a payout failure must never block the
  * objective itself from being marked as completed.
  */
@@ -32,6 +35,40 @@ final class DailyMissionRewardService
     public const DAILY_CAP = 5000;
 
     /**
+     * #89: claim today's reward for a completed mission. Returns the amount credited;
+     * 0 when the code is not one of today's missions, is not completed, was already
+     * claimed, or the daily cap is reached.
+     */
+    public static function claim(int $userId, string $code): int
+    {
+        $today = date('Y-m-d');
+        if (!array_key_exists($code, AchievementService::dailyObjectives($userId, $today))) {
+            return 0;
+        }
+
+        $row = DailyObjectiveProgress::findOne(['user_id' => $userId, 'date' => $today]);
+        if ($row === null || !$row->isDone($code)) {
+            return 0;
+        }
+
+        return self::credit($row, $code);
+    }
+
+    /**
+     * Completed missions of this row that can still be claimed (not paid, cap not reached).
+     *
+     * @return string[]
+     */
+    public static function claimableCodes(?DailyObjectiveProgress $row): array
+    {
+        if ($row === null || self::payableAmount($row) <= 0) {
+            return [];
+        }
+
+        return array_values(array_diff($row->getCompleted(), $row->getRewardedCodes()));
+    }
+
+    /**
      * Pay one mission, once. Returns the amount actually credited (0 = nothing paid).
      */
     public static function credit(DailyObjectiveProgress $row, string $code): int
@@ -47,16 +84,20 @@ final class DailyMissionRewardService
                 return 0;
             }
 
-            $amount = self::payableAmount($row);
-            if ($amount <= 0) {
-                return 0;
-            }
-
-            $rewarded = $row->getRewardedCodes();
-            $rewarded[] = $code;
-
             $tx = Yii::$app->db->beginTransaction();
             try {
+                // #89: claims come from a button, so two quick clicks must not pay twice.
+                self::lockRow($row);
+                $amount = self::payableAmount($row);
+                if ($row->isRewarded($code) || $amount <= 0) {
+                    $tx->commit();
+                    return 0;
+                }
+                self::lockRow($team);
+
+                $rewarded = $row->getRewardedCodes();
+                $rewarded[] = $code;
+
                 $team->budget += $amount;
                 $team->save(false, ['budget']);
                 TeamTransaction::log(
@@ -104,5 +145,15 @@ final class DailyMissionRewardService
     private static function label(string $code): string
     {
         return AchievementService::dailyObjectiveLabels()[$code] ?? $code;
+    }
+
+    /** Reload an ActiveRecord under a row lock inside the current transaction. */
+    private static function lockRow(\yii\db\ActiveRecord $row): void
+    {
+        Yii::$app->db->createCommand(
+            'SELECT id FROM ' . Yii::$app->db->quoteTableName($row::tableName()) . ' WHERE id = :id FOR UPDATE',
+            [':id' => (int) $row->getPrimaryKey()]
+        )->queryScalar();
+        $row->refresh();
     }
 }

@@ -121,6 +121,28 @@ h1, h2, h3, h4 {
     box-shadow: 0 0 15px var(--gold-glow);
 }
 
+/* #89: compact claim button for a completed daily mission */
+.claim-form { margin: 0 0 0 auto; flex-shrink: 0; }
+.btn-gold.btn-claim {
+    padding: .2rem .65rem;
+    font-size: .74rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.btn-gold.btn-claim:hover { transform: none; }
+/* Bootstrap's .btn:focus-visible swaps in undefined hover colours: keep the gold face. */
+.btn-gold.btn-claim:focus,
+.btn-gold.btn-claim:focus-visible,
+.btn-gold.btn-claim:active {
+    background: var(--gold);
+    color: #000;
+}
+.btn-gold.btn-claim:focus-visible {
+    outline: 2px solid #fde68a;
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
 .btn-outline-gold {
     border: 1px solid var(--gold);
     color: var(--gold);

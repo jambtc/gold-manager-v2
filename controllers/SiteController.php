@@ -51,7 +51,7 @@ class SiteController extends Controller
                         'roles' => ['?'],
                     ],
                     [
-                        'actions' => ['pending', 'objectives', 'welcome'],
+                        'actions' => ['pending', 'objectives', 'welcome', 'claim-mission'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -61,6 +61,7 @@ class SiteController extends Controller
                 'class' => VerbFilter::class,
                 'actions' => [
                     'logout' => ['post'],
+                    'claim-mission' => ['post'],
                 ],
             ],
         ];
@@ -266,6 +267,29 @@ class SiteController extends Controller
         ]);
     }
 
+    /**
+     * #89: claim the reward of one completed daily mission. The page to go back to is
+     * picked from a fixed list, never taken from the request as a URL.
+     */
+    public function actionClaimMission(): \yii\web\Response
+    {
+        $request = Yii::$app->request;
+        $code = (string) $request->post('code', '');
+        $back = (string) $request->post('return', '') === 'dashboard' ? ['/site/index'] : ['/site/objectives'];
+
+        $amount = \app\components\DailyMissionRewardService::claim((int) Yii::$app->user->id, $code);
+        if ($amount > 0) {
+            Yii::$app->session->setFlash('success', Yii::t('app', '€{amount} credited: {mission}', [
+                'amount' => number_format($amount, 0, ',', '.'),
+                'mission' => \app\components\AchievementService::dailyObjectiveLabels()[$code] ?? $code,
+            ]));
+        } else {
+            Yii::$app->session->setFlash('warning', Yii::t('app', 'This reward cannot be claimed: it was already claimed or the mission is not done today.'));
+        }
+
+        return $this->redirect($back);
+    }
+
     public function actionObjectives(): string|\yii\web\Response
     {
         if (Yii::$app->user->isGuest) {
@@ -277,6 +301,7 @@ class SiteController extends Controller
         // SIP-0213: pass the user so today's rotating mission is listed too.
         $dailyObjectives = \app\components\AchievementService::dailyObjectives($userId);
         $todayProgress   = \app\components\AchievementService::todayProgress($userId);
+        $claimableMissions = \app\components\AchievementService::claimableToday($userId);
         $weeklyMissions  = \app\components\WeeklyMissionService::getMissions($userId);
         $weeklyRewardSummary = \app\components\WeeklyMissionService::rewardSummary($userId);
         $recentAchievements = \app\components\AchievementService::recent($userId, 10);
@@ -312,6 +337,7 @@ class SiteController extends Controller
             'mandateTotal'       => $mandateTotal,
             'dailyObjectives'    => $dailyObjectives,
             'todayProgress'      => $todayProgress,
+            'claimableMissions'  => $claimableMissions,
             'weeklyMissions'     => $weeklyMissions,
             'weeklyRewardSummary' => $weeklyRewardSummary,
             'recentAchievements' => $recentAchievements,

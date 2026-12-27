@@ -9,6 +9,7 @@ declare(strict_types=1);
 /** @var int $dailyStreak */
 /** @var int $rewardPerMission */
 /** @var int $rewardPaidToday */
+/** @var string[] $claimableMissions */
 /** @var array $weeklyMissions */
 /** @var array{paid:int,cap:int,bonus:int,bonus_rewarded:bool} $weeklyRewardSummary */
 /** @var array<int,int> $streakRewards */
@@ -108,7 +109,8 @@ $cssColor = static fn (string $c): string => Html::encode('--ob-c:' . $c);
             </h2>
 
             <?php $allDone = count($todayProgress) >= count($dailyObjectives); ?>
-            <?php if ($allDone): ?>
+            <?php // #89: the list stays visible while a completed mission is still to be claimed. ?>
+            <?php if ($allDone && $claimableMissions === []): ?>
                 <div class="ob-all-done">
                     <i class="bi bi-check-circle-fill"></i>
                     <div><?= Yii::t('app', 'All done today!') ?></div>
@@ -116,10 +118,13 @@ $cssColor = static fn (string $c): string => Html::encode('--ob-c:' . $c);
             <?php else: ?>
                 <?php foreach ($dailyObjectives as $code => $label): ?>
                 <?php $done = in_array($code, $todayProgress, true); ?>
-                <div class="ob-daily-row<?= $done ? ' done' : '' ?>">
+                <?php $claimable = in_array($code, $claimableMissions, true); ?>
+                <div class="ob-daily-row<?= $claimable ? ' claimable' : ($done ? ' done' : '') ?>">
                     <i class="bi <?= $done ? 'bi-check-circle-fill' : 'bi-circle' ?>"></i>
                     <span class="ob-label"><?= Html::encode($label) ?></span>
-                    <?php if (!$done): ?>
+                    <?php if ($claimable): ?>
+                        <?= $this->render('_claim_mission', ['code' => $code, 'label' => $label, 'amount' => $rewardPerMission, 'return' => 'objectives']) ?>
+                    <?php elseif (!$done): ?>
                         <span class="ob-reward">+€<?= number_format($rewardPerMission, 0, ',', '.') ?></span>
                     <?php endif; ?>
                 </div>
