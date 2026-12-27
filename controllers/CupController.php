@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\components\CupCompetitionService;
+use app\components\SeasonHelper;
 use app\components\TeamAccessTrait;
 use app\models\CupParticipant;
 use app\models\CupTournament;
@@ -82,6 +84,21 @@ final class CupController extends Controller
             ? CupParticipant::find()->where(['cup_id' => (int) $cup->id, 'team_id' => (int) $myTeam->id])->exists()
             : false;
 
+        // Issue #81: until the current season's cup is drawn (SIP-0295 timing), say when it
+        // starts instead of silently showing last season's completed edition.
+        $currentSeason = SeasonHelper::currentLeagueSeason();
+        $currentCupExists = false;
+        foreach ($available as $option) {
+            if ((int) $option->season === $currentSeason) {
+                $currentCupExists = true;
+                break;
+            }
+        }
+        $upcomingSeason = $currentCupExists ? null : $currentSeason;
+        $upcomingOpensAt = $upcomingSeason === null
+            ? null
+            : CupCompetitionService::expectedOpenDate($scope, $countryCode, $upcomingSeason);
+
         $mode = $mode === 'bracket' ? 'bracket' : 'calendar';
         $selectedRound = 1;
         if ($cup !== null) {
@@ -98,6 +115,9 @@ final class CupController extends Controller
             'available' => $available,
             'myTeamId' => $myTeam?->id,
             'qualified' => $qualified,
+            'currentSeason' => $currentSeason,
+            'upcomingSeason' => $upcomingSeason,
+            'upcomingOpensAt' => $upcomingOpensAt,
             'mode' => $mode,
             'selectedRound' => $selectedRound,
         ]);

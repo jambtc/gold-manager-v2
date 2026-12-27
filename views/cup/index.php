@@ -8,6 +8,9 @@ declare(strict_types=1);
 /** @var app\models\CupTournament[] $available */
 /** @var int|null $myTeamId */
 /** @var bool $qualified */
+/** @var int $currentSeason */
+/** @var int|null $upcomingSeason current season whose cup is not drawn yet */
+/** @var int|null $upcomingOpensAt expected first round of that cup (unix time) */
 /** @var string $mode */
 /** @var int $selectedRound */
 
@@ -27,6 +30,18 @@ $isNational = $scope === CupTournament::SCOPE_NATIONAL;
 $this->title = $isNational ? Yii::t('app', 'National Cup') : Yii::t('app', 'Champions Cup');
 $this->params['breadcrumbs'][] = $this->title;
 $cupRoute = $isNational ? '/cup/national' : '/cup/champions';
+
+// Issue #81: the current season's cup is not drawn yet.
+$upcomingText = null;
+if ($upcomingSeason !== null) {
+    $upcomingText = $upcomingOpensAt !== null
+        ? Yii::t('app', 'The Season {season} cup starts on {date}.', [
+            'season' => $upcomingSeason,
+            'date' => Yii::$app->formatter->asDate($upcomingOpensAt, 'long'),
+        ])
+        : Yii::t('app', 'The Season {season} cup has not been drawn yet.', ['season' => $upcomingSeason]);
+}
+$isPastEdition = $cup !== null && (int) $cup->season < $currentSeason;
 
 $roundLabel = static function (int $round, int $totalRounds): string {
     $remaining = $totalRounds - $round;
@@ -131,11 +146,16 @@ $renderTie = static function (?CupTie $tie) use ($myTeamId, $renderTeam): string
                     ['class' => 'btn ' . ($mode === 'bracket' ? 'btn-gold' : 'btn-outline-secondary'), 'encode' => false]
                 ) ?>
             </div>
-            <?php if (count($available) > 1): ?>
+            <?php if (count($available) > 1 || ($upcomingSeason !== null && $available !== [])): ?>
                 <form method="get" class="d-flex align-items-center gap-2">
                     <?= Html::hiddenInput('mode', $mode) ?>
                     <label for="cup-season" class="text-muted-gm small"><?= Yii::t('app', 'Season') ?></label>
                     <select id="cup-season" name="season" class="form-select form-select-sm" data-cup-season-select>
+                        <?php if ($upcomingSeason !== null): ?>
+                            <option value="<?= $upcomingSeason ?>" disabled>
+                                <?= Html::encode(Yii::t('app', 'Season {season} (upcoming)', ['season' => $upcomingSeason])) ?>
+                            </option>
+                        <?php endif; ?>
                         <?php foreach ($available as $option): ?>
                             <option value="<?= (int) $option->season ?>" <?= $cup !== null && (int) $cup->season === (int) $option->season ? 'selected' : '' ?>>
                                 <?= Html::encode(Yii::t('app', 'Season {season}', ['season' => (int) $option->season])) ?>
@@ -152,12 +172,27 @@ $renderTie = static function (?CupTie $tie) use ($myTeamId, $renderTeam): string
             <i class="bi bi-hourglass-split fs-1 text-gold d-block mb-3"></i>
             <h2 class="h5 text-white"><?= Yii::t('app', 'Competition not started') ?></h2>
             <p class="text-muted-gm mb-0">
-                <?= $isNational
-                    ? Yii::t('app', 'The national cup draw has not been generated yet.')
-                    : Yii::t('app', 'Champions Cup qualification is frozen when every Serie A league has finished.') ?>
+                <?php if ($upcomingText !== null): ?>
+                    <?= Html::encode($upcomingText) ?>
+                <?php else: ?>
+                    <?= $isNational
+                        ? Yii::t('app', 'The national cup draw has not been generated yet.')
+                        : Yii::t('app', 'Champions Cup qualification is frozen when every Serie A league has finished.') ?>
+                <?php endif; ?>
             </p>
         </div>
     <?php else: ?>
+        <?php if ($upcomingText !== null): ?>
+            <div class="cup-upcoming" role="status">
+                <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                <div>
+                    <strong><?= Html::encode($upcomingText) ?></strong>
+                    <span><?= Html::encode($cup->status === CupTournament::STATUS_COMPLETED
+                        ? Yii::t('app', 'Below: the Season {season} edition, completed.', ['season' => (int) $cup->season])
+                        : Yii::t('app', 'Below: the Season {season} edition.', ['season' => (int) $cup->season])) ?></span>
+                </div>
+            </div>
+        <?php endif; ?>
         <?php
         $participantCount = count($cup->participants);
         $winnerPrize = CupCompetitionService::prizeFor($scope, true);
@@ -177,7 +212,13 @@ $renderTie = static function (?CupTie $tie) use ($myTeamId, $renderTeam): string
         <div class="cup-status-bar">
             <div class="<?= $qualified ? 'text-success' : 'text-muted-gm' ?>">
                 <i class="bi <?= $qualified ? 'bi-check-circle' : 'bi-info-circle' ?> me-1"></i>
-                <?= $qualified ? Yii::t('app', 'Your team is qualified.') : Yii::t('app', 'Your team is not in this edition.') ?>
+                <?php if ($isPastEdition): ?>
+                    <?= $qualified
+                        ? Yii::t('app', 'Your team took part in the Season {season} edition.', ['season' => (int) $cup->season])
+                        : Yii::t('app', 'Your team was not in the Season {season} edition.', ['season' => (int) $cup->season]) ?>
+                <?php else: ?>
+                    <?= $qualified ? Yii::t('app', 'Your team is qualified.') : Yii::t('app', 'Your team is not in this edition.') ?>
+                <?php endif; ?>
             </div>
             <?php if ($cup->winnerTeam): ?>
                 <div class="text-gold fw-bold"><i class="bi bi-trophy me-1"></i><?= Html::encode(Yii::t('app', 'Winner: {team}', ['team' => $cup->winnerTeam->name])) ?></div>

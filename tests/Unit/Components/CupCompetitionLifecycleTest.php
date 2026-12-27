@@ -197,6 +197,30 @@ final class CupCompetitionLifecycleTest extends Unit
         self::assertSame(1, $weekday, 'default GM_NATIONAL_CUP_DOW is Monday (ISO weekday 1)');
     }
 
+    public function testExpectedOpenDateFollowsTheCreationRule(): void
+    {
+        // Issue #81: final target minus one week per round, the same rule ensureNationalCups() uses.
+        $target = (new ReflectionMethod(CupCompetitionService::class, 'nationalFinalTargetDate'))
+            ->invoke(null, self::COUNTRY, self::SEASON);
+        $participants = count((new ReflectionMethod(CupCompetitionService::class, 'nationalParticipants'))
+            ->invoke(null, self::COUNTRY, self::SEASON));
+        self::assertNotNull($target);
+        self::assertGreaterThanOrEqual(2, $participants);
+
+        self::assertSame(
+            $target - CupCompetitionService::totalRounds($participants) * 7 * 86400,
+            CupCompetitionService::expectedOpenDate(CupTournament::SCOPE_NATIONAL, self::COUNTRY, self::SEASON)
+        );
+    }
+
+    public function testExpectedOpenDateIsNullOnceTheCupExists(): void
+    {
+        // The league's last matchday is tomorrow, so the cup opens right away.
+        self::assertSame(1, (new ReflectionMethod(CupCompetitionService::class, 'ensureNationalCups'))->invoke(null));
+
+        self::assertNull(CupCompetitionService::expectedOpenDate(CupTournament::SCOPE_NATIONAL, self::COUNTRY, self::SEASON));
+    }
+
     public function testNationalCupOpensOnlyOnceItsTimeToReachTheFinalOnScheduleAndRound1LandsOnOrAfterNow(): void
     {
         $farFixtureId = self::SOURCE_FIXTURE + 1000;
