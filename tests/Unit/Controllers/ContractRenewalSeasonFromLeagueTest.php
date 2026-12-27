@@ -107,11 +107,10 @@ final class ContractRenewalSeasonFromLeagueTest extends Unit
             ->one();
         $this->assertNotNull($newContract, 'the renewal must have created a new active contract');
 
-        // currentSeason() now resolves to the league's season (3), not the friendly's (1):
-        // season_start = season + 1 = 4, season_end = season + 1 + seasons = 6.
-        // The end season is one past the chosen length: tracked in #108, not changed here.
+        // currentSeason() now resolves to the league's season (3), not the friendly's (1).
+        // Issue #108: a 2-season renewal covers seasons 4 and 5, not 4 to 6.
         $this->assertSame(4, (int) $newContract->season_start);
-        $this->assertSame(6, (int) $newContract->season_end);
+        $this->assertSame(5, (int) $newContract->season_end);
     }
 
     public function testOfferToAPlayerWithoutContractStartsInTheLeagueSeason(): void
@@ -131,5 +130,7 @@ final class ContractRenewalSeasonFromLeagueTest extends Unit
             ->one();
         $this->assertNotNull($newContract, 'the offer must have created a new active contract');
         $this->assertSame(3, (int) $newContract->season_start, 'An offer starts in the current league season.');
+        // Issue #108: a 2-season offer covers seasons 3 and 4, the current one counted.
+        $this->assertSame(4, (int) $newContract->season_end);
     }
 }
