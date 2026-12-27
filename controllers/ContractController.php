@@ -65,10 +65,24 @@ class ContractController extends Controller
             return ($a->season_end <=> $b->season_end) ?: strcmp($a->player->name ?? '', $b->player->name ?? '');
         });
 
+        // Issue #78: the page shows the same minimum the renewal enforces.
+        $demands = $this->activeWageDemands((int) $team->id, array_map(static fn (Contract $c): int => (int) $c->player_id, $contracts));
+        $terms = [];
+        foreach ($contracts as $contract) {
+            if ($contract->player !== null) {
+                $terms[(int) $contract->player_id] = Contract::renewalTerms(
+                    $contract->player,
+                    (int) $contract->salary,
+                    $demands[(int) $contract->player_id] ?? null
+                );
+            }
+        }
+
         return $this->render('index', [
             'team'      => $team,
             'contracts' => $contracts,
             'season'    => $season,
+            'terms'     => $terms,
         ]);
     }
 
@@ -96,11 +110,19 @@ class ContractController extends Controller
             ->andWhere(['transfer_type' => [Transfer::TYPE_SALE, Transfer::TYPE_LOAN]])
             ->one();
 
+        // Issue #78: renewal caps the raise on the current salary, a new offer on the last one.
+        $previousSalary = $contract !== null
+            ? (int) $contract->salary
+            : Contract::lastSalaryFor((int) $player->id, (int) $team->id);
+        $demand = $this->activeWageDemands((int) $team->id, [(int) $player->id])[(int) $player->id] ?? null;
+        $terms = Contract::renewalTerms($player, $previousSalary, $demand);
+
         return $this->render('view', [
             'team'           => $team,
             'player'         => $player,
             'contract'       => $contract,
             'season'         => $season,
+            'terms'          => $terms,
             'isMyPlayer'     => (int) $player->team_id === (int) $team->id,
             'loanMarketValue' => (int) $this->playerValuator()->marketValue($player),
             'activeTransfer' => $activeTransfer,
@@ -137,24 +159,14 @@ class ContractController extends Controller
             return $this->redirect(['index']);
         }
 
-        $marketSalary = (int) ($player->general_skill * 500 + $player->experience * 100);
+        $wageDemandSalary = $this->activeWageDemands((int) $team->id, [(int) $player->id])[(int) $player->id] ?? null;
 
-        $activeDemand = WageDemand::find()
-            ->where(['player_id' => $player->id, 'team_id' => (int) $team->id, 'status' => WageDemand::STATUS_PENDING])
-            ->andWhere(['>', 'expires_at', time()])
-            ->one();
-        $wageDemandSalary = $activeDemand ? (int) $activeDemand->demanded_salary : null;
-
-        [$minAccepted, $refusalReason] = Contract::calcMinAccepted($player, $marketSalary, $wageDemandSalary);
+        // Issue #78: same terms as the renewal page, raise capped on the current salary.
+        $terms = Contract::renewalTerms($player, (int) $contract->salary, $wageDemandSalary);
+        $minAccepted = $terms['min'];
 
         if ($newSalary < $minAccepted) {
-            $reasonMsg = match ($refusalReason) {
-                'morale_very_unhappy' => Yii::t('app', '{name} is very unhappy and demands at least €{min}/season.', ['name' => $player->name, 'min' => number_format($minAccepted, 0, ',', '.')]),
-                'morale_unhappy'      => Yii::t('app', '{name} is unhappy and will not accept less than €{min}/season.', ['name' => $player->name, 'min' => number_format($minAccepted, 0, ',', '.')]),
-                'morale_chronic'      => Yii::t('app', '{name} has been unhappy for weeks and demands at least €{min}/season.', ['name' => $player->name, 'min' => number_format($minAccepted, 0, ',', '.')]),
-                'wage_demand'         => Yii::t('app', '{name} has an active wage demand and will not accept less than €{min}/season.', ['name' => $player->name, 'min' => number_format($minAccepted, 0, ',', '.')]),
-                default               => Yii::t('app', '{name} refused the offer (€{offered}/season). Minimum acceptable: €{min}.', ['name' => $player->name, 'offered' => number_format($newSalary, 0, ',', '.'), 'min' => number_format($minAccepted, 0, ',', '.')]),
-            };
+            $reasonMsg = $this->refusalMessage($terms['reason'], $player->name, $newSalary, $minAccepted);
             NewsService::create(
                 (int) Yii::$app->user->id,
                 'contract',
@@ -244,24 +256,14 @@ class ContractController extends Controller
             return $this->redirect(['index']);
         }
 
-        $marketSalary = (int) ($player->general_skill * 500 + $player->experience * 100);
+        $wageDemandSalary = $this->activeWageDemands((int) $team->id, [(int) $player->id])[(int) $player->id] ?? null;
 
-        $activeDemand = WageDemand::find()
-            ->where(['player_id' => $player->id, 'team_id' => (int) $team->id, 'status' => WageDemand::STATUS_PENDING])
-            ->andWhere(['>', 'expires_at', time()])
-            ->one();
-        $wageDemandSalary = $activeDemand ? (int) $activeDemand->demanded_salary : null;
-
-        [$minAccepted, $refusalReason] = Contract::calcMinAccepted($player, $marketSalary, $wageDemandSalary);
+        // Issue #78: an expired contract still caps the raise on its last salary.
+        $terms = Contract::renewalTerms($player, Contract::lastSalaryFor((int) $player->id, (int) $team->id), $wageDemandSalary);
+        $minAccepted = $terms['min'];
 
         if ($newSalary < $minAccepted) {
-            $reasonMsg = match ($refusalReason) {
-                'morale_very_unhappy' => Yii::t('app', '{name} is very unhappy and demands at least €{min}/season.', ['name' => $player->name, 'min' => number_format($minAccepted, 0, ',', '.')]),
-                'morale_unhappy'      => Yii::t('app', '{name} is unhappy and will not accept less than €{min}/season.', ['name' => $player->name, 'min' => number_format($minAccepted, 0, ',', '.')]),
-                'morale_chronic'      => Yii::t('app', '{name} has been unhappy for weeks and demands at least €{min}/season.', ['name' => $player->name, 'min' => number_format($minAccepted, 0, ',', '.')]),
-                'wage_demand'         => Yii::t('app', '{name} has an active wage demand and will not accept less than €{min}/season.', ['name' => $player->name, 'min' => number_format($minAccepted, 0, ',', '.')]),
-                default               => Yii::t('app', '{name} refused the offer (€{offered}/season). Minimum acceptable: €{min}.', ['name' => $player->name, 'offered' => number_format($newSalary, 0, ',', '.'), 'min' => number_format($minAccepted, 0, ',', '.')]),
-            };
+            $reasonMsg = $this->refusalMessage($terms['reason'], $player->name, $newSalary, $minAccepted);
             NewsService::create(
                 (int) Yii::$app->user->id,
                 'contract',
@@ -402,9 +404,50 @@ class ContractController extends Controller
         return $this->redirect(['index']);
     }
 
+    /** Refusal text for a salary below Contract::renewalTerms()['min'], by reason. */
+    private function refusalMessage(string $reason, string $name, int $offered, int $min): string
+    {
+        $params = ['name' => $name, 'offered' => number_format($offered, 0, ',', '.'), 'min' => number_format($min, 0, ',', '.')];
+
+        return match ($reason) {
+            'morale_very_unhappy' => Yii::t('app', '{name} is very unhappy and demands at least €{min}/season.', $params),
+            'morale_unhappy'      => Yii::t('app', '{name} is unhappy and will not accept less than €{min}/season.', $params),
+            'morale_chronic'      => Yii::t('app', '{name} has been unhappy for weeks and demands at least €{min}/season.', $params),
+            'wage_demand'         => Yii::t('app', '{name} has an active wage demand and will not accept less than €{min}/season.', $params),
+            'raise_cap'           => Yii::t('app', '{name} refused the offer (€{offered}/season). This time the minimum is €{min}/season (at most {factor}× the previous salary).', $params + ['factor' => Contract::maxRaiseFactorLabel()]),
+            default               => Yii::t('app', '{name} refused the offer (€{offered}/season). Minimum acceptable: €{min}.', $params),
+        };
+    }
+
+    /**
+     * Issue #78: this used to be MIN(season) over every competition (including friendly and
+     * admin_test rows stuck at season 1), so renewals and offers stamped season_start/season_end
+     * from a season behind the real one. SeasonHelper::currentLeagueSeason() is the single source
+     * of truth the rest of the app already uses (StaffController, TransferController).
+     */
     private function currentSeason(): int
     {
         return SeasonHelper::currentLeagueSeason();
+    }
+
+    /**
+     * Pending, unexpired wage demands of these players towards this team.
+     *
+     * @param int[] $playerIds
+     * @return array<int, int> player_id => demanded salary
+     */
+    private function activeWageDemands(int $teamId, array $playerIds): array
+    {
+        if ($playerIds === []) {
+            return [];
+        }
+
+        return array_map('intval', WageDemand::find()
+            ->select(['demanded_salary', 'player_id'])
+            ->where(['player_id' => $playerIds, 'team_id' => $teamId, 'status' => WageDemand::STATUS_PENDING])
+            ->andWhere(['>', 'expires_at', time()])
+            ->indexBy('player_id')
+            ->column());
     }
 
     private function playerValuator(): PlayerValuator

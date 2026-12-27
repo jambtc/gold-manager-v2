@@ -114,9 +114,15 @@
     gap: .3rem;
 }
 .contract-view .contract-mini-select {
-    width: 58px;
-    padding: .2rem .3rem;
+    /* Issue #78: fits "2 stagioni" / "2 seasons" next to the arrow. */
+    width: 104px;
+    padding: .2rem 1.6rem .2rem .4rem;
     font-size: .78rem;
+}
+.contract-view .contract-cap-icon {
+    font-size: .7rem;
+    margin-left: .15rem;
+    color: var(--text-secondary);
 }
 .contract-view .contract-mini-input {
     width: 90px;
