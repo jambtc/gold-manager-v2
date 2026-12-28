@@ -106,13 +106,13 @@ class TeamTransaction extends ActiveRecord
         }
     }
 
-    /** @return array{icon:string, label:string} */
     /** Issue #83: signed euro amount, sign before the symbol ("+€1.200", "−€20.064"). */
     public static function formatAmount(int $amount): string
     {
         return ($amount < 0 ? '−' : '+') . '€' . number_format(abs($amount), 0, ',', '.');
     }
 
+    /** @return array{icon:string, label:string} */
     public static function meta(string $category): array
     {
         return match ($category) {
