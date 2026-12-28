@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\components\SeasonHelper;
 use app\components\StandingsHelper;
 use app\components\TeamAccessTrait;
 use app\components\YouthLeagueService;
@@ -160,10 +161,14 @@ class StandingController extends Controller
             ->orderBy(StandingsHelper::orderExpression())
             ->all();
 
+        // Issue #82: past seasons keep their youth rows; the switcher lists only this season's leagues.
         $allComps = Competition::find()
-            ->where(['type' => 'youth'])
-            ->orderBy(['tier' => SORT_ASC, 'group_number' => SORT_ASC])
+            ->where(['type' => 'youth', 'season' => SeasonHelper::currentLeagueSeason()])
+            ->orderBy(['tier' => SORT_ASC, 'group_number' => SORT_ASC, 'country_code' => SORT_ASC])
             ->all();
+        if (!in_array((int) $competition->id, array_map(static fn(Competition $c): int => (int) $c->id, $allComps), true)) {
+            $allComps[] = $competition;
+        }
 
         return $this->render('youth', [
             'competition' => $competition,

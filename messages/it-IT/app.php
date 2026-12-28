@@ -3122,7 +3122,7 @@ return [
     'Historical records without verifiable final results are not included. Older names and crests are captured at import time.' => 'Gli archivi senza risultati finali verificabili sono esclusi. Nomi e stemmi dei titoli precedenti sono acquisiti al momento dell\'importazione.',
     'Not recorded' => 'Non registrato',
     'Choose competition' => 'Scegli competizione',
-    'Newest first' => 'Piu recenti prima',
+    'Newest first' => 'Più recenti prima',
     'Oldest first' => 'Meno recenti prima',
     'Pause rotation' => 'Pausa rotazione',
     'Invalid filters.' => 'Filtri non validi.',

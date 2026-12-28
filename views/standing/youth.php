@@ -14,7 +14,8 @@ use yii\helpers\Url;
 
 StandingYouthAsset::register($this);
 
-$this->title = Yii::t('app', 'Standings') . ': ' . $competition->name;
+$this->title = Yii::t('app', 'Standings') . ': ' . $competition->getYouthLabel();
+$tableStarted = \app\components\StandingsHelper::rowsStarted($standings);
 $this->params['breadcrumbs'][] = $this->title;
 $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): string {
     if ($club === null) {
@@ -46,7 +47,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
 <div class="standing-index standing-youth">
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <div>
-            <h1 class="h3 mb-0 fw-black"><?= Html::encode($competition->name) ?></h1>
+            <h1 class="h3 mb-0 fw-black"><?= Html::encode($competition->getYouthLabel()) ?></h1>
             <p class="text-muted-gm mb-0"><?= Yii::t('app', 'Season') ?> <?= $competition->season ?> · <?= count($standings) ?> <?= Yii::t('app', 'teams') ?></p>
         </div>
         <div class="d-flex gap-2 align-items-center flex-wrap">
@@ -55,7 +56,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                 <select class="sy-comp-select" aria-label="<?= Yii::t('app', 'Competition') ?>" data-gm-nav-param="competitionId" data-gm-nav-url="<?= Html::encode(Url::to(['/standing/youth'])) ?>">
                     <?php foreach ($allComps as $c): ?>
                         <option value="<?= $c->id ?>" <?= $c->id === $competition->id ? 'selected' : '' ?>>
-                            <?= Html::encode($c->name) ?>
+                            <?= Html::encode($c->getYouthLabel()) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -95,8 +96,8 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                         ?>
                         <tr class="<?= $isUserTeam ? 'my-team' : '' ?>">
                             <td class="text-center">
-                                <span class="fw-bold <?= $pos <= 3 ? 'text-gold' : 'text-white' ?>">
-                                    <?= $pos ?>
+                                <span class="fw-bold <?= $tableStarted && $pos <= 3 ? 'text-gold' : 'text-white' ?>">
+                                    <?= $tableStarted ? $pos : '—' ?>
                                 </span>
                             </td>
                             <td>
@@ -117,7 +118,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                             <td class="text-center d-none d-md-table-cell text-muted-gm"><?= $row->goals_for ?></td>
                             <td class="text-center d-none d-md-table-cell text-muted-gm"><?= $row->goals_against ?></td>
                             <?php $gd = $row->goals_for - $row->goals_against; ?>
-                            <td class="text-center <?= $gd >= 0 ? 'text-success' : 'text-danger' ?>">
+                            <td class="text-center <?= $gd > 0 ? 'text-success' : ($gd < 0 ? 'text-danger' : 'text-muted-gm') ?>">
                                 <?= ($gd > 0 ? '+' : '') . $gd ?>
                             </td>
                             <td class="text-center fw-bold text-gold sy-points">

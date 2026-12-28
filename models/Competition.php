@@ -99,6 +99,12 @@ class Competition extends ActiveRecord
             : $label;
     }
 
+    /** Issue #82: Primavera label built like the senior one, same prefix rules. */
+    public function getYouthLabel(): string
+    {
+        return $this->getLabel() . ' - ' . Yii::t('app', 'Primavera');
+    }
+
     /**
      * Gets query for [[Fixtures]].
      *

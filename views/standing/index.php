@@ -136,7 +136,7 @@ $crest = function (?\app\models\Team $club, int $width = 22, int $height = 25): 
                             <td class="text-center std-grp-goals text-muted-gm"><?= $row->goals_for ?></td>
                             <td class="text-center std-grp-goals text-muted-gm"><?= $row->goals_against ?></td>
                             <?php $gd = $row->goals_for - $row->goals_against; ?>
-                            <td class="text-center std-grp-goals <?= $gd >= 0 ? 'standing-gd-positive' : 'standing-gd-negative' ?>">
+                            <td class="text-center std-grp-goals <?= $gd > 0 ? 'standing-gd-positive' : ($gd < 0 ? 'standing-gd-negative' : 'text-muted-gm') ?>">
                                 <?= ($gd > 0 ? '+' : '') . $gd ?>
                             </td>
                             <td class="text-center fw-bold text-gold fs-5 std-grp-points">
