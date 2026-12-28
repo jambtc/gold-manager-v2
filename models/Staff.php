@@ -306,6 +306,9 @@ class Staff extends ActiveRecord
     /**
      * SIP-0091: Pro-rata termination fee based on remaining contract.
      * fee_due = base_fee × (seasons_left / original_length)
+     *
+     * Issue #115: same rule as player contracts (#112). Seasons left count the current one,
+     * so the last season pays its share instead of being free; capped at the full fee.
      */
     public function currentTerminationFee(int $currentSeason): int
     {
@@ -313,8 +316,8 @@ class Staff extends ActiveRecord
             return 0;
         }
         $originalLength = max(1, $this->contract_ends - $this->contract_start + 1);
-        $seasonsLeft    = max(0, $this->contract_ends - $currentSeason);
-        return (int) max(0, round($this->termination_fee * ($seasonsLeft / $originalLength)));
+        $seasonsLeft    = min($originalLength, max(0, $this->contract_ends - $currentSeason + 1));
+        return (int) round($this->termination_fee * ($seasonsLeft / $originalLength));
     }
 
     /**
