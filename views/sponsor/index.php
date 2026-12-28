@@ -7,11 +7,16 @@ declare(strict_types=1);
 /** @var app\models\TeamSponsor|null $activeSponsor */
 /** @var app\models\TeamSponsor[] $offers */
 /** @var app\models\TeamSponsor[] $history */
+/** @var string $historyTab 'contracts' | 'lapsed' */
+/** @var array{contracts:int,lapsed:int} $historyCounts */
+/** @var yii\data\Pagination $historyPagination */
 /** @var int $prestige */
 
 use app\assets\SponsorIndexAsset;
 use app\models\TeamSponsor;
 use yii\helpers\Html;
+use yii\helpers\Url;
+use yii\widgets\LinkPager;
 
 SponsorIndexAsset::register($this);
 
@@ -79,7 +84,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <?php elseif (!empty($offers)): ?>
         <div class="gm-card mb-4">
             <h3 class="h5 mb-1 text-white"><i class="bi bi-megaphone text-gold me-2"></i><?= Yii::t('app', 'Sponsor Proposals') ?></h3>
-            <p class="text-muted-gm small mb-3"><?= Yii::t('app', 'Choose a sponsor and make an offer. They may accept or decline based on your bid.') ?></p>
+            <p class="text-muted-gm small mb-3"><?= Yii::t('app', 'Pick one proposal: accepting it signs the contract and the other proposals lapse.') ?></p>
 
             <div class="row g-3">
                 <?php foreach ($offers as $offer): ?>
@@ -110,7 +115,7 @@ $this->params['breadcrumbs'][] = $this->title;
                             <?= Html::beginForm(['sponsor/accept', 'id' => (int) $offer->id], 'post') ?>
                                 <input type="hidden" name="<?= Yii::$app->request->csrfParam ?>" value="<?= Yii::$app->request->getCsrfToken() ?>">
                                 <button type="submit" class="btn btn-gold btn-sm w-100 fw-bold"
-                                        data-gm-confirm="<?= Html::encode(Yii::t('app', 'Accept sponsorship from') . ' ' . $offer->sponsor->name . '?') ?>">
+                                        data-gm-confirm="<?= Html::encode(Yii::t('app', 'Accept sponsorship from {name}? The other proposals will lapse.', ['name' => $offer->sponsor->name])) ?>">
                                     <i class="bi bi-check-circle me-1"></i><?= Yii::t('app', 'ACCEPT') ?>
                                 </button>
                             <?= Html::endForm() ?>
@@ -129,9 +134,22 @@ $this->params['breadcrumbs'][] = $this->title;
         </div>
     <?php endif; ?>
 
-    <?php if (!empty($history)): ?>
+    <?php if ($historyCounts['contracts'] + $historyCounts['lapsed'] > 0): ?>
     <div class="gm-card">
         <h5 class="text-white fw-bold mb-3"><i class="bi bi-clock-history text-muted-gm me-2"></i><?= Yii::t('app', 'Contract History') ?></h5>
+        <?php /* Issue #79: signed contracts and lapsed proposals are separate tabs. */ ?>
+        <ul class="nav nav-pills sponsor-history-tabs mb-3">
+            <?php foreach (['contracts' => Yii::t('app', 'Contracts'), 'lapsed' => Yii::t('app', 'Lapsed proposals')] as $tab => $tabLabel): ?>
+                <li class="nav-item">
+                    <a class="nav-link<?= $historyTab === $tab ? ' active' : '' ?>" href="<?= Url::to(['/sponsor/index', 'history' => $tab]) ?>"<?= $historyTab === $tab ? ' aria-current="page"' : '' ?>>
+                        <?= Html::encode($tabLabel) ?> <span class="badge bg-secondary ms-1"><?= (int) $historyCounts[$tab] ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+        <?php if ($history === []): ?>
+            <p class="text-muted-gm small mb-0"><?= $historyTab === 'lapsed' ? Yii::t('app', 'No lapsed proposals.') : Yii::t('app', 'No signed contracts yet.') ?></p>
+        <?php else: ?>
         <div class="table-responsive">
             <table class="table-gm align-middle mb-0">
                 <thead>
@@ -145,11 +163,11 @@ $this->params['breadcrumbs'][] = $this->title;
                 <tbody>
                 <?php foreach ($history as $row): ?>
                     <tr>
-                        <td><?= Html::encode($row->sponsor?->name ?? 'N/D') ?></td>
+                        <td><?= Html::encode($row->sponsor->name ?? 'N/D') ?></td>
                         <td><?= date('d/m/Y', (int) $row->signed_at) ?></td>
                         <td>
                             <?php $badge = match ($row->status) { TeamSponsor::STATUS_ACTIVE => 'success', TeamSponsor::STATUS_EXPIRED => 'secondary', default => 'warning' }; ?>
-                            <span class="badge bg-<?= $badge ?>"><?= strtoupper(Html::encode($row->status)) ?></span>
+                            <span class="badge bg-<?= $badge ?>"><?= Html::encode($row->historyStatusLabel()) ?></span>
                         </td>
                         <td class="text-end">€<?= number_format((int) ($row->sponsor->base_payment ?? 0), 0, ',', '.') ?></td>
                     </tr>
@@ -157,6 +175,22 @@ $this->params['breadcrumbs'][] = $this->title;
                 </tbody>
             </table>
         </div>
+        <?php if ($historyPagination->getPageCount() > 1): ?>
+            <nav class="mt-3" aria-label="<?= Html::encode(Yii::t('app', 'Sponsor history pages')) ?>">
+                <?= LinkPager::widget([
+                    'pagination' => $historyPagination,
+                    'options' => ['class' => 'pagination pagination-sm flex-wrap mb-0'],
+                    'linkOptions' => ['class' => 'page-link'],
+                    'pageCssClass' => 'page-item',
+                    'prevPageCssClass' => 'page-item prev',
+                    'nextPageCssClass' => 'page-item next',
+                    'disabledListItemSubTagOptions' => ['tag' => 'span', 'class' => 'page-link'],
+                    'activePageCssClass' => 'active',
+                    'disabledPageCssClass' => 'disabled',
+                ]) ?>
+            </nav>
+        <?php endif; ?>
+        <?php endif; ?>
     </div>
     <?php endif; ?>
 </div>
