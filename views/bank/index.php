@@ -101,19 +101,19 @@ if (!empty($pendingOffers)) {
     <!-- Credit summary strip -->
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
-            <div class="gm-card text-center py-3">
+            <div class="gm-card text-center py-3 h-100">
                 <div class="small text-muted-gm"><?= Yii::t('app', 'Credit Rating') ?></div>
                 <div class="h3 text-<?= $ratingColor ?>"><?= $creditRating ?>/100</div>
             </div>
         </div>
         <div class="col-6 col-md-3">
-            <div class="gm-card text-center py-3">
+            <div class="gm-card text-center py-3 h-100">
                 <div class="small text-muted-gm"><?= Yii::t('app', 'Weekly Debt') ?></div>
                 <div class="h3 <?= $weeklyDebt > 0 ? 'text-warning' : 'text-muted-gm' ?>">€<?= number_format($weeklyDebt, 0, ',', '.') ?></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
-            <div class="gm-card text-center py-3">
+            <div class="gm-card text-center py-3 h-100">
                 <div class="small text-muted-gm"><?= Yii::t('app', 'DSCR') ?></div>
                 <?php if ($weeklyDebt > 0): ?>
                     <div class="h3 text-<?= $dscrColor ?>"><?= number_format($dscr, 2) ?></div>
@@ -125,7 +125,7 @@ if (!empty($pendingOffers)) {
             </div>
         </div>
         <div class="col-6 col-md-3">
-            <div class="gm-card text-center py-3">
+            <div class="gm-card text-center py-3 h-100">
                 <div class="small text-muted-gm"><?= Yii::t('app', 'Total Debt') ?></div>
                 <div class="h3 <?= $totalDebt > 0 ? 'text-danger' : 'text-muted-gm' ?>">€<?= number_format($totalDebt, 0, ',', '.') ?></div>
             </div>

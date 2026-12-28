@@ -203,7 +203,7 @@ $sponsorBasisNote = $hasActiveSponsor
                     </li>
                     <li>
                         <span class="text-muted-gm"><?= Yii::t('app', 'Official Sponsor') ?>
-                            <?php if (!$hasActiveSponsor): ?><small class="d-block"><a href="<?= Url::to(['/sponsor/index']) ?>"><?= Yii::t('app', 'No active sponsor') ?></a></small><?php endif ?>
+                            <?php if (!$hasActiveSponsor): ?><small class="d-block"><a href="<?= Url::to(['/sponsor/index']) ?>" class="text-gold"><?= Yii::t('app', 'No active sponsor') ?></a></small><?php endif ?>
                         </span>
                         <span class="text-white fw-bold">€<?= number_format($weeklySponsorIncome, 0, ',', '.') ?></span>
                     </li>
