@@ -1582,8 +1582,6 @@ return [
     'Listing type' => 'Tipo di annuncio',
     'Previous matchday' => 'Giornata precedente',
     'Next matchday' => 'Giornata successiva',
-    'Previous page' => 'Pagina precedente',
-    'Next page' => 'Pagina successiva',
     'Season' => 'Stagione',
     'Season Base' => 'Base Stagione',
     'Season History' => 'Storico stagioni',

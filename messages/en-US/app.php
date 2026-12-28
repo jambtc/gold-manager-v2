@@ -1349,8 +1349,6 @@ return [
     'Listing type' => '',
     'Previous matchday' => '',
     'Next matchday' => '',
-    'Previous page' => '',
-    'Next page' => '',
     'Season' => '',
     'Season Base' => '',
     'Season History' => '',
