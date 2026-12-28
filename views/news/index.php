@@ -101,6 +101,8 @@ $dayLabel = function (string $date): string {
             'options' => ['class' => 'pagination pagination-sm flex-wrap mb-0'],
             'linkOptions' => ['class' => 'page-link'],
             'pageCssClass' => 'page-item',
+            'prevPageCssClass' => 'page-item prev',
+            'nextPageCssClass' => 'page-item next',
             'activePageCssClass' => 'active',
             'disabledPageCssClass' => 'disabled',
             'disabledListItemSubTagOptions' => ['tag' => 'span', 'class' => 'page-link'],
