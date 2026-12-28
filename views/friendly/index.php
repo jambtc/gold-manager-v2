@@ -131,7 +131,7 @@ $renderIncoming = static function (FriendlyChallenge $row): string {
 
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <span style="font-size:.75rem;color:var(--text-secondary)"><i class="bi bi-calendar-week me-1"></i><?= Yii::t('app', 'Next slot') ?></span>
-                <span style="font-weight:900;color:var(--gold)"><?= date('D d/m H:i', $proposedAt) ?></span>
+                <span style="font-weight:900;color:var(--gold)"><?= Html::encode(Yii::$app->formatter->asDatetime($proposedAt, 'EEE dd/MM HH:mm')) ?></span>
             </div>
 
             <?php $friendlyPrice = $myStadium->friendly_ticket_price ?? 10; ?>

@@ -6039,7 +6039,12 @@ func (e *MatchEngine) creditMatchRevenueTx(tx *sqlx.Tx, fixtureID int) error {
 		if _, err := tx.Exec("UPDATE stadium SET season_revenue = season_revenue + ?, updated_at = ? WHERE id = ?", revenue, now, stadium.ID); err != nil {
 			return err
 		}
-		desc := fmt.Sprintf("Match revenue vs %s", fx.AwayName)
+		// Issue #83: written in the home manager's saved language, as the PHP side does.
+		var lang string
+		if err := tx.Get(&lang, "SELECT COALESCE(u.language, 'it-IT') FROM team t LEFT JOIN user u ON u.id = t.user_id WHERE t.id = ?", fx.HomeTeamID); err != nil {
+			lang = "it-IT"
+		}
+		desc := matchRevenueDescription(lang, fx.AwayName)
 		if _, err := tx.Exec(`
 			INSERT INTO team_transaction (team_id, wallet, category, amount, description, created_at)
 			VALUES (?, 'budget', 'match_revenue', ?, ?, ?)
@@ -6149,6 +6154,14 @@ func (e *MatchEngine) creditSponsorWinBonusTx(tx *sqlx.Tx, competitionType strin
 		VALUES (?, 'budget', 'sponsor_bonus', ?, 'Bonus vittoria sponsor', ?)
 	`, winner, bonus, now)
 	return err
+}
+
+// matchRevenueDescription mirrors the PHP catalogue entry 'Match revenue vs {team}'.
+func matchRevenueDescription(lang, awayName string) string {
+	if lang == "en-US" {
+		return fmt.Sprintf("Match revenue vs %s", awayName)
+	}
+	return fmt.Sprintf("Incasso partita contro %s", awayName)
 }
 
 func calculateGoMatchRevenue(capacity, ticketPrice int, attendance float64, failureActive int) int {

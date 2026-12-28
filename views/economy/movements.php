@@ -69,7 +69,7 @@ $transactions = $dataProvider->getModels();
                             <td><?= $meta['icon'] ?> <?= Yii::t('app', $meta['label']) ?></td>
                             <td class="text-muted-gm"><?= Html::encode((string) $tx->description) ?></td>
                             <td class="text-end fw-bold <?= (int) $tx->amount >= 0 ? 'text-success' : 'text-danger' ?>">
-                                <?= (int) $tx->amount >= 0 ? '+' : '' ?>€<?= number_format((int) $tx->amount, 0, ',', '.') ?>
+                                <?= Html::encode(TeamTransaction::formatAmount((int) $tx->amount)) ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -86,7 +86,7 @@ $transactions = $dataProvider->getModels();
     if ($pageCount > 1):
         $walletParam = $wallet !== '' ? ['wallet' => $wallet] : [];
     ?>
-    <nav class="mt-3 d-flex align-items-center justify-content-between" style="font-size:.82rem">
+    <nav class="mt-3 d-flex align-items-center justify-content-between" style="font-size:.82rem" aria-label="<?= Html::encode(Yii::t('app', 'Movements pages')) ?>">
         <div class="text-muted-gm small">
             <?= Yii::t('app', 'Page') ?> <?= $currentPage + 1 ?> / <?= $pageCount ?>
         </div>
@@ -102,8 +102,11 @@ $transactions = $dataProvider->getModels();
             $prevDisabled = $currentPage === 0;
             $nextDisabled = $currentPage >= $pageCount - 1;
             ?>
+            <?php /* Issue #83: named arrows; a disabled arrow is not a link. */ ?>
             <li class="page-item<?= $prevDisabled ? ' disabled' : '' ?>">
-                <?= Html::a('‹', $prevDisabled ? '#' : $pageRoute($currentPage - 1), ['class' => 'page-link', 'style' => $btnStyle]) ?>
+                <?= $prevDisabled
+                    ? Html::tag('span', '‹', ['class' => 'page-link', 'style' => $btnStyle, 'aria-hidden' => 'true'])
+                    : Html::a('‹', $pageRoute($currentPage - 1), ['class' => 'page-link', 'style' => $btnStyle, 'aria-label' => Yii::t('app', 'Previous page')]) ?>
             </li>
             <?php if ($first > 0): ?>
                 <li class="page-item"><?= Html::a('1', $pageRoute(0), ['class' => 'page-link', 'style' => $btnStyle]) ?></li>
@@ -111,7 +114,9 @@ $transactions = $dataProvider->getModels();
             <?php endif; ?>
             <?php for ($p = $first; $p <= $last; $p++): $isActive = $p === $currentPage; ?>
                 <li class="page-item<?= $isActive ? ' active' : '' ?>">
-                    <?= Html::a((string)($p + 1), $isActive ? '#' : $pageRoute($p), ['class' => 'page-link', 'style' => $isActive ? $actStyle : $btnStyle]) ?>
+                    <?= $isActive
+                        ? Html::tag('span', (string) ($p + 1), ['class' => 'page-link', 'style' => $actStyle, 'aria-current' => 'page'])
+                        : Html::a((string) ($p + 1), $pageRoute($p), ['class' => 'page-link', 'style' => $btnStyle]) ?>
                 </li>
             <?php endfor; ?>
             <?php if ($last < $pageCount - 1): ?>
@@ -119,7 +124,9 @@ $transactions = $dataProvider->getModels();
                 <li class="page-item"><?= Html::a((string)$pageCount, $pageRoute($pageCount - 1), ['class' => 'page-link', 'style' => $btnStyle]) ?></li>
             <?php endif; ?>
             <li class="page-item<?= $nextDisabled ? ' disabled' : '' ?>">
-                <?= Html::a('›', $nextDisabled ? '#' : $pageRoute($currentPage + 1), ['class' => 'page-link', 'style' => $btnStyle]) ?>
+                <?= $nextDisabled
+                    ? Html::tag('span', '›', ['class' => 'page-link', 'style' => $btnStyle, 'aria-hidden' => 'true'])
+                    : Html::a('›', $pageRoute($currentPage + 1), ['class' => 'page-link', 'style' => $btnStyle, 'aria-label' => Yii::t('app', 'Next page')]) ?>
             </li>
         </ul>
     </nav>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\models;
 
+use Yii;
 use yii\db\ActiveRecord;
 
 /**
@@ -29,6 +30,58 @@ class NewsItem extends ActiveRecord
     public const CAT_FRIENDLY   = 'friendly';
     public const CAT_SYSTEM     = 'system';
     public const CAT_MESSAGE    = 'message';
+
+    /** Bootstrap icon per category (filters, badges, and items without an emoji). */
+    private const CATEGORY_ICONS = [
+        'transfer'   => 'bi-arrow-left-right',
+        'match'      => 'bi-dribbble',
+        'staff'      => 'bi-briefcase',
+        'injury'     => 'bi-bandaid',
+        'discipline' => 'bi-card-text',
+        'finance'    => 'bi-cash-stack',
+        'friendly'   => 'bi-controller',
+        'system'     => 'bi-gear',
+        'message'    => 'bi-envelope',
+        'contract'   => 'bi-file-earmark-text',
+        'academy'    => 'bi-mortarboard',
+        'club'       => 'bi-shield',
+    ];
+
+    public static function categoryIcon(string $category): string
+    {
+        return self::CATEGORY_ICONS[$category] ?? 'bi-tag';
+    }
+
+    /** Issue #83: translated category name instead of the technical key. */
+    public static function categoryLabel(string $category): string
+    {
+        return match ($category) {
+            'transfer'   => Yii::t('app', 'Transfers'),
+            'match'      => Yii::t('app', 'Matches'),
+            'staff'      => Yii::t('app', 'Staff'),
+            'injury'     => Yii::t('app', 'Injuries'),
+            'discipline' => Yii::t('app', 'Discipline'),
+            'finance'    => Yii::t('app', 'Finance'),
+            'friendly'   => Yii::t('app', 'Friendlies'),
+            'system'     => Yii::t('app', 'System'),
+            'message'    => Yii::t('app', 'Messages'),
+            'contract'   => Yii::t('app', 'Contracts'),
+            'academy'    => Yii::t('app', 'Academy'),
+            'club'       => Yii::t('app', 'Club'),
+            default      => ucfirst($category),
+        };
+    }
+
+    /**
+     * Issue #83: some writers stored an icon name or a short code ("arrow-down", "FIN")
+     * instead of an emoji. Only a real emoji is shown as is; otherwise the category icon.
+     */
+    public function displayEmoji(): ?string
+    {
+        $icon = trim((string) $this->icon);
+
+        return $icon !== '' && preg_match('/^[\x20-\x7E]*$/', $icon) !== 1 ? $icon : null;
+    }
 
     public static function tableName(): string
     {

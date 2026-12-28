@@ -7,6 +7,7 @@ namespace app\controllers;
 use app\components\NewsService;
 use app\models\NewsItem;
 use Yii;
+use yii\data\Pagination;
 use yii\filters\AccessControl;
 use yii\web\Controller;
 use yii\web\Response;
@@ -26,21 +27,29 @@ class NewsController extends Controller
     public function actionIndex(): string
     {
         $userId   = Yii::$app->user->id;
-        $category = Yii::$app->request->get('category', '');
+        $category = (string) Yii::$app->request->get('category', '');
         NewsService::markAllRead($userId);
         // SIP-0213: the daily news mission. A no-op on days it was not drawn.
         \app\components\AchievementService::markDaily((int) $userId, 'news_read');
 
         $query = NewsItem::find()
-            ->where(['user_id' => $userId])
-            ->orderBy(['created_at' => SORT_DESC])
-            ->limit(200);
+            ->where(['user_id' => $userId]);
 
         if ($category !== '') {
             $query->andWhere(['category' => $category]);
         }
 
-        $items = $query->all();
+        // Issue #83: paginated instead of the latest 200 in one page.
+        $pagination = new Pagination([
+            'totalCount' => (int) (clone $query)->count(),
+            'pageSize' => 30,
+            'pageSizeParam' => false,
+        ]);
+        $items = $query
+            ->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC])
+            ->offset($pagination->offset)
+            ->limit($pagination->limit)
+            ->all();
 
         $grouped = [];
         foreach ($items as $item) {
@@ -60,6 +69,7 @@ class NewsController extends Controller
             'grouped'       => $grouped,
             'allCategories' => $allCategories,
             'activeCategory' => $category,
+            'pagination'    => $pagination,
         ]);
     }
 
