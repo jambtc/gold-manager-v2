@@ -209,6 +209,9 @@ func TestCreditMatchRevenueTxAlsoPaysSponsorWinBonus(t *testing.T) {
 	mock.ExpectExec(regexp.QuoteMeta("UPDATE stadium SET season_revenue")).
 		WithArgs(12000, sqlmock.AnyArg(), 5).
 		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT COALESCE(u.language, 'it-IT') FROM team t")).
+		WithArgs(10).
+		WillReturnRows(sqlmock.NewRows([]string{"language"}).AddRow("en-US"))
 	mock.ExpectExec(regexp.QuoteMeta("category, amount, description, created_at)")).
 		WithArgs(10, 12000, "Match revenue vs Bari", sqlmock.AnyArg()).
 		WillReturnResult(sqlmock.NewResult(1, 1))
@@ -290,8 +293,12 @@ func TestCreditMatchRevenueTxSubtractsActiveSeatDamageFromCapacity(t *testing.T)
 	mock.ExpectExec(regexp.QuoteMeta("UPDATE stadium SET season_revenue")).
 		WithArgs(114000, sqlmock.AnyArg(), 5).
 		WillReturnResult(sqlmock.NewResult(0, 1))
+	// Issue #83: an Italian home manager gets the description in Italian.
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT COALESCE(u.language, 'it-IT') FROM team t")).
+		WithArgs(10).
+		WillReturnRows(sqlmock.NewRows([]string{"language"}).AddRow("it-IT"))
 	mock.ExpectExec(regexp.QuoteMeta("category, amount, description, created_at)")).
-		WithArgs(10, 114000, "Match revenue vs Bari", sqlmock.AnyArg()).
+		WithArgs(10, 114000, "Incasso partita contro Bari", sqlmock.AnyArg()).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 
 	// Home win 1-0: sponsor win bonus lookup still runs, no active sponsor here.

@@ -57,7 +57,15 @@ class FriendlyController extends Controller
         FriendlyChallengeService::expirePendingChallenges();
         FriendlyChallengeService::syncPlayedStatus();
 
-        $myStanding = Standing::find()->with('competition')->where(['team_id' => $myTeam->id])->orderBy(['id' => SORT_DESC])->one();
+        // Issue #83: the league standing, never a Primavera row (youth tables also carry the club).
+        $leagueStanding = static fn(array $teamIds): array => Standing::find()->alias('s')
+            ->innerJoin(\app\models\Competition::tableName() . ' c', 'c.id = s.competition_id')
+            ->with('competition')
+            ->where(['s.team_id' => $teamIds, 'c.type' => 'league'])
+            ->orderBy(['c.season' => SORT_ASC, 's.id' => SORT_ASC])
+            ->indexBy('team_id')
+            ->all();
+        $myStanding = $leagueStanding([(int) $myTeam->id])[(int) $myTeam->id] ?? null;
         $myCountry = $myStanding?->competition->country_code ?? 'IT';
         $myTier = $myStanding ? (int) $myStanding->competition->tier : 3;
 
@@ -88,9 +96,10 @@ class FriendlyController extends Controller
         $proposedAt = FriendlyChallengeService::nextFriendlySlot();
         $myBusyThisWeek = FriendlyChallengeService::hasWeeklyFriendlyCommitment((int) $myTeam->id, $proposedAt);
 
+        $standingsByTeam = $teams === [] ? [] : $leagueStanding(array_map(static fn(Team $t): int => (int) $t->id, $teams));
         $teamData = [];
         foreach ($teams as $team) {
-            $standing = Standing::find()->with('competition')->where(['team_id' => $team->id])->one();
+            $standing = $standingsByTeam[(int) $team->id] ?? null;
             $strengthData = \app\components\FormationStrengthHelper::forTeam((int) $team->id);
             $overall = (int) ($strengthData['overall'] ?? 0);
 

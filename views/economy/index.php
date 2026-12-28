@@ -122,7 +122,7 @@ $sponsorBasisNote = $hasActiveSponsor
                     <div class="gm-card h-100">
                         <div class="text-muted-gm small mb-1"><?= Yii::t('app', 'Weekly cash flow') ?></div>
                         <div class="h3 mb-0 <?= $netBalance >= 0 ? 'text-success' : 'text-danger' ?>">
-                            <?= $netBalance >= 0 ? '+' : '' ?>€<?= number_format($netBalance, 0, ',', '.') ?>
+                            <?= Html::encode(\app\models\TeamTransaction::formatAmount((int) $netBalance)) ?>
                         </div>
                         <div class="text-muted-gm small mt-2"><?= Yii::t('app', 'Estimated income minus weekly expenses.') ?></div>
                     </div>
@@ -151,7 +151,7 @@ $sponsorBasisNote = $hasActiveSponsor
                     <div class="col-md-4 border-end border-secondary">
                         <div class="text-muted-gm small mb-1"><?= Yii::t('app', 'WEEKLY PROJECTION') ?></div>
                         <div class="h3 mb-0 <?= $netBalance >= 0 ? 'text-success' : 'text-danger' ?>">
-                            <?= $netBalance >= 0 ? '+' : '' ?>€<?= number_format($netBalance, 0, ',', '.') ?>
+                            <?= Html::encode(\app\models\TeamTransaction::formatAmount((int) $netBalance)) ?>
                         </div>
                     </div>
                     <div class="col-md-8 text-md-start ps-md-5">
@@ -172,7 +172,7 @@ $sponsorBasisNote = $hasActiveSponsor
                     <div class="col-md-4 border-end border-secondary">
                         <div class="text-muted-gm small mb-1"><?= Yii::t('app', 'ACTUAL (LAST 7 DAYS)') ?></div>
                         <div class="h3 mb-0 <?= $actualNet >= 0 ? 'text-success' : 'text-danger' ?>">
-                            <?= $actualNet >= 0 ? '+' : '' ?>€<?= number_format($actualNet, 0, ',', '.') ?>
+                            <?= Html::encode(\app\models\TeamTransaction::formatAmount((int) $actualNet)) ?>
                         </div>
                     </div>
                     <div class="col-md-8 text-md-start ps-md-5">
