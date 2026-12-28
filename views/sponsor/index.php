@@ -182,6 +182,9 @@ $this->params['breadcrumbs'][] = $this->title;
                     'options' => ['class' => 'pagination pagination-sm flex-wrap mb-0'],
                     'linkOptions' => ['class' => 'page-link'],
                     'pageCssClass' => 'page-item',
+                    'prevPageCssClass' => 'page-item prev',
+                    'nextPageCssClass' => 'page-item next',
+                    'disabledListItemSubTagOptions' => ['tag' => 'span', 'class' => 'page-link'],
                     'activePageCssClass' => 'active',
                     'disabledPageCssClass' => 'disabled',
                 ]) ?>
