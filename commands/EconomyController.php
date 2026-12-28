@@ -1900,8 +1900,9 @@ class EconomyController extends Controller
         $new->player_id       = $contract->player_id;
         $new->team_id         = $contract->team_id;
         $new->salary          = $newSalary;
+        // Issue #111: 2 stagioni esatte (s+1 e s+2), stesso calcolo dei rinnovi da pagina (#108).
         $new->season_start    = $season + 1;
-        $new->season_end      = $season + 1 + 2; // 2 stagioni, in linea col default di actionRenew
+        $new->season_end      = Contract::endSeasonFor($season + 1, 2);
         $new->status          = Contract::STATUS_ACTIVE;
         $new->release_clause  = null;
         $new->termination_fee = Contract::calcTerminationFee($newSalary, 2, 0.40);
