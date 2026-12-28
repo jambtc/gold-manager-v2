@@ -336,7 +336,8 @@ class ContractController extends Controller
         }
 
         $season = $this->currentSeason();
-        $fee = $contract->season_end <= $season ? 0 : $contract->currentTerminationFee($season);
+        // Issue #112: the last season pays its share too (no longer free).
+        $fee = $contract->currentTerminationFee($season);
         if ($fee > 0 && (int) $team->budget < $fee) {
             Yii::$app->session->setFlash('error', Yii::t('app', 'Insufficient budget. Termination fee: €{amount}.', [
                 'amount' => number_format($fee, 0, ',', '.'),

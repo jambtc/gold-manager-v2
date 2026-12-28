@@ -70,15 +70,20 @@ class Contract extends ActiveRecord
 
     /**
      * SIP-0091: Pro-rata termination fee due today.
+     *
+     * Issue #112: season_end is the contract's last season, so both the length and the
+     * seasons left count the current one. The ratio never exceeds 1 (a renewal signed
+     * before it starts costs the full fee, not more), the last season pays its share,
+     * and the fee is 0 only once the contract has ended.
      */
     public function currentTerminationFee(int $currentSeason): int
     {
         if ($this->termination_fee <= 0) {
             return 0;
         }
-        $originalLength = max(1, $this->season_end - $this->season_start);
-        $remaining = max(0, $this->season_end - $currentSeason);
-        return (int) max(0, round($this->termination_fee * ($remaining / $originalLength)));
+        $originalLength = max(1, $this->season_end - $this->season_start + 1);
+        $remaining = min($originalLength, max(0, $this->season_end - $currentSeason + 1));
+        return (int) round($this->termination_fee * ($remaining / $originalLength));
     }
 
     /**

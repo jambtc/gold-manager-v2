@@ -32,7 +32,7 @@ $durationLabel = static fn (int $s): string => Yii::t('app', '{n, plural, =1{# s
 $renewId = 'frmRenewPlayer' . $player->id;
 $offerId = 'frmOfferPlayer' . $player->id;
 $terminateId = 'frmTerminatePlayer' . $player->id;
-$terminationFee = $contract && $contract->season_end > $season ? $contract->currentTerminationFee($season) : 0;
+$terminationFee = $contract ? $contract->currentTerminationFee($season) : 0;
 ?>
 
 <div class="py-2">
