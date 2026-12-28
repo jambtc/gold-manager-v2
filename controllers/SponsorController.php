@@ -15,6 +15,7 @@ use Yii;
 use app\models\Team;
 use app\models\TeamSponsor;
 use app\models\TeamTransaction;
+use yii\data\Pagination;
 use yii\filters\VerbFilter;
 use yii\web\NotFoundHttpException;
 use yii\web\Controller;
@@ -65,11 +66,28 @@ class SponsorController extends Controller
         }
 
         $prestige = SponsorService::computeTeamPrestige($team);
-        $history = TeamSponsor::find()
-            ->with('sponsor')
+
+        // Issue #79: signed contracts and lapsed proposals in separate, paginated tabs.
+        $historyTab = Yii::$app->request->get('history') === 'lapsed' ? 'lapsed' : 'contracts';
+        $historyBase = TeamSponsor::find()
             ->where(['team_id' => $team->id])
-            ->andWhere(['not in', 'status', [TeamSponsor::STATUS_OFFERED]])
+            ->andWhere(['not in', 'status', [TeamSponsor::STATUS_OFFERED]]);
+        $lapsed = TeamSponsor::lapsedOfferCondition();
+        $historyCounts = [
+            'contracts' => (int) (clone $historyBase)->andWhere(['not', $lapsed])->count(),
+            'lapsed' => (int) (clone $historyBase)->andWhere($lapsed)->count(),
+        ];
+        $historyPagination = new Pagination([
+            'totalCount' => $historyCounts[$historyTab],
+            'pageSize' => 20,
+            'pageSizeParam' => false,
+        ]);
+        $history = (clone $historyBase)
+            ->andWhere($historyTab === 'lapsed' ? $lapsed : ['not', $lapsed])
+            ->with('sponsor')
             ->orderBy(['signed_at' => SORT_DESC, 'id' => SORT_DESC])
+            ->offset($historyPagination->offset)
+            ->limit($historyPagination->limit)
             ->all();
 
         return $this->render('index', [
@@ -77,6 +95,9 @@ class SponsorController extends Controller
             'activeSponsor' => $activeSponsor,
             'offers' => $offers,
             'history' => $history,
+            'historyTab' => $historyTab,
+            'historyCounts' => $historyCounts,
+            'historyPagination' => $historyPagination,
             'prestige' => $prestige,
         ]);
     }
