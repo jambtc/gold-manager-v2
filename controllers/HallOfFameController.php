@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
-use app\models\{CompetitionHonour, HallOfFameSearch};
+use app\components\TeamAccessTrait;
+use app\models\{Competition, CompetitionHonour, HallOfFameSearch, Standing};
 use Yii;
 use yii\data\ActiveDataProvider;
 use yii\db\Expression;
@@ -12,6 +13,8 @@ use yii\web\{BadRequestHttpException, Controller, NotFoundHttpException};
 
 final class HallOfFameController extends Controller
 {
+    use TeamAccessTrait;
+
     public function behaviors(): array
     {
         return ['access' => ['class' => AccessControl::class, 'rules' => [['allow' => true, 'roles' => ['@']]]],
@@ -34,7 +37,11 @@ final class HallOfFameController extends Controller
         uasort($series, static fn(array $a, array $b): int => [$a['country_code'], $a['tier'], $a['group_number'], $a['competition_name']]
             <=> [$b['country_code'], $b['tier'], $b['group_number'], $b['competition_name']]);
         if ($filter->series !== '' && !isset($series[$filter->series])) { throw new NotFoundHttpException(); }
-        $filter->series = $filter->series !== '' ? $filter->series : (array_key_first($series) ?? '');
+        if ($filter->series === '') {
+            // Issue #82: with no choice made, open on the manager's own league or national cup.
+            $own = $this->ownSeriesKey($filter);
+            $filter->series = $own !== null && isset($series[$own]) ? $own : (array_key_first($series) ?? '');
+        }
         $selected = (clone $query)->andWhere(['series_key' => $filter->series]);
         $latest = (clone $selected)->orderBy(['season' => SORT_DESC, 'id' => SORT_DESC])->asArray()->one();
         $seasons = (clone $selected)->select('season')->distinct()->orderBy(['season' => SORT_DESC])->column();
@@ -45,5 +52,23 @@ final class HallOfFameController extends Controller
             'titles' => new Expression('COUNT(*)')])->groupBy('winner_identity')->orderBy(['titles' => SORT_DESC, 'winner_name' => SORT_ASC])->limit(15)->asArray()->all();
         $countries = CompetitionHonour::find()->select('country_code')->distinct()->where(['source_kind' => $filter->kind])->orderBy('country_code')->column();
         return $this->render('index', compact('filter', 'series', 'latest', 'seasons', 'provider', 'clubs', 'countries'));
+    }
+
+    /** Series key of the manager's current league (or national cup), when no filter narrows the list. */
+    private function ownSeriesKey(HallOfFameSearch $filter): ?string
+    {
+        if ($filter->country !== '' || $filter->tier !== '' || $filter->group !== '' || $filter->kind === 'champions') {
+            return null;
+        }
+        $team = $this->currentTeam();
+        $league = $team === null ? null : Competition::find()->alias('c')
+            ->innerJoin(Standing::tableName() . ' s', 's.competition_id = c.id')
+            ->where(['s.team_id' => $team->id, 'c.type' => 'league'])
+            ->one();
+        if ($league === null) {
+            return null;
+        }
+
+        return $filter->kind === 'league' ? 'league:' . $league->id : 'national:' . $league->country_code;
     }
 }
