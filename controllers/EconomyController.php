@@ -97,6 +97,13 @@ class EconomyController extends Controller
             (int) $team->id
         );
 
+        // Issue #86: say what the stadium estimate is based on, so a €0 row is explained.
+        $stadiumIncomeBasis = match (true) {
+            $nextLeagueFixture === null || $stadium === null => 'none',
+            (int) $nextLeagueFixture->home_team_id === (int) $team->id => 'home',
+            default => 'away',
+        };
+
         $sponsor = SponsorService::getActiveContractForTeam((int) $team->id);
         $weeklySponsorIncome = SponsorService::weeklyInstallment($sponsor);
         $weeklyTvRights = \app\components\TvRightsService::weeklyInstallment((int) $team->id);
@@ -129,7 +136,9 @@ class EconomyController extends Controller
             'staffWagesWeekly' => $staffWagesWeekly,
             'totalWagesWeekly' => $totalWagesWeekly,
             'weeklyStadiumIncome' => $weeklyStadiumIncome,
+            'stadiumIncomeBasis' => $stadiumIncomeBasis,
             'weeklySponsorIncome' => $weeklySponsorIncome,
+            'hasActiveSponsor' => $sponsor !== null,
             'weeklyTvRights' => $weeklyTvRights,
             'weeklyAmenityIncome' => $weeklyAmenityIncome,
             'stadiumMaintenance' => $stadiumMaintenance,

@@ -8,7 +8,9 @@ declare(strict_types=1);
 /** @var int $staffWagesWeekly */
 /** @var int $totalWagesWeekly */
 /** @var float $weeklyStadiumIncome */
+/** @var string $stadiumIncomeBasis 'home' | 'away' | 'none': next league match the stadium estimate is based on */
 /** @var float $weeklySponsorIncome */
+/** @var bool $hasActiveSponsor */
 /** @var int $weeklyTvRights */
 /** @var int $weeklyAmenityIncome */
 /** @var int $stadiumMaintenance */
@@ -34,6 +36,15 @@ $cashBalance = (int) $team->budget;
 $academyBudget = (int) $team->academy_budget;
 $debtWarning = $cashBalance < 0;
 $actualNet = $actualIncome - $actualExpenses;
+// Issue #86: the projection names its real basis instead of assuming a home match and a sponsor.
+$stadiumBasisNote = match ($stadiumIncomeBasis) {
+    'home' => Yii::t('app', 'Stadium: next league match at home, 70% attendance.'),
+    'away' => Yii::t('app', 'Stadium: no gate receipts, the next league match is away.'),
+    default => Yii::t('app', 'Stadium: no league match scheduled.'),
+};
+$sponsorBasisNote = $hasActiveSponsor
+    ? Yii::t('app', 'Sponsor: active contract.')
+    : Yii::t('app', 'Sponsor: none active.');
 ?>
 
 <div class="economy-index">
@@ -145,7 +156,8 @@ $actualNet = $actualIncome - $actualExpenses;
                     </div>
                     <div class="col-md-8 text-md-start ps-md-5">
                         <p class="text-muted-gm small mb-0">
-                            <?= Yii::t('app', 'Based on current wages and estimated revenues (stadium at 70% and active sponsor), weekly cash flow is') ?> <?= $netBalance >= 0 ? '<span class="text-success fw-bold">' . Yii::t('app', 'Positive') . '</span>' : '<span class="text-danger fw-bold">' . Yii::t('app', 'Negative') . '</span>' ?>.
+                            <?= Yii::t('app', 'Based on current wages and estimated revenues, weekly cash flow is') ?> <?= $netBalance >= 0 ? '<span class="text-success fw-bold">' . Yii::t('app', 'Positive') . '</span>' : '<span class="text-danger fw-bold">' . Yii::t('app', 'Negative') . '</span>' ?>.
+                            <?= Html::encode($stadiumBasisNote) ?> <?= Html::encode($sponsorBasisNote) ?>
                             <?= Yii::t('app', 'Cash balance and academy budget are separate ledgers.') ?>
                         </p>
                     </div>
@@ -184,11 +196,15 @@ $actualNet = $actualIncome - $actualExpenses;
                 <h3 class="h5 mb-4 text-white"><i class="bi bi-arrow-down-left text-success"></i> <?= Yii::t('app', 'Estimated Revenue (Week)') ?></h3>
                 <ul class="attribute-list">
                     <li>
-                        <span class="text-muted-gm"><?= Yii::t('app', 'Stadium Revenue (Est.)') ?></span>
+                        <span class="text-muted-gm"><?= Yii::t('app', 'Stadium Revenue (Est.)') ?>
+                            <?php if ($stadiumIncomeBasis !== 'home'): ?><small class="d-block"><?= Html::encode($stadiumIncomeBasis === 'away' ? Yii::t('app', 'Next league match is away') : Yii::t('app', 'No league match scheduled')) ?></small><?php endif ?>
+                        </span>
                         <span class="text-white fw-bold">€<?= number_format($weeklyStadiumIncome, 0, ',', '.') ?></span>
                     </li>
                     <li>
-                        <span class="text-muted-gm"><?= Yii::t('app', 'Official Sponsor') ?></span>
+                        <span class="text-muted-gm"><?= Yii::t('app', 'Official Sponsor') ?>
+                            <?php if (!$hasActiveSponsor): ?><small class="d-block"><a href="<?= Url::to(['/sponsor/index']) ?>"><?= Yii::t('app', 'No active sponsor') ?></a></small><?php endif ?>
+                        </span>
                         <span class="text-white fw-bold">€<?= number_format($weeklySponsorIncome, 0, ',', '.') ?></span>
                     </li>
                     <li>

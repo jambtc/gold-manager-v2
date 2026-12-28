@@ -63,8 +63,10 @@ if (!empty($pendingOffers)) {
             </h2>
             <div class="bank-offer">
                 <div>
-                    <div class="bank-offer-name"><?= Html::encode($featuredOffer->bank->name ?? '?') ?></div>
-                    <div class="bank-offer-type"><?= Html::encode($featuredOffer->bank !== null ? $featuredOffer->bank->typeLabel() : '') ?></div>
+                    <?php /** @var \app\models\Bank|null $featuredBank the relation can be missing although @property says otherwise (#94) */
+                    $featuredBank = $featuredOffer->bank; ?>
+                    <div class="bank-offer-name"><?= Html::encode($featuredBank->name ?? '?') ?></div>
+                    <div class="bank-offer-type"><?= Html::encode($featuredBank !== null ? $featuredBank->typeLabel() : '') ?></div>
                     <div class="bank-offer-expires">
                         <i class="bi bi-clock-history me-1"></i><?= Yii::t('app', 'Expires in {n, plural, one{# day} other{# days}}', ['n' => $featuredDaysLeft]) ?>
                     </div>
@@ -84,11 +86,11 @@ if (!empty($pendingOffers)) {
                 </dl>
                 <div class="bank-offer-actions">
                     <?= Html::beginForm(['/bank/accept'], 'post') ?>
-                        <?= Html::hiddenInput('offer_id', $featuredOffer->id) ?>
+                        <?= Html::hiddenInput('offer_id', (string) $featuredOffer->id) ?>
                         <?= Html::submitButton('<i class="bi bi-check2 me-1"></i>' . Yii::t('app', 'Accept'), ['class' => 'btn btn-gold w-100']) ?>
                     <?= Html::endForm() ?>
                     <?= Html::beginForm(['/bank/reject'], 'post') ?>
-                        <?= Html::hiddenInput('offer_id', $featuredOffer->id) ?>
+                        <?= Html::hiddenInput('offer_id', (string) $featuredOffer->id) ?>
                         <?= Html::submitButton(Yii::t('app', 'Reject'), ['class' => 'btn btn-outline-secondary w-100']) ?>
                     <?= Html::endForm() ?>
                 </div>
@@ -113,7 +115,13 @@ if (!empty($pendingOffers)) {
         <div class="col-6 col-md-3">
             <div class="gm-card text-center py-3">
                 <div class="small text-muted-gm"><?= Yii::t('app', 'DSCR') ?></div>
-                <div class="h3 text-<?= $dscrColor ?>"><?= number_format($dscr, 2) ?></div>
+                <?php if ($weeklyDebt > 0): ?>
+                    <div class="h3 text-<?= $dscrColor ?>"><?= number_format($dscr, 2) ?></div>
+                <?php else: ?>
+                    <?php /* Issue #86: with no debt to service the ratio means nothing, so no red alarm. */ ?>
+                    <div class="h3 text-muted-gm">—</div>
+                    <div class="small text-muted-gm"><?= Yii::t('app', 'No debt') ?></div>
+                <?php endif ?>
             </div>
         </div>
         <div class="col-6 col-md-3">
@@ -248,11 +256,11 @@ if (!empty($pendingOffers)) {
                                 </table>
                                 <div class="d-flex gap-2">
                                     <?= Html::beginForm(['/bank/accept'], 'post') ?>
-                                        <?= Html::hiddenInput('offer_id', $offer->id) ?>
+                                        <?= Html::hiddenInput('offer_id', (string) $offer->id) ?>
                                         <?= Html::submitButton('✅ ' . Yii::t('app', 'Accept'), ['class' => 'btn btn-success btn-sm flex-fill']) ?>
                                     <?= Html::endForm() ?>
                                     <?= Html::beginForm(['/bank/reject'], 'post') ?>
-                                        <?= Html::hiddenInput('offer_id', $offer->id) ?>
+                                        <?= Html::hiddenInput('offer_id', (string) $offer->id) ?>
                                         <?= Html::submitButton('✕ ' . Yii::t('app', 'Reject'), ['class' => 'btn btn-outline-danger btn-sm flex-fill']) ?>
                                     <?= Html::endForm() ?>
                                 </div>
@@ -284,7 +292,7 @@ if (!empty($pendingOffers)) {
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label text-muted-gm"><?= Yii::t('app', 'Term (weeks)') ?></label>
-                                <?= Html::dropDownList('term_weeks', 52, [
+                                <?= Html::dropDownList('term_weeks', '52', [
                                     26  => '26 wk (~6 months)',
                                     52  => '52 wk (1 year)',
                                     78  => '78 wk (18 months)',
