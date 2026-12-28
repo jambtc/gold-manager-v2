@@ -24,6 +24,7 @@ final class StandingYouthAndHallOfFameDefaultsTest extends Unit
     private const YOUTH_NOW = 998262;
     private const YOUTH_OLD = 998263;
     private const OTHER_LEAGUE = 998264;
+    private const OLD_LEAGUE = 998265;
 
     protected function _before(): void
     {
@@ -43,6 +44,7 @@ final class StandingYouthAndHallOfFameDefaultsTest extends Unit
         $competitions = [
             [self::LEAGUE_ID, '_hof_own_league_', 'league', $season, 'ZZ', 3],
             [self::OTHER_LEAGUE, '_hof_other_league_', 'league', $season, 'AA', 1],
+            [self::OLD_LEAGUE, '_hof_old_league_', 'league', max(0, $season - 1), 'AB', 2],
             [self::YOUTH_NOW, '_youth_now_', 'youth', $season, 'ZZ', 3],
             [self::YOUTH_OLD, '_youth_old_', 'youth', max(0, $season - 1), 'ZZ', 3],
         ];
@@ -53,7 +55,8 @@ final class StandingYouthAndHallOfFameDefaultsTest extends Unit
                 'created_at' => $now, 'updated_at' => $now,
             ])->execute();
         }
-        foreach ([self::LEAGUE_ID, self::YOUTH_NOW] as $competitionId) {
+        // The old-season league row is inserted first, so an unordered query would pick it.
+        foreach ([self::OLD_LEAGUE, self::LEAGUE_ID, self::YOUTH_NOW] as $competitionId) {
             $db->createCommand()->insert('{{%standing}}', [
                 'competition_id' => $competitionId, 'team_id' => self::TEAM_ID, 'played' => 0, 'won' => 0,
                 'drawn' => 0, 'lost' => 0, 'goals_for' => 0, 'goals_against' => 0, 'points' => 0,
@@ -61,7 +64,7 @@ final class StandingYouthAndHallOfFameDefaultsTest extends Unit
             ])->execute();
         }
         // The other league sorts first (country AA): without the fix it would be the default.
-        foreach ([[self::OTHER_LEAGUE, 'AA', 1, '_hof_other_league_'], [self::LEAGUE_ID, 'ZZ', 3, '_hof_own_league_']] as [$id, $country, $tier, $name]) {
+        foreach ([[self::OTHER_LEAGUE, 'AA', 1, '_hof_other_league_'], [self::OLD_LEAGUE, 'AB', 2, '_hof_old_league_'], [self::LEAGUE_ID, 'ZZ', 3, '_hof_own_league_']] as [$id, $country, $tier, $name]) {
             $db->createCommand()->insert('{{%competition_honour}}', [
                 'source_kind' => 'league', 'source_id' => $id, 'season' => 1, 'series_key' => 'league:' . $id,
                 'competition_id' => $id, 'country_code' => $country, 'tier' => $tier, 'group_number' => 1,
@@ -129,7 +132,7 @@ final class StandingYouthAndHallOfFameDefaultsTest extends Unit
     private function cleanup(): void
     {
         $db = Yii::$app->db;
-        $ids = [self::LEAGUE_ID, self::OTHER_LEAGUE, self::YOUTH_NOW, self::YOUTH_OLD];
+        $ids = [self::LEAGUE_ID, self::OTHER_LEAGUE, self::OLD_LEAGUE, self::YOUTH_NOW, self::YOUTH_OLD];
         $db->createCommand()->delete('{{%competition_honour}}', ['competition_id' => $ids])->execute();
         $db->createCommand()->delete('{{%standing}}', ['competition_id' => $ids])->execute();
         $db->createCommand()->delete('{{%competition}}', ['id' => $ids])->execute();

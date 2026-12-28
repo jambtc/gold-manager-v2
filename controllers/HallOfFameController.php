@@ -64,6 +64,8 @@ final class HallOfFameController extends Controller
         $league = $team === null ? null : Competition::find()->alias('c')
             ->innerJoin(Standing::tableName() . ' s', 's.competition_id = c.id')
             ->where(['s.team_id' => $team->id, 'c.type' => 'league'])
+            // Review on #120: if an older league row survives, the most recent season wins.
+            ->orderBy(['c.season' => SORT_DESC, 's.id' => SORT_DESC])
             ->one();
         if ($league === null) {
             return null;
