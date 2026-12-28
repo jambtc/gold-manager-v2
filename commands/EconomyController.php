@@ -6457,7 +6457,7 @@ class EconomyController extends Controller
                 CpuAiDecision::TYPE_SPONSOR_BID        => $this->applyAiSponsorBid((int) $d->team_id, $payload, $season, $now),
                 CpuAiDecision::TYPE_CAPTAIN_SET        => $this->applyAiCaptain((int) $d->team_id, $payload),
                 CpuAiDecision::TYPE_CONTRACT_RENEW     => $this->applyAiContractRenew((int) $d->team_id, $payload, $season),
-                CpuAiDecision::TYPE_CONTRACT_TERMINATE => $this->applyAiContractTerminate((int) $d->team_id, $payload),
+                CpuAiDecision::TYPE_CONTRACT_TERMINATE => $this->applyAiContractTerminate((int) $d->team_id, $payload, $season, $now),
                 default                                 => throw new \DomainException('Unknown CPU AI decision type'),
             };
         } catch (\app\components\CpuAiNoOpException $e) {
@@ -6912,7 +6912,11 @@ class EconomyController extends Controller
         $new->save(false);
     }
 
-    private function applyAiContractTerminate(int $teamId, array $payload): void
+    /**
+     * Issue #115: a CPU team pays the termination fee like a human team (same pro-rata rule
+     * as ContractController::actionTerminate) and cannot terminate without the budget for it.
+     */
+    private function applyAiContractTerminate(int $teamId, array $payload, int $season, int $now): void
     {
         $playerId = self::resolveAiPlayerId($payload);
         if ($playerId <= 0) {
@@ -6928,15 +6932,45 @@ class EconomyController extends Controller
         if ($contract === null) {
             throw new \DomainException('Active contract does not belong to CPU team');
         }
-        $contract->status = Contract::STATUS_TERMINATED;
-        $contract->save(false, ['status']);
-
+        $team = Team::findOne($teamId);
+        if ($team === null) {
+            throw new \DomainException('CPU team not found');
+        }
+        $fee = $contract->currentTerminationFee($season);
+        if ((int) $team->budget < $fee) {
+            throw new \DomainException('Insufficient budget for contract termination');
+        }
         $player = Player::findOne($playerId);
-        if ($player) {
-            $player->team_id = null;
-            $player->number = null;
-            $player->save(false, ['team_id', 'number']);
-            FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
+
+        $tx = Yii::$app->db->beginTransaction();
+        try {
+            if ($fee > 0) {
+                $team->budget = (int) $team->budget - $fee;
+                $team->save(false, ['budget', 'updated_at']);
+                TeamTransaction::log(
+                    $teamId,
+                    TeamTransaction::CAT_CONTRACT_TERMINATION,
+                    -$fee,
+                    sprintf('Rescissione CPU AI %s', $player->name ?? ('#' . $playerId)),
+                    TeamTransaction::WALLET_BUDGET,
+                    $now
+                );
+            }
+            $contract->status = Contract::STATUS_TERMINATED;
+            $contract->save(false, ['status']);
+
+            if ($player) {
+                $player->team_id = null;
+                $player->number = null;
+                $player->save(false, ['team_id', 'number']);
+                FormationAvailabilityService::removePlayerFromFormations((int) $player->id);
+            }
+            $tx->commit();
+        } catch (\Throwable $e) {
+            if ($tx->isActive) {
+                $tx->rollBack();
+            }
+            throw $e;
         }
     }
 }
