@@ -114,7 +114,7 @@ $capNote = Yii::t('app', 'Raise capped: at most {factor}× the current salary pe
                             $expColor     = $urgencyColor($contract->season_end, $season);
                             $formId       = 'frm-renew-' . $player->id;
                             $termId       = 'frm-term-' . $player->id;
-                            $termFee      = $contract->season_end <= $season ? 0 : $contract->currentTerminationFee($season);
+                            $termFee      = $contract->currentTerminationFee($season);
                             // SIP-0307 lotto 2: same thresholds as $urgencyColor, extended to a row tint.
                             $rowClass     = $rem <= 0 ? 'contract-urgent-row' : ($rem === 1 ? 'contract-soon-row' : '');
                         ?>
