@@ -714,7 +714,7 @@ if ($opponentFlash) {
                             <div class="fm-eyebrow fm-eyebrow-gold"><?= Yii::t('app', 'Every lineup') ?></div>
                             <!-- Formazione -->
                             <div class="mb-2">
-                                <label class="form-label text-muted-gm small mb-1"><?= Yii::t('app', 'Formation') ?></label>
+                                <label class="form-label text-muted-gm small mb-1" for="auto-module"><?= Yii::t('app', 'Formation') ?></label>
                                 <div class="d-flex gap-1 align-items-center">
                                     <?php $moduleLabels = ['4-3-3w' => '4-3-3 WG', '4-4-2w' => '4-4-2 WG', '3-5-2w' => '3-5-2 WG', '4-2-3-1w' => '4-2-3-1 WG', '4-5-1w' => '4-5-1 WG', '3-4-3w' => '3-4-3 WG']; ?>
                                     <select id="auto-module" class="form-select form-select-sm bg-dark text-white border-secondary flex-grow-1">
@@ -748,7 +748,7 @@ if ($opponentFlash) {
                             </div>
                             <!-- Stile gara -->
                             <div class="mb-2">
-                                <label class="form-label text-muted-gm small mb-1">
+                                <label class="form-label text-muted-gm small mb-1" for="tactic-style-slider">
                                     <?= Yii::t('app', 'Match style') ?>
                                     <span id="tactic-style-label" class="text-gold ms-1 fw-bold"><?= Html::encode($tacticOptions[$currentTactic]) ?></span>
                                 </label>
@@ -767,7 +767,7 @@ if ($opponentFlash) {
 
                             <!-- Effort in gara -->
                             <div class="mb-2">
-                                <label class="form-label text-muted-gm small mb-1">
+                                <label class="form-label text-muted-gm small mb-1" for="effort-level-input">
                                     <?= Yii::t('app', 'Effort') ?>
                                     <span id="effort-level-label" class="text-gold ms-1 fw-bold"><?= $currentEffortLevel ?>%</span>
                                 </label>
@@ -795,7 +795,7 @@ if ($opponentFlash) {
                             <div class="fm-advanced-inner">
                             <!-- Tattica allenata -->
                             <div class="mb-2">
-                                <label class="form-label text-muted-gm small mb-1"><?= Yii::t('app', 'Focus trained tactic') ?></label>
+                                <label class="form-label text-muted-gm small mb-1" for="trained-tactic"><?= Yii::t('app', 'Focus trained tactic') ?></label>
                                 <select id="trained-tactic" class="form-select form-select-sm bg-dark text-white border-secondary">
                                     <?php foreach ($trainedTactics as $key => $info): ?>
                                         <option value="<?= Html::encode($key) ?>" <?= $currentTrainedTactic === $key ? 'selected' : '' ?>>

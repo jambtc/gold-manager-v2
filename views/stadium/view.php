@@ -141,7 +141,7 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                 <!-- Campionato -->
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span style="font-size:.82rem;font-weight:700;color:#fff"><?= Yii::t('app', 'League') ?></span>
+                        <label for="comp-slider" style="font-size:.82rem;font-weight:700;color:#fff"><?= Yii::t('app', 'League ticket price') ?></label>
                         <span id="comp-display" style="font-size:1.2rem;font-weight:900;color:var(--gold)">€<?= $stadium->ticket_price ?></span>
                     </div>
                     <input type="range" name="ticket_price" id="comp-slider"
@@ -159,7 +159,7 @@ $stat = function (string $label, string $value, string $color = 'var(--text-prim
                 <!-- Amichevoli -->
                 <div class="mb-4 pt-3" style="border-top:1px solid var(--border)">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span style="font-size:.82rem;font-weight:700;color:#fff"><?= Yii::t('app', 'Friendlies') ?></span>
+                        <label for="friendly-slider" style="font-size:.82rem;font-weight:700;color:#fff"><?= Yii::t('app', 'Friendly ticket price') ?></label>
                         <span id="friendly-display" style="font-size:1.2rem;font-weight:900;color:var(--accent-blue)">€<?= $stadium->friendly_ticket_price ?></span>
                     </div>
                     <input type="range" name="friendly_ticket_price" id="friendly-slider"

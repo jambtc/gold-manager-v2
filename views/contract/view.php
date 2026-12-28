@@ -191,7 +191,7 @@ $terminationFee = $contract ? $contract->currentTerminationFee($season) : 0;
                     <input type="hidden" name="id" id="sellModalPlayerId" value="">
                     <div class="modal-body pt-3">
                         <div class="mb-3">
-                            <label class="text-muted-gm small d-block mb-1"><?= Yii::t('app', 'Asking price (€)') ?></label>
+                            <label class="text-muted-gm small d-block mb-1" for="sellModalFee"><?= Yii::t('app', 'Asking price (€)') ?></label>
                             <input type="number" name="asking_fee" id="sellModalFee"
                                 min="0" step="1000" value="0"
                                 class="form-control bg-dark text-white border-secondary">
@@ -225,7 +225,7 @@ $terminationFee = $contract ? $contract->currentTerminationFee($season) : 0;
                     <input type="hidden" name="transfer_type" value="loan">
                     <div class="modal-body pt-3">
                         <div class="mb-3">
-                            <label class="text-muted-gm small d-block mb-1"><?= Yii::t('app', 'Asking price (€)') ?></label>
+                            <label class="text-muted-gm small d-block mb-1" for="loanModalFee"><?= Yii::t('app', 'Asking price (€)') ?></label>
                             <input type="number" name="asking_fee" id="loanModalFee"
                                 min="0" step="1000" value="0"
                                 class="form-control bg-dark text-white border-secondary">

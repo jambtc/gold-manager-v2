@@ -101,6 +101,8 @@
 .academy-filter-form { gap: .5rem; flex-wrap: wrap; }
 .academy-filter-form .form-control,
 .academy-filter-form .form-select { width: 9.5rem; }
+/* Issue #84: "Potenziale minimo" was cut at 9.5rem. */
+.academy-filter-form .form-control { width: 11.5rem; }
 .academy-ai-form { justify-content: flex-end; }
 
 /* Candidate table with column bands (same treatment as web/bundles/team/view.css, lotto 2). */

@@ -156,9 +156,9 @@ $defaultFundAmount = max(1, min(10000, (int) $team->budget));
             <p class="text-muted-gm mb-0"><?= Yii::t('app', 'Filter the generated pool before asking the scout for an AI selection.') ?></p>
         </div>
         <form method="get" action="<?= Html::encode(Url::to(['/academy/scouting'])) ?>" class="academy-filter-form">
-            <?= Html::dropDownList('position', $position, $positions, ['class' => 'form-select form-select-sm']) ?>
-            <input type="number" name="min_ovr" min="0" max="99" value="<?= $minOverall > 0 ? $minOverall : '' ?>" class="form-control form-control-sm" placeholder="<?= Html::encode(Yii::t('app', 'Minimum OVR')) ?>">
-            <input type="number" name="min_potential" min="0" max="99" value="<?= $minPotential > 0 ? $minPotential : '' ?>" class="form-control form-control-sm" placeholder="<?= Html::encode(Yii::t('app', 'Minimum potential')) ?>">
+            <?= Html::dropDownList('position', $position, $positions, ['class' => 'form-select form-select-sm', 'aria-label' => Yii::t('app', 'Role')]) ?>
+            <input type="number" name="min_ovr" min="0" max="99" value="<?= $minOverall > 0 ? $minOverall : '' ?>" class="form-control form-control-sm" aria-label="<?= Html::encode(Yii::t('app', 'Minimum OVR')) ?>" placeholder="<?= Html::encode(Yii::t('app', 'Minimum OVR')) ?>">
+            <input type="number" name="min_potential" min="0" max="99" value="<?= $minPotential > 0 ? $minPotential : '' ?>" class="form-control form-control-sm" aria-label="<?= Html::encode(Yii::t('app', 'Minimum potential')) ?>" placeholder="<?= Html::encode(Yii::t('app', 'Minimum potential')) ?>">
             <button type="submit" class="btn btn-gold btn-sm"><?= Yii::t('app', 'Filter') ?></button>
             <?= Html::a(Yii::t('app', 'Reset'), ['/academy/scouting'], ['class' => 'btn btn-outline-secondary btn-sm']) ?>
         </form>

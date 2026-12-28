@@ -64,11 +64,11 @@ $legRound = $round <= $midRound ? $round : ($round - $midRound);
     <?php if ($totalRounds > 0): ?>
     <div class="d-flex align-items-center justify-content-between mb-3 gm-card py-2 px-3">
         <?php if ($urlPrev): ?>
-            <a href="<?= $urlPrev ?>" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-chevron-left"></i>
+            <a href="<?= $urlPrev ?>" class="btn btn-outline-secondary btn-sm" aria-label="<?= Html::encode(Yii::t('app', 'Previous matchday')) ?>">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
             </a>
         <?php else: ?>
-            <span class="btn btn-outline-secondary btn-sm disabled opacity-25"><i class="bi bi-chevron-left"></i></span>
+            <span class="btn btn-outline-secondary btn-sm disabled opacity-25" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
         <?php endif; ?>
 
         <div class="text-center">
@@ -85,11 +85,11 @@ $legRound = $round <= $midRound ? $round : ($round - $midRound);
         </div>
 
         <?php if ($urlNext): ?>
-            <a href="<?= $urlNext ?>" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-chevron-right"></i>
+            <a href="<?= $urlNext ?>" class="btn btn-outline-secondary btn-sm" aria-label="<?= Html::encode(Yii::t('app', 'Next matchday')) ?>">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </a>
         <?php else: ?>
-            <span class="btn btn-outline-secondary btn-sm disabled opacity-25"><i class="bi bi-chevron-right"></i></span>
+            <span class="btn btn-outline-secondary btn-sm disabled opacity-25" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
         <?php endif; ?>
     </div>
     <?php endif; ?>
