@@ -79,7 +79,7 @@ $footLbl = static fn(string $f): string => match ($f) {
         </h2>
         <?php foreach ($urgentLoanOffers as $urgentOffer):
             $uoPlayer = $urgentOffer->player;
-            $uoTeamName = $urgentOffer->fromTeam?->name ?? Yii::t('app', 'Unknown club');
+            $uoTeamName = $urgentOffer->fromTeam->name ?? Yii::t('app', 'Unknown club');
             $uoAmount = number_format((int) $urgentOffer->offered_fee, 0, ',', '.');
         ?>
         <div class="market-urgent-row">
@@ -115,23 +115,24 @@ $footLbl = static fn(string $f): string => match ($f) {
         <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width:220px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:.6rem;padding:.5rem 1rem">
             <i class="bi bi-search text-muted-gm"></i>
             <input type="text" name="q" value="<?= Html::encode($q) ?>"
+                   aria-label="<?= Html::encode(Yii::t('app', 'Search by name…')) ?>"
                    placeholder="<?= Yii::t('app', 'Search by name…') ?>"
                    class="bg-transparent border-0 text-white w-100"
                    style="outline:none;font-size:.9rem">
         </div>
         <?php $selStyle = 'background:#0f172a;border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.5rem .75rem;font-size:.85rem'; ?>
-        <select name="pos" style="<?= $selStyle ?>">
+        <select name="pos" aria-label="<?= Html::encode(Yii::t('app', 'Role')) ?>" style="<?= $selStyle ?>">
             <option value="" <?= $pos === '' ? 'selected' : '' ?> style="background:#0f172a"><?= Yii::t('app', 'Role') ?></option>
             <option value="GK" <?= $pos === 'GK' ? 'selected' : '' ?> style="background:#0f172a">GK</option>
             <option value="DF" <?= $pos === 'DF' ? 'selected' : '' ?> style="background:#0f172a">DF</option>
             <option value="MF" <?= $pos === 'MF' ? 'selected' : '' ?> style="background:#0f172a">MF</option>
             <option value="FW" <?= $pos === 'FW' ? 'selected' : '' ?> style="background:#0f172a">FW</option>
         </select>
-        <input type="number" name="min_skill" value="<?= (int) $minSkill ?>" min="0" max="99" placeholder="<?= Yii::t('app', 'Min OVR') ?>"
+        <input type="number" name="min_skill" value="<?= (int) $minSkill ?>" min="0" max="99" aria-label="<?= Html::encode(Yii::t('app', 'Min OVR')) ?>" placeholder="<?= Yii::t('app', 'Min OVR') ?>"
                style="width:100px;<?= $selStyle ?>">
-        <input type="number" name="max_fee" value="<?= (int) $maxFee ?>" min="0" placeholder="<?= Yii::t('app', 'Max price') ?>"
+        <input type="number" name="max_fee" value="<?= (int) $maxFee ?>" min="0" aria-label="<?= Html::encode(Yii::t('app', 'Max price')) ?>" placeholder="<?= Yii::t('app', 'Max price') ?>"
                style="width:130px;<?= $selStyle ?>">
-        <input type="number" name="max_age" value="<?= (int) $maxAge ?>" min="0" max="45" placeholder="<?= Yii::t('app', 'Max age') ?>"
+        <input type="number" name="max_age" value="<?= (int) $maxAge ?>" min="0" max="45" aria-label="<?= Html::encode(Yii::t('app', 'Max age')) ?>" placeholder="<?= Yii::t('app', 'Max age') ?>"
                style="width:100px;<?= $selStyle ?>">
         <button type="submit" class="btn btn-gold btn-sm px-4"><?= Yii::t('app', 'Filter') ?></button>
         <a href="<?= Html::encode(Url::to(['/transfer/loans'])) ?>" class="btn btn-outline-secondary btn-sm"><?= Yii::t('app', 'Reset') ?></a>
@@ -210,7 +211,7 @@ $footLbl = static fn(string $f): string => match ($f) {
                                     <?php if ($talents): ?>
                                         <div class="d-flex flex-wrap gap-1 align-items-center">
                                             <?php foreach ($talents as $tal): ?>
-                                                <?= UiIconHelper::renderTalentIcon((string) ($tal['code'] ?? ''), (string) ($tal['label'] ?? ''), (int) ($tal['level'] ?? 1), 12) ?>
+                                                <?= UiIconHelper::renderTalentIcon($tal['code'], $tal['label'], $tal['level'], 12) ?>
                                             <?php endforeach; ?>
                                         </div>
                                     <?php else: ?>
@@ -312,7 +313,7 @@ $footLbl = static fn(string $f): string => match ($f) {
                                         <span class="text-white small fw-bold"><?= Html::encode($p->name) ?></span>
                                     </div>
                                     <div class="text-muted-gm" style="font-size:.72rem">
-                                        <?= Yii::t('app', 'Loan from') ?> <?= Html::encode($loan->fromTeam?->name ?? '-') ?>
+                                        <?= Yii::t('app', 'Loan from') ?> <?= Html::encode($loan->fromTeam->name ?? '-') ?>
                                         · <?= Yii::t('app', 'Loan expires') ?> <?= $loan->loan_ends_at ? date('d/m/Y H:i', (int) $loan->loan_ends_at) : '—' ?>
                                     </div>
                                 </div>
@@ -334,7 +335,7 @@ $footLbl = static fn(string $f): string => match ($f) {
                                     <span class="text-white small fw-bold"><?= Html::encode($p->name) ?></span>
                                 </div>
                                 <div class="text-muted-gm" style="font-size:.72rem">
-                                    <?= Html::encode($offer->fromTeam?->name ?? '-') ?> · €<?= number_format((int) $offer->offered_fee, 0, ',', '.') ?>
+                                    <?= Html::encode($offer->fromTeam->name ?? '-') ?> · €<?= number_format((int) $offer->offered_fee, 0, ',', '.') ?>
                                     · <?= Yii::t('app', 'expires') ?> <?= date('d/m/Y H:i', (int) $offer->expires_at) ?>
                                 </div>
                             </div>

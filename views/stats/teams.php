@@ -9,9 +9,7 @@ declare(strict_types=1);
 /** @var array<int,string> $tierOptions */
 /** @var int[] $allSeasons */
 /** @var int|null $myTeamId */
-/** @var string $filterCountry */
-/** @var int $filterTier */
-/** @var string[] $countries */
+/** @var string $country */
 /** @var array<int,array<int,array<string,int>>> $teamStatistics */
 
 use app\components\CountryContext;
@@ -68,14 +66,14 @@ $selStyle = 'background:rgba(255,255,255,.05);border:1px solid var(--border);col
                     <option value="<?= $s ?>" <?= $s === $season ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'Season') ?> <?= $s ?></option>
                 <?php endforeach; ?>
             </select>
-            <select data-gm-nav-param="tier" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season])) ?>"
+            <select data-gm-nav-param="tier" aria-label="<?= Html::encode(Yii::t('app', 'Division')) ?>" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season])) ?>"
                 style="background:rgba(255,255,255,.05);border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.4rem .75rem;font-size:.82rem">
                 <option value="" <?= $tier === null ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'All divisions') ?></option>
                 <?php foreach ($tierOptions as $k => $label): ?>
                     <option value="<?= $k ?>" <?= $tier === (int) $k ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
                 <?php endforeach; ?>
             </select>
-            <select data-gm-nav-param="country" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season, 'tier' => $tier === null ? '' : (int) $tier])) ?>" style="<?= $selStyle ?>">
+            <select data-gm-nav-param="country" aria-label="<?= Html::encode(Yii::t('app', 'Country')) ?>" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season, 'tier' => $tier === null ? '' : (int) $tier])) ?>" style="<?= $selStyle ?>">
                 <option value="ALL" <?= $country === 'ALL' ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'All countries') ?></option>
                 <?php foreach (CountryContext::catalog() as $cc => $meta): ?>
                     <option value="<?= $cc ?>" <?= $country === $cc ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($meta['label']) ?></option>

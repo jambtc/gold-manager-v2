@@ -250,8 +250,9 @@ foreach ($players as $_p) {
                             <?php if ($showActions): ?>
                             <td class="text-end actions-col" style="position:sticky;right:0;background:var(--card-bg)">
                                 <div class="dropdown">
-                                    <button class="btn btn-link text-muted-gm p-0" data-bs-toggle="dropdown">
-                                        <i class="bi bi-three-dots-vertical"></i>
+                                    <button type="button" class="btn btn-link text-muted-gm p-0" data-bs-toggle="dropdown" aria-expanded="false"
+                                            aria-label="<?= Html::encode(Yii::t('app', 'Actions for {name}', ['name' => $player->name])) ?>">
+                                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark gm-card">
                                         <li><?= Html::a('<i class="bi bi-person-lines-fill"></i> ' . Yii::t('app', 'Details'), ['player/view', 'id' => $player->id, 'back' => Url::current()], ['class' => 'dropdown-item']) ?></li>

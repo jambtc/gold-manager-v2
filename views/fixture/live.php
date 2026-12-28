@@ -364,7 +364,7 @@ $strengthBadge = static fn(int $value): string => Html::tag('span', (string) $va
                             <span id="live-badge-offside" style="font-size:.64rem;border:1px solid rgba(255,255,255,.2);padding:.1rem .38rem;border-radius:.35rem"></span>
                         </div>
                         <div class="row mb-2">
-                            <label class="live-section-label">
+                            <label class="live-section-label" for="live-style-slider">
                                 <?= Yii::t('app', 'Match style') ?>
                                 <span id="live-style-label" class="text-gold ms-1 fw-bold"></span>
                             </label>
@@ -392,7 +392,7 @@ $strengthBadge = static fn(int $value): string => Html::tag('span', (string) $va
                             : $effortFromFormation;
                         ?>
                         <div class="row mb-2">
-                            <label class="live-section-label">
+                            <label class="live-section-label" for="live-effort-slider">
                                 <?= Yii::t('app', 'Effort') ?>
                                 <span id="live-effort-label" class="text-gold ms-1 fw-bold"><?= $initialEffort ?>%</span>
                             </label>

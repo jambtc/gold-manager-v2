@@ -143,12 +143,13 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
     // This is what keeps every slider's name, level, bar, control and value aligned in
     // the same columns down the whole group, instead of each row sizing itself
     // independently.
-    return '<div class="trn-g-name">' . $label . '</div>'
+    // Issue #84: the slider takes its accessible name from the visible row label.
+    return '<div class="trn-g-name" id="lbn_' . $name . '">' . $label . '</div>'
          . '<div class="trn-g-level">' . $levelCell . '</div>'
          . '<div class="trn-g-skillbar">' . $skillBar . '</div>'
          . '<div class="trn-g-cell"></div>'
          . '<div class="trn-g-desc">' . $desc . '</div>'
-         . '<div class="trn-g-control"><input type="range" class="trn-slider-input" name="' . $name . '" id="sl_' . $name . '" value="' . $val . '" min="0" max="100" step="5"'
+         . '<div class="trn-g-control"><input type="range" class="trn-slider-input" name="' . $name . '" id="sl_' . $name . '" aria-labelledby="lbn_' . $name . '" value="' . $val . '" min="0" max="100" step="5"'
          . ' data-current-skill="' . ((int) ($currentValue ?? 50)) . '"'
          . ' style="accent-color:' . $color . '"'
          . '></div>'

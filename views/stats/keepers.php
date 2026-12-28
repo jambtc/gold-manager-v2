@@ -37,13 +37,13 @@ $baseUrl = Url::to(['/stats/keepers']);
                     <option value="<?= $s ?>" <?= $s === $season ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'Season') ?> <?= $s ?></option>
                 <?php endforeach; ?>
             </select>
-            <select data-gm-nav-param="tier" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season, 'country' => $country])) ?>" style="<?= $selStyle ?>">
+            <select data-gm-nav-param="tier" aria-label="<?= Html::encode(Yii::t('app', 'Division')) ?>" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season, 'country' => $country])) ?>" style="<?= $selStyle ?>">
                 <option value="" <?= $tier === null ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'All divisions') ?></option>
                 <?php foreach ($tierOptions as $k => $label): ?>
                     <option value="<?= $k ?>" <?= $tier === (int) $k ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($label) ?></option>
                 <?php endforeach; ?>
             </select>
-            <select data-gm-nav-param="country" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season, 'tier' => $tier === null ? '' : (int) $tier])) ?>" style="<?= $selStyle ?>">
+            <select data-gm-nav-param="country" aria-label="<?= Html::encode(Yii::t('app', 'Country')) ?>" data-gm-nav-url="<?= Html::encode($baseUrl . '?' . http_build_query(['season' => $season, 'tier' => $tier === null ? '' : (int) $tier])) ?>" style="<?= $selStyle ?>">
                 <option value="ALL" <?= $country === 'ALL' ? 'selected' : '' ?> style="background:#1e293b"><?= Yii::t('app', 'All countries') ?></option>
                 <?php foreach (CountryContext::catalog() as $cc => $meta): ?>
                     <option value="<?= $cc ?>" <?= $country === $cc ? 'selected' : '' ?> style="background:#1e293b"><?= Html::encode($meta['label']) ?></option>

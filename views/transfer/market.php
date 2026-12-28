@@ -86,7 +86,7 @@ $marketMoney = static fn(int $amount): string => '€' . number_format($amount, 
 
 // Offerte inviate ancora aperte su cui un club rivale ha rilanciato.
 $marketOutbidOffers = array_values(array_filter($myOffersSent, static function (TransferOffer $offer) use ($marketNow): bool {
-    $rival = (int) ($offer->transfer?->rival_bid_amount ?? 0);
+    $rival = (int) ($offer->transfer->rival_bid_amount ?? 0);
     return $offer->status === TransferOffer::STATUS_PENDING
         && $offer->player !== null
         && $offer->transfer !== null
@@ -147,6 +147,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
         <?php foreach ($marketOutbidOffers as $outbidOffer):
             $ooPlayer = $outbidOffer->player;
             $ooTransfer = $outbidOffer->transfer;
+            /** @var \app\models\Team|null $ooTeam the club may have been deleted */
             $ooTeam = $outbidOffer->toTeam;
             $ooIsLoan = $ooTransfer->transfer_type === Transfer::TYPE_LOAN;
             $ooRivalAmount = (int) ($ooTransfer->rival_bid_amount ?? 0);
@@ -186,6 +187,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
         <?php foreach ($marketOutbidAuctions as $outbidAuction):
             $outbidBid = $outbidAuction['bid'];
             $obPool = $outbidAuction['pool'];
+            /** @var \app\models\Player|null $obPlayer the player may have left the pool */
             $obPlayer = $obPool->player;
             $obPlayerName = $obPlayer?->name ?: Yii::t('app', 'Auction #{id}', ['id' => (int) $outbidBid->market_ref_id]);
             $obPosition = $obPlayer?->position ?: 'MF';
@@ -253,12 +255,13 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
         <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width:220px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:.6rem;padding:.5rem 1rem">
             <i class="bi bi-search text-muted-gm"></i>
             <input type="text" name="q" value="<?= Html::encode($q) ?>"
+                   aria-label="<?= Html::encode(Yii::t('app', 'Search by name…')) ?>"
                    placeholder="<?= Yii::t('app', 'Search by name…') ?>"
                    class="bg-transparent border-0 text-white w-100"
                    style="outline:none;font-size:.9rem">
         </div>
         <?php $selStyle = 'background:#0f172a;border:1px solid var(--border);color:#fff;border-radius:.6rem;padding:.5rem .75rem;font-size:.85rem'; ?>
-        <select name="pos" style="<?= $selStyle ?>">
+        <select name="pos" aria-label="<?= Html::encode(Yii::t('app', 'Role')) ?>" style="<?= $selStyle ?>">
             <option value="" <?= $pos === '' ? 'selected' : '' ?> style="background:#0f172a"><?= Yii::t('app', 'Role') ?></option>
             <option value="GK" <?= $pos === 'GK' ? 'selected' : '' ?> style="background:#0f172a">GK</option>
             <option value="DF" <?= $pos === 'DF' ? 'selected' : '' ?> style="background:#0f172a">DF</option>
@@ -272,7 +275,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                title="<?= Html::encode(Yii::t('app', 'Minimum OVR')) ?>"
                placeholder="<?= Html::encode(Yii::t('app', 'Minimum OVR')) ?>"
                style="<?= $selStyle ?>;width:7.5rem">
-        <select name="type" style="<?= $selStyle ?>">
+        <select name="type" aria-label="<?= Html::encode(Yii::t('app', 'Listing type')) ?>" style="<?= $selStyle ?>">
             <option value="all"  <?= $listingType === 'all'  ? 'selected' : '' ?> style="background:#0f172a"><?= Yii::t('app', 'All') ?></option>
             <option value="free" <?= $listingType === 'free' ? 'selected' : '' ?> style="background:#0f172a"><?= Yii::t('app', 'Free agents') ?></option>
             <option value="sale" <?= $listingType === 'sale' ? 'selected' : '' ?> style="background:#0f172a"><?= Yii::t('app', 'For sale') ?></option>
@@ -530,8 +533,13 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                     <div class="d-flex justify-content-between align-items-center mt-2 px-2 pb-2">
                         <span class="text-muted-gm" style="font-size:.72rem"><?= Yii::t('app', 'Total') ?> <?= (int) $marketTotal ?> · <?= Yii::t('app', 'page') ?> <?= (int) $marketPage ?>/<?= (int) $marketPages ?></span>
                         <div class="btn-group btn-group-sm">
-                            <?= Html::a('<', $pagerUrl(['page' => max(1, (int) $marketPage - 1)]), ['class' => 'btn btn-outline-secondary' . ((int)$marketPage <= 1 ? ' disabled' : '')]) ?>
-                            <?= Html::a('>', $pagerUrl(['page' => min((int) $marketPages, (int) $marketPage + 1)]), ['class' => 'btn btn-outline-secondary' . ((int)$marketPage >= (int)$marketPages ? ' disabled' : '')]) ?>
+                            <?php /* Issue #84: named arrows; at the first/last page the arrow is not a link. */ ?>
+                            <?= (int) $marketPage <= 1
+                                ? Html::tag('span', '‹', ['class' => 'btn btn-outline-secondary disabled', 'aria-hidden' => 'true'])
+                                : Html::a('‹', $pagerUrl(['page' => (int) $marketPage - 1]), ['class' => 'btn btn-outline-secondary', 'aria-label' => Yii::t('app', 'Previous page')]) ?>
+                            <?= (int) $marketPage >= (int) $marketPages
+                                ? Html::tag('span', '›', ['class' => 'btn btn-outline-secondary disabled', 'aria-hidden' => 'true'])
+                                : Html::a('›', $pagerUrl(['page' => (int) $marketPage + 1]), ['class' => 'btn btn-outline-secondary', 'aria-label' => Yii::t('app', 'Next page')]) ?>
                         </div>
                     </div>
                 <?php endif; ?>
@@ -732,6 +740,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                 <?php foreach ($myOffersSent as $to):
                     $toPlayer = $to->player;
                     $toTransfer = $to->transfer;
+                    /** @var \app\models\Team|null $toTeam */
                     $toTeam = $to->toTeam;
                     if (!$toPlayer) { continue; }
                     $statusColors = [
@@ -741,7 +750,7 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                         TransferOffer::STATUS_WITHDRAWN=> ['bg' => 'rgba(100,116,139,.15)', 'color' => '#64748b', 'label' => Yii::t('app', 'Withdrawn')],
                     ];
                     $sc = $statusColors[$to->status] ?? $statusColors[TransferOffer::STATUS_PENDING];
-                    $rivalAmount = max(0, (int) ($toTransfer?->rival_bid_amount ?? 0));
+                    $rivalAmount = max(0, (int) ($toTransfer->rival_bid_amount ?? 0));
                     $isOutbid = $to->status === TransferOffer::STATUS_PENDING
                         && $rivalAmount > (int) $to->offered_fee;
                     $raiseIncrement = max(1000, (int) round($rivalAmount * 0.01, -3));
@@ -889,8 +898,8 @@ $hasMarketUrgent = $marketOutbidOffers !== [] || $marketOutbidAuctions !== [] ||
                     ?>
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom gap-3" style="border-color:var(--border)!important">
                         <div class="small min-w-0">
-                            <span class="text-white fw-bold"><?= Html::encode($historyPlayer?->name ?? Yii::t('app', 'Unknown player')) ?></span>
-                            <span class="text-muted-gm ms-2"><?= Html::encode($historyTeam?->name ?? Yii::t('app', 'Unknown club')) ?></span>
+                            <span class="text-white fw-bold"><?= Html::encode($historyPlayer->name ?? Yii::t('app', 'Unknown player')) ?></span>
+                            <span class="text-muted-gm ms-2"><?= Html::encode($historyTeam->name ?? Yii::t('app', 'Unknown club')) ?></span>
                             <?php if ($historyTransfer?->transfer_type === Transfer::TYPE_LOAN): ?>
                                 <span class="badge text-bg-secondary ms-1"><?= Yii::t('app', 'Loan') ?></span>
                             <?php else: ?>
