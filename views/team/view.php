@@ -241,7 +241,7 @@ foreach ($players as $_p) {
                             <td class="text-center team-grp-status text-danger" style="font-size:.78rem" title="<?= Html::encode(Yii::t('app', 'Injured: condition returns to 50% once healed.')) ?>">—<span class="visually-hidden"><?= Html::encode(Yii::t('app', 'Injured: condition returns to 50% once healed.')) ?></span></td>
                             <?php elseif (($condReason = $statusReasons[(int) $player->id]['condition'] ?? null) !== null): ?>
                             <?php /* Issue #87: below the bench floor the value needs its reason. */ ?>
-                            <td class="text-center team-grp-status" style="font-size:.78rem;color:<?= $fc((int) $player->condition) ?>" title="<?= Html::encode($condReason) ?>"><?= $skillTrend($player, 'condition_val', (int) $player->condition) ?> <i class="bi bi-info-circle team-status-reason" aria-hidden="true"></i><span class="visually-hidden"><?= Html::encode($condReason) ?></span></td>
+                            <td class="text-center text-nowrap team-grp-status" style="font-size:.78rem;color:<?= $fc((int) $player->condition) ?>" title="<?= Html::encode($condReason) ?>"><?= $skillTrend($player, 'condition_val', (int) $player->condition) ?> <i class="bi bi-info-circle team-status-reason" aria-hidden="true"></i><span class="visually-hidden"><?= Html::encode($condReason) ?></span></td>
                             <?php else: ?>
                             <td class="text-center team-grp-status" style="font-size:.78rem;color:<?= $fc((int) $player->condition) ?>"><?= $skillTrend($player, 'condition_val', (int) $player->condition) ?></td>
                             <?php endif; ?>
@@ -250,7 +250,7 @@ foreach ($players as $_p) {
                             $moraleReason = $statusReasons[(int) $player->id]['morale'] ?? null;
                             $moraleTitle = Yii::t('app', 'Morale: {value}/100', ['value' => $m]) . ($moraleReason !== null ? ' · ' . $moraleReason : '');
                             ?>
-                            <td class="text-center team-grp-status" style="font-size:.85rem" title="<?= Html::encode($moraleTitle) ?>"><span aria-hidden="true"><?= $m > 70 ? '😄' : ($m >= 40 ? '😐' : '😠') ?></span><?php if ($moraleReason !== null): ?> <i class="bi bi-info-circle team-status-reason" aria-hidden="true"></i><?php endif; ?><span class="visually-hidden"><?= Html::encode($moraleTitle) ?></span></td>
+                            <td class="text-center text-nowrap team-grp-status" style="font-size:.85rem" title="<?= Html::encode($moraleTitle) ?>"><span aria-hidden="true"><?= $m > 70 ? '😄' : ($m >= 40 ? '😐' : '😠') ?></span><?php if ($moraleReason !== null): ?> <i class="bi bi-info-circle team-status-reason" aria-hidden="true"></i><?php endif; ?><span class="visually-hidden"><?= Html::encode($moraleTitle) ?></span></td>
                             <td class="text-center team-grp-season" style="font-size:.78rem;font-weight:700;color:var(--gold)"><?= (int) $ss['goals'] ?></td>
                             <td class="text-center team-grp-season" style="font-size:.78rem"><?= (int) $ss['assists'] ?></td>
                             <td class="text-center team-grp-season" style="font-size:.78rem"><?= (int) $player->yellow_cards ?></td>
