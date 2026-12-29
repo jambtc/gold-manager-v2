@@ -20,11 +20,11 @@
     var SET_PIECE = { penalty_awarded: 1, freekick: 1, corner: 1 };
     var OUTCOME = { goal: 'goal', penalty_goal: 'goal', gk_save: 'save', penalty_saved: 'save', near_miss: 'miss', attack_attempt: 'miss', penalty_miss: 'miss' };
     var SET_PIECE_WAIT = 16;     // seconds a staged kick waits for its outcome before play resumes
-    // Open-play goal (#125): the event arrives as the move starts, then the stream brings the ball
-    // to the scorer near goal (about 4.5 s). He shoots once it is there, at the kick-off restart,
-    // or after this many seconds, whichever comes first.
-    var OPEN_GOAL_WAIT = 6;
-    var SHOT_RANGE = 30;         // metres from the goal line: the scorer is in shooting range
+    // Open-play shot (#125): a goal, save or near miss arrives as the move starts; the stream then
+    // brings the ball to the shooter, who has it about 4.5 s later (the engine's hand-off). The
+    // shot goes at the kick-off restart (goals) or once the shown frame is there, whichever first.
+    var SHOT_AT = 4.6 + DELAY_MS / 1000;
+    var OPEN_SHOT = { goal: 'goal', gk_save: 'save', near_miss: 'miss' };
     // Penalty shoot-out: the engine streams no positions at all, so the scene scripts it:
     // both teams in line on the halfway line, every kick at the same goal (+x).
     var SHOOTOUT_OUTCOME = { penalty_shootout_goal: 'goal', penalty_shootout_saved: 'save', penalty_shootout_miss: 'miss' };
@@ -75,7 +75,7 @@
         if (frame.centre_restart === true) {
             this.buf = []; this.snapBall = true;
             // the kick-off must not cut a goal that is still being shown
-            if (this.openGoal) { this.openGoal.restart = true; }
+            if (this.openShot) { this.openShot.restart = true; }
         }
         this.buf.push({ t: now, frame: frame });
         if (this.buf.length > MAX_SAMPLES) { this.buf.splice(0, this.buf.length - MAX_SAMPLES); }
@@ -150,20 +150,17 @@
             sp.t += dt;
             if (!sp.flight && !sp.shootout && sp.t > SET_PIECE_WAIT) { this.setPiece = sp = null; }
         }
-        var og = this.openGoal;
-        if (og && !og.struck) {
-            og.t += dt;
-            var dir = this.dir(og.side), sc = og.scorer.pos;
-            var atFeet = og.t > 0.3 && Math.hypot(sc.x - this.bp.x, sc.z - this.bp.z) < 2 &&
-                Math.abs(dir * HL - sc.x) < SHOT_RANGE;
-            if (atFeet || og.restart || og.t > OPEN_GOAL_WAIT) { this.shootOpenGoal(og); sp = this.setPiece; }
-        } else if (og && !(sp && sp.flight) && !this.cele) {
-            // the shot was cut short (shoot-out start, reconnect): never block the next goal
-            this.openGoal = og = null;
+        var os = this.openShot;
+        if (os && !os.struck) {
+            os.t += dt;
+            if (os.restart || os.t >= SHOT_AT) { this.shootOpenPlay(os); sp = this.setPiece; }
+        } else if (os && !(sp && sp.flight) && !this.cele) {
+            // the shot is over, or was cut short (shoot-out start): never block the next one
+            this.openShot = os = null;
         }
         // after the kick-off restart the stream already shows the teams back at the centre:
         // everyone holds until the shot is in and the celebration starts
-        var holding = !!(og && og.restart);
+        var holding = !!(os && os.restart);
         if (sp && sp.pickTaker && f && sp.t >= sp.pickAt) {
             // once the staged frame is on screen, the taker is the attacker nearest the ball
             var ball = toWorld(f.ball_x, f.ball_y, 'home');
@@ -195,11 +192,19 @@
         if (sp && sp.flight) { this.flySetPiece(sp, dt); } else if (f && !this.cele) { this.moveBall(f, dt); }
     };
 
-    // The open-play shot: same flight as a staged kick, from wherever the ball is now.
-    LiveDirector.prototype.shootOpenGoal = function (og) {
-        og.struck = true;
-        this.setPiece = { type: 'open_play', side: og.side, taker: og.scorer, t: 0, struck: false, flight: null };
-        this.strikeSetPiece('goal', og.ev, og.scorer);
+    // The open-play shot: same flight as a staged kick, from wherever the ball is now. The live
+    // event carries no player, so the shooter is the attacker with the ball at that moment.
+    LiveDirector.prototype.shootOpenPlay = function (os) {
+        os.struck = true;
+        var bp = this.bp;
+        var shooter = this.nearest(this.mates(os.side).filter(function (p) { return p.role !== 'GK' && p.group.visible; }), bp);
+        if (os.scorer && os.scorer.group.visible && os.scorer.pos.distanceTo(bp) < 3) { shooter = os.scorer; }
+        if (!shooter) {
+            if (os.outcome === 'save') { this.liveSave(os.side === 'home' ? 'away' : 'home'); }
+            return;
+        }
+        this.setPiece = { type: 'open_play', side: os.side, taker: shooter, t: 0, struck: false, flight: null };
+        this.strikeSetPiece(os.outcome, os.ev, os.outcome === 'goal' ? shooter : null);
     };
 
     // The staged kick: taker, ball and keeper act it out; the outcome is the engine's.
@@ -290,7 +295,7 @@
         if (fl.outcome === 'goal' && fl.scorer) {
             // a shoot-out kick is not a match goal: a short cheer, the next taker follows
             if (sp.shootout) { fl.scorer.play('Cheer', { full: true }); return; }
-            this.openGoal = null;
+            this.openShot = null;
             this.lastShooter = fl.scorer; this.celebrate(fl.scorer.team); this.pause = 7;
         }
     };
@@ -376,10 +381,12 @@
             if (staged) { this.strikeSetPiece('goal', ev, scorer || sp.taker); return; }
             // open play: celebrating now froze the scene on the build-up and the goal was never
             // seen (#125); the scorer shoots once the stream has brought him the ball
-            if (scorer && !this.cele && !this.openGoal) { this.openGoal = { side: side, scorer: scorer, ev: ev, t: 0, restart: false, struck: false }; }
+            this.queueOpenShot(ev, side, player && player.team === side ? player : null);
             return;
         }
         if (staged) { this.strikeSetPiece(OUTCOME[ev.type], ev, null); return; }
+        // a save or a near miss in open play: same wait, so the dive meets the real shot (#125)
+        if (OPEN_SHOT[ev.type] && this.queueOpenShot(ev, side, null)) { return; }
         if (ev.type === 'gk_save' || ev.type === 'penalty_saved' || ev.type === 'penalty_shootout_saved') {
             this.liveSave(side === 'home' ? 'away' : 'home');
             return;
@@ -387,6 +394,12 @@
         if ((ev.type === 'near_miss' || ev.type === 'attack_attempt') && player && !player.busy()) {
             player.play('Kick', { full: false });
         }
+    };
+
+    LiveDirector.prototype.queueOpenShot = function (ev, side, scorer) {
+        if (this.cele || this.openShot || this.shootout) { return false; }
+        this.openShot = { outcome: OPEN_SHOT[ev.type], side: side, scorer: scorer, ev: ev, t: 0, restart: false, struck: false };
+        return true;
     };
 
     // The keeper of the defending side dives toward the ball. In open play the stream has no
