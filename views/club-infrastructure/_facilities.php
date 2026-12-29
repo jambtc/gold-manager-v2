@@ -57,7 +57,7 @@ $acaRemaining = $team->seasonUpgradesRemaining($season, Team::UPGRADE_GROUP_ACAD
             </div>
             <div class="col-6 col-md-3">
                 <div style="font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem"><?= Yii::t('app', 'Daily freshness') ?></div>
-                <div style="font-size:1.2rem;font-weight:900;color:var(--accent-blue)">+<?= FormatHelper::dec($bonuses['freshBonus']) ?>/g</div>
+                <div style="font-size:1.2rem;font-weight:900;color:var(--accent-blue)">+<?= FormatHelper::dec($bonuses['freshBonus']) ?>/<?= Yii::t('app', 'd') ?></div>
             </div>
             <div class="col-6 col-md-3">
                 <div style="font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem"><?= Yii::t('app', 'Injury recovery') ?></div>

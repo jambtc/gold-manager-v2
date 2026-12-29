@@ -73,6 +73,9 @@
     const FOCUS_TACTIC_FIELDS = ['pressing','contropiede','possesso','palla_bassa','lancio_lungo','catenaccio','ampiezza_fasce','attacco_centrale'];
     const ORGANIZATION_TACTIC_FIELDS = ['marcatura_uomo','marcatura_zona','fuorigioco'];
     const ORGANIZATION_MAINTENANCE_LABEL = root.dataset.organizationMaintenanceLabel || '';
+    // Issue #131: translated per-day / per-week units, the same the view prints.
+    const UNIT_DAY = '/' + (root.dataset.unitDay || 'd');
+    const UNIT_WEEK = '/' + (root.dataset.unitWeek || 'wk');
     window.updateSlider = function(name, val) {
         val = parseInt(val) || 0;
         val = Math.max(0, Math.min(100, val));
@@ -124,20 +127,20 @@
             if (name === 'alloc_forma' || name === 'alloc_cond') {
                 var gymDelta = net >= 0 ? (net / 95.0) * (19.0 / 9.0) : (net / 5.0);
                 var sign = gymDelta >= 0 ? '+' : '';
-                proj.textContent = sign + dec(gymDelta, 1) + '/d';
+                proj.textContent = sign + dec(gymDelta, 1) + UNIT_DAY;
                 proj.style.color = gymDelta >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
             } else if (net > 0) {
                 var base = net / 95;
                 var slEl = document.getElementById('sl_' + name);
                 var skillVal = slEl ? parseInt(slEl.getAttribute('data-current-skill')) || 50 : 50;
                 var phaseMod = skillVal < 40 ? 1.35 : (skillVal < 80 ? 1.0 : 0.45);
-                proj.textContent = '+' + dec(base * phaseMod, 2) + '/w';
+                proj.textContent = '+' + dec(base * phaseMod, 2) + UNIT_WEEK;
                 proj.style.color = 'var(--accent-green)';
             } else if (net === 0) {
                 proj.textContent = '=';
                 proj.style.color = 'var(--text-secondary)';
             } else {
-                proj.textContent = '-' + dec(-net / 5 * 0.5, 2) + '/w';
+                proj.textContent = '-' + dec(-net / 5 * 0.5, 2) + UNIT_WEEK;
                 proj.style.color = 'var(--accent-red)';
             }
         }
