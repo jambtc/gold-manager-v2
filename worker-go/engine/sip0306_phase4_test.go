@@ -302,8 +302,10 @@ func TestApplyManMarking_PullsMarkerTowardAssignedOpponentOnly(t *testing.T) {
 	if !(marker.X > 0.2 && marker.X <= 0.3) {
 		t.Fatalf("marker should be pulled toward the opponent but clamped to its own line band, got x=%.3f", marker.X)
 	}
-	if !(marker.Y > 0.3) {
-		t.Fatalf("marker should be pulled toward the opponent's y, got y=%.3f", marker.Y)
+	// The away opponent's width is team-relative: 0.9 is y=0.1 on the pitch, so the home marker
+	// moves down from 0.3 toward it (#125: the old expectation sent him to the opposite flank).
+	if !(marker.Y < 0.3) {
+		t.Fatalf("marker should be pulled toward the opponent's flank (y=0.1 on the pitch), got y=%.3f", marker.Y)
 	}
 	if byID(3).X != 0.5 || byID(3).Y != 0.4 {
 		t.Fatalf("unassigned player must be untouched, got x=%.3f y=%.3f", byID(3).X, byID(3).Y)

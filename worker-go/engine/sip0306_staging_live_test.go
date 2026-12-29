@@ -73,6 +73,62 @@ func TestApplyCornerScrum_CrowdInsideThePenaltyAreaAndKeeperOnTheLine(t *testing
 	}
 }
 
+// Away widths are team-relative (mirrored), the ball's is absolute: worldY puts both on the pitch.
+func worldY(p PlayerPos) float64 { return teamWidth(p.Side, p.Y) }
+
+func TestAnchorPlayerToBall_AwayTakerStandsOnTheBallNotTheOppositeFlag(t *testing.T) {
+	frame := MatchFrame{BallX: 0.005, BallY: 0.01, Players: []PlayerPos{{ID: 7, Side: "away", X: 0.5, Y: 0.5}}}
+	anchorPlayerToBall(&frame, "away", 7)
+	if got := worldY(frame.Players[0]); math.Abs(got-0.01) > 1e-9 {
+		t.Fatalf("away taker should stand at the ball's flag (y=0.01 on the pitch), got %.3f", got)
+	}
+}
+
+func TestApplyManMarking_AwayMarkerFollowsHisManOnTheSameFlank(t *testing.T) {
+	frame := MatchFrame{Players: []PlayerPos{
+		{ID: 9, Side: "home", X: 0.6, Y: 0.2},  // home winger on the y=0.2 flank
+		{ID: 21, Side: "away", X: 0.7, Y: 0.5}, // away marker, team-relative width
+	}}
+	applyManMarking(&frame, "away", []SlotPos{{PlayerID: 21, Zone: 1052}}, map[int]int{21: 9})
+	marker, marked := frame.Players[1], frame.Players[0]
+	before := math.Abs(0.5 - 0.2)
+	if got := math.Abs(worldY(marker) - worldY(marked)); got >= before {
+		t.Fatalf("the marker must close in on his man's flank: width gap %.3f, was %.3f", got, before)
+	}
+}
+
+func TestApplyMidfieldDuelChallenge_AwayChallengerMeetsTheBallOnItsFlank(t *testing.T) {
+	away := []SlotPos{{PlayerID: 12, Zone: 1032}}
+	frame := MatchFrame{
+		BallX: 0.5, BallY: 0.8,
+		Players: []PlayerPos{
+			{ID: 1, Side: "home", X: 0.5, Y: 0.8},
+			{ID: 12, Side: "away", X: 0.55, Y: 0.5},
+		},
+	}
+	applyMidfieldDuelChallenge(&frame, "home", nil, away)
+	c := frame.Players[1]
+	if got := math.Hypot((c.X-0.5)*pitchLengthM, (worldY(c)-0.8)*pitchWidthM); got > 2 {
+		t.Fatalf("away challenger should meet the ball on the pitch, got %.1fm (world y %.2f)", got, worldY(c))
+	}
+}
+
+func TestApplyFreekickWall_AwayWallStandsInLineWithTheBall(t *testing.T) {
+	// home takes a free kick off-centre; the away wall must line up in front of the ball on the pitch
+	frame := MatchFrame{BallX: 0.78, BallY: 0.3, Players: []PlayerPos{
+		{ID: 21, Side: "away", X: 0.9, Y: 0.5},
+		{ID: 22, Side: "away", X: 0.9, Y: 0.4},
+		{ID: 23, Side: "away", X: 0.9, Y: 0.6},
+	}}
+	slots := []SlotPos{{PlayerID: 21, Zone: 1052}, {PlayerID: 22, Zone: 1054}, {PlayerID: 23, Zone: 1055}}
+	applyFreekickWall(&frame, "away", slots)
+	for _, p := range frame.Players {
+		if math.Abs(worldY(p)-0.3) > 0.05 {
+			t.Fatalf("wall player %d should stand in line with the ball (y 0.3 on the pitch), got %.2f", p.ID, worldY(p))
+		}
+	}
+}
+
 func TestApplyMidfieldDuelChallenge_PicksTheDefenderWhoCanReachTheBall(t *testing.T) {
 	// Home attacks with the ball at 0.47: the nearest away player is a forward whose band ends at
 	// x=0.4 (7.3m short), the midfielder further away can actually reach the ball.

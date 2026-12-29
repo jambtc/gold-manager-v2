@@ -505,10 +505,21 @@ func anchorPlayerToBall(frame *MatchFrame, side string, playerID int) {
 	}
 	for i := range frame.Players {
 		if frame.Players[i].ID == playerID && frame.Players[i].Side == side {
-			frame.Players[i].X, frame.Players[i].Y = frame.BallX, frame.BallY
+			frame.Players[i].X, frame.Players[i].Y = frame.BallX, teamWidth(side, frame.BallY)
 			return
 		}
 	}
+}
+
+// teamWidth converts between the ball's absolute width and a side's own, team-relative player
+// width (the away side's is mirrored, as in anchorBallToPlayer); it is its own inverse. Measured
+// live 2026-12-29 (#125): staging that compared an away player's width with the ball's or with
+// a home player's sent the away player to the opposite flank -- man markers 35m from their man.
+func teamWidth(side string, y float64) float64 {
+	if side == "away" {
+		return 1 - y
+	}
+	return y
 }
 
 // applyFreekickWall lines up to 3 of the defending side's own back-line players between the ball
@@ -538,7 +549,7 @@ func applyFreekickWall(frame *MatchFrame, defendingSide string, defendingSlots [
 		for i := range frame.Players {
 			if frame.Players[i].ID == slot.PlayerID && frame.Players[i].Side == defendingSide {
 				frame.Players[i].X = wallX
-				frame.Players[i].Y = clampFloat(frame.BallY+offsets[placed], 0.02, 0.98)
+				frame.Players[i].Y = clampFloat(teamWidth(defendingSide, frame.BallY)+offsets[placed], 0.02, 0.98)
 				placed++
 				break
 			}
@@ -789,8 +800,11 @@ func applyManMarking(frame *MatchFrame, side string, slots []SlotPos, markings m
 			continue // marked opponent not on the pitch this frame (subbed off, sent off, ...)
 		}
 		low, high := lineBounds(lineForZone(zoneFor(frame.Players[i].ID)), side)
-		frame.Players[i].X = clampFloat(frame.Players[i].X+pullX*(frame.Players[markedIdx].X-frame.Players[i].X), low, high)
-		frame.Players[i].Y = clampFloat(frame.Players[i].Y+pullY*(frame.Players[markedIdx].Y-frame.Players[i].Y), 0.02, 0.98)
+		marked := frame.Players[markedIdx]
+		// the marked opponent's width in the marker's own team-relative terms
+		targetY := teamWidth(side, teamWidth(marked.Side, marked.Y))
+		frame.Players[i].X = clampFloat(frame.Players[i].X+pullX*(marked.X-frame.Players[i].X), low, high)
+		frame.Players[i].Y = clampFloat(frame.Players[i].Y+pullY*(targetY-frame.Players[i].Y), 0.02, 0.98)
 	}
 }
 
@@ -831,6 +845,7 @@ func applyMidfieldDuelChallenge(frame *MatchFrame, attackingSide string, home, a
 	// Measured live 2026-12-29: the nearest defender was often a forward whose band stops short of
 	// the ball, so the "challenge" ended 7.3m away. The challenger is now whoever gets closest to
 	// the ball after the same bounded pull, usually a midfielder whose band contains it.
+	ballY := teamWidth(defendingSide, frame.BallY) // the ball's width in the challenger's own terms
 	best := -1
 	var bestDist, bestX, bestY float64
 	for i := range frame.Players {
@@ -840,8 +855,8 @@ func applyMidfieldDuelChallenge(frame *MatchFrame, attackingSide string, home, a
 		}
 		low, high := lineBounds(lineForZone(zoneOf(p.ID)), defendingSide)
 		x := clampFloat(p.X+pull*(targetX-p.X), low, high)
-		y := clampFloat(p.Y+pull*(frame.BallY-p.Y), 0.02, 0.98)
-		dx, dy := x-frame.BallX, y-frame.BallY
+		y := clampFloat(p.Y+pull*(ballY-p.Y), 0.02, 0.98)
+		dx, dy := x-frame.BallX, y-ballY
 		if dist := dx*dx + dy*dy; best < 0 || dist < bestDist {
 			best, bestDist, bestX, bestY = i, dist, x, y
 		}
