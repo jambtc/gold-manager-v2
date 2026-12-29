@@ -1140,25 +1140,8 @@ class AdminController extends Controller
 
         $season = SeasonHelper::currentLeagueSeason();
 
-        // Season goals/assists (same query team/view relies on).
-        $seasonStatsMap = [];
-        $seasonStatsRows = Yii::$app->db->createCommand(
-            'SELECT ps.player_id,
-                    COALESCE(SUM(ps.goals), 0)   AS goals,
-                    COALESCE(SUM(ps.assists), 0) AS assists
-             FROM {{%player_stat}} ps
-             JOIN {{%fixture}} f     ON f.id = ps.fixture_id
-             JOIN {{%competition}} c ON c.id = f.competition_id
-             WHERE ps.team_id = :teamId AND c.type = "league" AND c.season = :season
-             GROUP BY ps.player_id',
-            [':teamId' => $team->id, ':season' => $season]
-        )->queryAll();
-        foreach ($seasonStatsRows as $row) {
-            $seasonStatsMap[(int) $row['player_id']] = [
-                'goals'   => (int) $row['goals'],
-                'assists' => (int) $row['assists'],
-            ];
-        }
+        // Season goals/assists (same helper team/view relies on).
+        $seasonStatsMap = \app\components\SquadSeasonStats::goalsAssists((int) $team->id, $season);
 
         // Previous-day skill snapshot for the up/down trend arrows.
         $skillPreviousMap = [];

@@ -899,22 +899,10 @@ class EconomyController extends Controller
 
             // SIP-0232: minutes played in the rhythm window (any match type — league, friendly,
             // youth), used to drive the condition-as-match-rhythm model below.
-            $recentMinutes = [];
-            if (!empty($players)) {
-                $pidList = array_map(static fn(Player $p): int => (int) $p->id, $players);
-                $rhythmSince = $now - (\app\components\ConditionRhythmHelper::RHYTHM_WINDOW_DAYS * 86400);
-                $mrows = Yii::$app->db->createCommand(
-                    'SELECT ps.player_id, COALESCE(SUM(ps.minutes_played), 0) AS m
-                     FROM {{%player_stat}} ps
-                     JOIN {{%fixture}} f ON f.id = ps.fixture_id
-                     WHERE ps.player_id IN (' . implode(',', $pidList) . ')
-                       AND f.match_date >= ' . (int) $rhythmSince . '
-                     GROUP BY ps.player_id'
-                )->queryAll();
-                foreach ($mrows as $mr) {
-                    $recentMinutes[(int) $mr['player_id']] = (int) $mr['m'];
-                }
-            }
+            $recentMinutes = \app\components\ConditionRhythmHelper::recentMinutes(
+                array_map(static fn(Player $p): int => (int) $p->id, $players),
+                $now
+            );
 
             $activeFormation = Formation::find()
                 ->where(['team_id' => $team->id, 'is_active' => 1])

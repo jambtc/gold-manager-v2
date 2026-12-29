@@ -79,6 +79,36 @@ final class ConditionRhythmHelper
         return max(0, $after);
     }
 
+    /**
+     * Minutes each player played in the rhythm window, all match types.
+     *
+     * @param int[] $playerIds
+     * @return array<int,int> player id => minutes (players with none are absent)
+     */
+    public static function recentMinutes(array $playerIds, int $now): array
+    {
+        $playerIds = array_values(array_filter(array_map('intval', $playerIds), static fn(int $id): bool => $id > 0));
+        if ($playerIds === []) {
+            return [];
+        }
+
+        $rows = (new \yii\db\Query())
+            ->select(['ps.player_id', 'm' => 'COALESCE(SUM(ps.minutes_played), 0)'])
+            ->from(['ps' => '{{%player_stat}}'])
+            ->innerJoin(['f' => '{{%fixture}}'], 'f.id = ps.fixture_id')
+            ->where(['ps.player_id' => $playerIds])
+            ->andWhere(['>=', 'f.match_date', $now - (self::RHYTHM_WINDOW_DAYS * 86400)])
+            ->groupBy(['ps.player_id'])
+            ->all();
+
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int) $row['player_id']] = (int) $row['m'];
+        }
+
+        return $out;
+    }
+
     private static function floatEnv(string $key, float $default): float
     {
         $raw = trim((string) getenv($key));

@@ -257,6 +257,7 @@ class TrainingController extends Controller
             $v = max(0, min(100, $v));
             $allocs[$field] = $v;
         }
+        $allocs = TrainingPlayerHelper::applyRoleLimits($allocs, (string) $player->position);
         $gymTotal = 0;
         foreach (TrainingPlayerHelper::GYM_FIELDS as $f) {
             $gymTotal += $allocs[$f] ?? 0;

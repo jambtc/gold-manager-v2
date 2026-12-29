@@ -64,28 +64,7 @@ class TeamController extends Controller
 
         $season = SeasonHelper::currentLeagueSeason();
 
-        $seasonStatsRows = Yii::$app->db->createCommand(
-            'SELECT
-                ps.player_id,
-                COALESCE(SUM(ps.goals), 0) AS goals,
-                COALESCE(SUM(ps.assists), 0) AS assists
-             FROM {{%player_stat}} ps
-             JOIN {{%fixture}} f ON f.id = ps.fixture_id
-             JOIN {{%competition}} c ON c.id = f.competition_id
-             WHERE ps.team_id = :teamId
-               AND c.type = "league"
-               AND c.season = :season
-             GROUP BY ps.player_id',
-            [':teamId' => $team->id, ':season' => $season]
-        )->queryAll();
-
-        $seasonStatsMap = [];
-        foreach ($seasonStatsRows as $row) {
-            $seasonStatsMap[(int) $row['player_id']] = [
-                'goals' => (int) $row['goals'],
-                'assists' => (int) $row['assists'],
-            ];
-        }
+        $seasonStatsMap = \app\components\SquadSeasonStats::goalsAssists((int) $team->id, $season);
 
         $skillPreviousMap = [];
         $playerIds = array_map(static fn(Player $player): int => (int) $player->id, $players);
@@ -147,6 +126,22 @@ class TeamController extends Controller
             }
         }
 
+        // Issue #87: the reason next to condition below the floor and morale in crisis.
+        $recentMinutes = \app\components\ConditionRhythmHelper::recentMinutes($playerIds, time());
+        $contracts = $playerIds === [] ? [] : \app\models\Contract::find()
+            ->where(['player_id' => $playerIds, 'status' => \app\models\Contract::STATUS_ACTIVE])
+            ->indexBy('player_id')
+            ->all();
+        $statusReasons = [];
+        foreach ($players as $player) {
+            $pid = (int) $player->id;
+            $minutes = $recentMinutes[$pid] ?? 0;
+            $statusReasons[$pid] = [
+                'condition' => \app\components\PlayerStatusReason::condition($player, $minutes),
+                'morale' => \app\components\PlayerStatusReason::morale($player, $contracts[$pid] ?? null, $season, $minutes),
+            ];
+        }
+
         return $this->render('view', [
             'team' => $team,
             'players' => $players,
@@ -154,6 +149,7 @@ class TeamController extends Controller
             'seasonStatsMap' => $seasonStatsMap,
             'season' => $season,
             'skillPreviousMap' => $skillPreviousMap,
+            'statusReasons' => $statusReasons,
         ]);
     }
 

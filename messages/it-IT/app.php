@@ -1720,7 +1720,6 @@ return [
     'Suggestion hidden.' => 'Suggerimento nascosto.',
     'Summer / Pre-Season' => 'Estiva / Pre-Season',
     'Suspended' => 'Squalificati',
-    'Suspended for' => 'Squalificato per',
     'Suspensions' => 'Squalifiche',
     'System' => 'Sistema',
     'TC' => 'TC',
@@ -2103,7 +2102,6 @@ return [
     'marking cancelled' => 'marcatura annullata',
     'markings assigned' => 'marcature assegnate',
     'match' => 'partita',
-    'match(es)' => 'gara/e',
     'matches' => 'partite',
     'matches played' => 'partite giocate',
     'min' => 'min',
@@ -3776,7 +3774,6 @@ return [
     'Foreclosed: sell it from the notice at the top' => 'Pignorato: vendilo dall\'avviso in cima',
     'Foreclosed asset sale' => 'Vendita asset pignorato',
     // Issue #42: Rosa a fine stagione
-    'Current season' => 'Stagione in corso',
     'Morale: {value}/100' => 'Morale: {value}/100',
     'Injured: condition returns to 50% once healed.' => 'Infortunato: la condizione torna al 50% alla guarigione.',
     // Issue #39: movimenti del consiglio
@@ -3860,4 +3857,12 @@ return [
     'Substituted' => 'Sostituiti',
     'Subbed off' => 'Uscito al',
     'Open player profile' => 'apri la scheda del giocatore',
+    'Injured for {weeks} week(s): cannot be lined up.' => 'Infortunato per {weeks} settimana/e: non può essere schierato.',
+    'Suspended for {matches} match(es): cannot be lined up.' => 'Squalificato per {matches} partita/e: non può essere schierato.',
+    'No match in the last {days} days: condition rises only by playing.' => 'Nessuna partita negli ultimi {days} giorni: la condizione sale solo giocando.',
+    'injured' => 'infortunato',
+    'contract ending this season' => 'contratto in scadenza a fine stagione',
+    'not playing' => 'non gioca',
+    'Low morale: wins and playing time raise it.' => 'Morale basso: lo alzano le vittorie e il tempo in campo.',
+    'Low morale: {causes}.' => 'Morale basso: {causes}.',
 ];

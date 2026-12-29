@@ -4,6 +4,15 @@
     color: #e5e7eb;
 }
 
+/* Issue #87: why an injured or suspended player cannot be lined up. */
+.gm-bench-unavailable {
+    margin: .2rem 0 0;
+    font-size: .62rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #fecaca;
+}
+
 .formation-scene { width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 6px; }
 .formation-scene canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
 .formation-scene canvas.formation-dragging { cursor: grabbing; }
