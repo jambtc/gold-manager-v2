@@ -543,8 +543,13 @@ if ($opponentFlash) {
                             );
                         }
                     ?>
-                        <?php $isUnavailable = (($player->injury_weeks ?? 0) > 0) || (($player->suspended_matches ?? 0) > 0); ?>
+                        <?php
+                        // Issue #87: an unavailable player says why it cannot be lined up.
+                        $unavailableReason = \app\components\PlayerStatusReason::unavailable($player);
+                        $isUnavailable = $unavailableReason !== null;
+                        ?>
                         <div draggable="<?= $isUnavailable ? 'false' : 'true' ?>"
+                            <?= $isUnavailable ? 'aria-disabled="true"' : '' ?>
                             class="gm-bench-player"
                             id="player-btn-<?= $player->id ?>"
                             data-player-id="<?= $player->id ?>"
@@ -554,7 +559,7 @@ if ($opponentFlash) {
                                 box-shadow:<?= $isUnavailable ? 'inset 0 0 0 1px rgba(248,113,113,.18), 0 0 0 1px rgba(248,113,113,.12)' : 'none' ?>;
                                 border-radius:.6rem;padding:.5rem .65rem;margin-bottom:.3rem;
                                 cursor:<?= $isUnavailable ? 'not-allowed' : 'grab' ?>;display:flex;align-items:center;gap:.5rem;
-                                <?= $isUnavailable ? 'opacity:.62' : ($inFormation ? 'opacity:.65' : '') ?>">
+                                <?= $isUnavailable ? 'opacity:.8' : ($inFormation ? 'opacity:.65' : '') ?>">
                             <div style="flex-shrink:0"><?= $jersey($player->position, (int)$player->number, 0.5) ?></div>
                             <div style="flex:1;min-width:0">
                                 <!-- Row 1: position badge + name + check -->
@@ -601,13 +606,16 @@ if ($opponentFlash) {
                                             'grave' => '🚑',
                                             default => '🏥'
                                         }; ?>
-                                        <span title="<?= Yii::t('app', 'Injured') ?>: <?= $player->injury_type ?> (<?= $player->injury_weeks ?> <?= Yii::t('app', 'wk.') ?>)" style="font-size:.6rem;background:rgba(220,38,38,.18);color:#fca5a5;border-radius:.2rem;padding:.05rem .35rem;font-weight:700"><?= $injLabel ?> <?= $player->injury_weeks ?><?= Yii::t('app', 'wk.') ?></span>
+                                        <span title="<?= Html::encode((string) $unavailableReason) ?>" style="font-size:.6rem;background:rgba(220,38,38,.18);color:#fca5a5;border-radius:.2rem;padding:.05rem .35rem;font-weight:700"><?= $injLabel ?> <?= $player->injury_weeks ?><?= Yii::t('app', 'wk.') ?></span>
                                     <?php elseif (($player->suspended_matches ?? 0) > 0): ?>
-                                        <span title="<?= Yii::t('app', 'Suspended for') ?> <?= $player->suspended_matches ?> <?= Yii::t('app', 'match(es)') ?>" style="font-size:.6rem;background:rgba(220,38,38,.18);color:#f87171;border-radius:.2rem;padding:.05rem .35rem;font-weight:700">🚫 <?= Yii::t('app', 'SQ') ?></span>
+                                        <span title="<?= Html::encode((string) $unavailableReason) ?>" style="font-size:.6rem;background:rgba(220,38,38,.18);color:#f87171;border-radius:.2rem;padding:.05rem .35rem;font-weight:700">🚫 <?= Yii::t('app', 'SQ') ?></span>
                                     <?php elseif (($player->yellow_cards ?? 0) >= 2): ?>
                                         <span title="<?= $player->yellow_cards ?> <?= Yii::t('app', 'seasonal yellows — at risk of suspension') ?>" style="font-size:.6rem;background:rgba(245,158,11,.15);color:#fbbf24;border-radius:.2rem;padding:.05rem .35rem;font-weight:700">⚠️ <?= $player->yellow_cards ?>🟨</span>
                                     <?php endif; ?>
                                 </div>
+                                <?php if ($isUnavailable): ?>
+                                <p class="gm-bench-unavailable"><?= Html::encode((string) $unavailableReason) ?></p>
+                                <?php endif; ?>
                             </div>
                             <div style="flex-shrink:0;text-align:right">
                                 <div style="font-weight:900;font-size:.9rem;color:var(--gold)"><?= $player->getNaturalOverall() ?></div>

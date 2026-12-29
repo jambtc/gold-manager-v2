@@ -65,7 +65,8 @@ final class PlayerTalentCatalogTest extends \Codeception\Test\Unit
         $this->assertSame(20, $df['marcatura']);
         $this->assertSame(5, $df['velocita']);
         $this->assertSame(2, $df['visione']);
-        $this->assertSame(1, $df['riflessi']);
+        // Issue #87: the goalkeeper-only talent is never drawn for an outfield player.
+        $this->assertArrayNotHasKey('riflessi', $df);
         $this->assertSame(20, $mf['creativita']);
         $this->assertSame(5, $mf['dribbling']);
         $this->assertSame(2, $mf['marcatura']);

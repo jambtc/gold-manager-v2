@@ -349,12 +349,25 @@ final class PlayerAttributeHelper
         return self::TALENT_ROLE_CATALOG;
     }
 
+    /** Issue #87: talents the engine only reads for the goalkeeper. */
+    public const GOALKEEPER_ONLY_TALENTS = ['riflessi'];
+
+    /** Issue #87: an outfield player can never own a goalkeeper-only talent. */
+    public static function talentFitsPosition(string $code, string $position): bool
+    {
+        return strtoupper(trim($position)) === 'GK'
+            || !in_array($code, self::GOALKEEPER_ONLY_TALENTS, true);
+    }
+
     /** @return array<string,int> talent code => weighted draw value */
     public static function initialTalentWeightsForPosition(string $position): array
     {
         $affinities = self::TALENT_ROLE_CATALOG[strtoupper(trim($position))] ?? [];
         $weights = [];
         foreach (array_keys(self::talentDefinitions()) as $code) {
+            if (!self::talentFitsPosition($code, $position)) {
+                continue;
+            }
             $affinity = max(0, min(3, (int) ($affinities[$code] ?? 0)));
             $weights[$code] = self::TALENT_AFFINITY_WEIGHTS[$affinity];
         }

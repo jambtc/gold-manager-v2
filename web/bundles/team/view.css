@@ -121,6 +121,12 @@
 .team-view .team-grp-status {
     background: rgba(16, 185, 129, .03);
 }
+/* Issue #87: marks a value whose reason is in the cell title and in the hidden text. */
+.team-view .team-status-reason {
+    font-size: .62rem;
+    color: var(--text-secondary);
+    vertical-align: .1em;
+}
 .team-view .team-grp-season {
     background: rgba(245, 158, 11, .03);
 }
