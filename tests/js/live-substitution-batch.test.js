@@ -11,10 +11,12 @@ const moduleSource = source.slice(source.lastIndexOf('(function () {', marker), 
 function load() {
     const roster = { starters: [], bench: [], phase: 'first_half', subs_used: 1, max_subs: 5,
         subs_pending: 1, subs_remaining: 3, pending_substitutions: [{ out_id: 99, in_id: 100, out_name: 'Queued out', in_name: 'Queued in' }] };
-    const nodes = new Map(), cards = [], calls = [];
+    const nodes = new Map(), cards = [], calls = [], gets = [];
     function node(id) {
-        if (!nodes.has(id)) nodes.set(id, { id, innerHTML: '', textContent: '', style: {}, disabled: false,
-            handlers: {}, attrs: {}, classList: { toggle() {} }, addEventListener(type, handler) { this.handlers[type] = handler; },
+        if (!nodes.has(id)) nodes.set(id, { id, innerHTML: '', textContent: '', style: {}, disabled: false, hidden: true,
+            handlers: {}, attrs: {}, classes: new Set(),
+            classList: { toggle(name, on) { const self = nodes.get(id); if (on) self.classes.add(name); else self.classes.delete(name); } },
+            addEventListener(type, handler) { this.handlers[type] = handler; },
             setAttribute(key, value) { this.attrs[key] = value; }, getAttribute(key) { return this.attrs[key]; }, querySelector() { return this.badge; } });
         return nodes.get(id);
     }
@@ -31,16 +33,17 @@ function load() {
         removeSubPair: 'Remove {out} / {in}', substitutionRetry: 'Retry same selection' } },
         crypto: { getRandomValues: bytes => bytes.fill(42) } };
     const document = { getElementById: node, querySelectorAll: selector => selector.includes('sub-player-card') ? cards : [] };
-    const modal = { show() {}, hide() { node('subModal').handlers['hidden.bs.modal'](); } };
     const hook = '    function bindSubstitutionUiActions() {';
     const instrumented = moduleSource.replace(hook, `    window.__draft = { card: playerCard, state: function () {
         return { pairs: subPairs, out: selectedOut, request: subRequestId, sending: subSending }; } };\n` + hook);
-    vm.runInNewContext(instrumented, { window, document, Uint8Array, bootstrap: { Modal: { getOrCreateInstance: () => modal, getInstance: () => modal } },
-        fetch: (url, options) => { if (!options?.method) return Promise.resolve({ ok: true, json: () => Promise.resolve(roster) });
+    node('starters-list');
+    vm.runInNewContext(instrumented, { window, document, Uint8Array,
+        fetch: (url, options) => { if (!options?.method) { gets.push(url); return Promise.resolve({ ok: true, json: () => Promise.resolve(roster) }); }
             calls.push(options); return post(options); } });
-    return { window, calls, roster, nodes, card: id => node(`card-${id}`), state: window.__draft.state, post: handler => { post = handler; } };
+    return { window, calls, gets, roster, nodes, card: id => node(`card-${id}`), state: window.__draft.state, post: handler => { post = handler; } };
 }
-async function open(h) { h.window.openSubModal(); await new Promise(setImmediate); }
+// The strip loads the squad on its own when the page opens: no modal to open first.
+async function open(h) { await new Promise(setImmediate); }
 function pair(h, out, incoming) { h.window.selectSubPlayer(h.card(out)); h.window.selectSubPlayer(h.card(incoming)); }
 
 test('multiple pairs, provisional toggle, central X, maximum and duplicate guards', async () => {
@@ -74,15 +77,46 @@ test('one POST carries ordered batch, CSRF and stable retry key; pending send lo
     assert.equal(new URLSearchParams(h.calls[1].body).get('request_id'), first.get('request_id'));
 });
 
-test('server rejection preserves draft; dismissal clears it; labels and summaries escape names', async () => {
+test('server rejection preserves draft; Cancel clears it; labels and summaries escape names', async () => {
     const h = load(); await open(h); pair(h, 1, 11);
     const html = h.nodes.get('sub-pairs').innerHTML;
     assert.ok(html.includes('&lt;img')); assert.ok(!html.includes('<img'));
-    assert.ok(h.window.__draft.card(h.roster.starters[0], 'out').startsWith('<button type="button"'));
+    const card = h.window.__draft.card(h.roster.starters[0], 'out');
+    assert.ok(card.startsWith('<button type="button"'));
+    assert.ok(!card.includes('<img'));
     h.window.confirmSub(); await new Promise(setImmediate);
-    assert.equal(h.state().pairs.length, 1); assert.equal(h.nodes.get('sub-modal-message').textContent, 'Invalid batch');
-    h.nodes.get('subModal').handlers['hidden.bs.modal']();
+    assert.equal(h.state().pairs.length, 1); assert.equal(h.nodes.get('sub-message').textContent, 'Invalid batch');
+    assert.ok(h.nodes.get('sub-message').classes.has('is-error'));
+    assert.equal(h.nodes.get('sub-strip').hidden, false);
+    h.window.cancelSubDraft();
     assert.equal(h.state().pairs.length, 0); assert.equal(h.state().request, null);
+    assert.equal(h.nodes.get('sub-strip').hidden, false, 'queued substitutions keep the strip visible');
+});
+
+test('inline strip: shows only with a draft, marks the bench while choosing, reloads the squad after success', async () => {
+    const h = load(); h.roster.pending_substitutions = []; h.roster.subs_pending = 0; await open(h);
+    assert.equal(h.gets.length, 1, 'squad loaded once at page open');
+    assert.equal(h.nodes.get('sub-strip').hidden, true);
+    assert.equal(h.nodes.get('subs-counter').textContent, '1/5');
+    h.window.selectSubPlayer(h.card(1));
+    assert.equal(h.nodes.get('sub-strip').hidden, false);
+    assert.ok(h.nodes.get('live-bench').classes.has('is-choosing-in'));
+    h.window.selectSubPlayer(h.card(11));
+    assert.ok(!h.nodes.get('live-bench').classes.has('is-choosing-in'));
+    h.post(() => Promise.resolve({ json: () => Promise.resolve({ success: true, message: 'Done', subs_used: 1, max_subs: 5, subs_remaining: 2 }) }));
+    h.window.confirmSub(); await new Promise(setImmediate); await new Promise(setImmediate);
+    assert.equal(h.state().pairs.length, 0);
+    assert.equal(h.nodes.get('sub-message').textContent, 'Done');
+    assert.ok(h.nodes.get('sub-message').classes.has('is-success'));
+    assert.equal(h.gets.length, 2, 'squad reloaded after the request');
+});
+
+test('a reload drops pairs whose players changed row and keeps the others', async () => {
+    const h = load(); await open(h); pair(h, 1, 11); pair(h, 2, 12);
+    const off = h.roster.starters.shift(); h.roster.bench.push(off);
+    await h.window.GMLiveSubs.reload();
+    assert.deepEqual(Array.from(h.state().pairs, p => p.out.id), [2]);
+    assert.equal(h.state().request, null);
 });
 
 test('condition is shown separately from freshness and never disables a healthy reserve', async () => {

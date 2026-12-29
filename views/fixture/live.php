@@ -58,411 +58,363 @@ if ($weatherFromCode !== null) {
     $initialFieldCondition = \app\components\MatchWeather::pitchLabel($fixture->weather);
 }
 $weatherLabel = $initialWeather ?: Yii::t('app', 'Updating…');
-$fieldLabel = $initialFieldCondition ?: Yii::t('app', 'Updating…');
 $spectatorsLabel = $initialSpectators !== null ? number_format($initialSpectators, 0, ',', '.') : '—';
-// SIP-0215 phase 6: this is the live StrengthProfile the match engine scores with,
-// not a separate UI estimate — say so on hover.
-$strengthBadge = static fn(int $value): string => Html::tag('span', (string) $value, [
-    'class' => 'scoreboard-strength-badge',
-    'title' => Yii::t('app', 'Effective strength (live) — match engine value'),
-]);
+$weatherIcon = \app\components\MatchWeather::icon($fixture->weather);
+$pitchLabel = \app\components\MatchWeather::pitchLabel($fixture->weather);
 
+// SIP-0215 phase 6: the live StrengthProfile the match engine scores with, not a UI estimate.
+$strengthRows = [
+    Yii::t('app', 'Overall') => [(int) ($homeStrength['ovr'] ?? 0), (int) ($awayStrength['ovr'] ?? 0)],
+    'GK' => [(int) ($homeStrength['po'] ?? 0), (int) ($awayStrength['po'] ?? 0)],
+    'DEF' => [(int) ($homeStrength['def'] ?? 0), (int) ($awayStrength['def'] ?? 0)],
+    'MID' => [(int) ($homeStrength['mid'] ?? 0), (int) ($awayStrength['mid'] ?? 0)],
+    'ATT' => [(int) ($homeStrength['att'] ?? 0), (int) ($awayStrength['att'] ?? 0)],
+];
+
+// Timeline marks already played (live.js adds the next ones as they happen).
+$markerClasses = ['goal' => 'is-goal', 'yellow_card' => 'is-yellow', 'red_card' => 'is-red', 'substitution' => 'is-sub', 'half_time' => 'is-break'];
+$initialMarkers = [];
+foreach ($existingEvents as $markEvent) {
+    if (isset($markerClasses[$markEvent->type])) {
+        $initialMarkers[] = [
+            'class' => $markerClasses[$markEvent->type],
+            'minute' => $markEvent->type === 'half_time' ? 45 : (int) $markEvent->minute,
+            'id' => (int) $markEvent->id,
+        ];
+    }
+}
+$liveMinute = $state ? (int) $state->current_minute : 0;
+$trackMinutes = $liveMinute > 90 || ($state && str_starts_with((string) $state->phase, 'extra_time')) ? 120 : 90;
+
+$homeName = (string) $fixture->homeTeam->name;
+$awayName = (string) $fixture->awayTeam->name;
+$isManager = !$isAdmin && $userTeam !== null && in_array($userSide, ['home', 'away'], true);
+$isFinishedPhase = $state && strtolower((string) $state->phase) === \app\models\MatchState::PHASE_FINISHED;
+$eventIcon = static function (string $type): string {
+    if ($type === 'yellow_card' || $type === 'red_card') {
+        return '<span class="gm-ev-card gm-ev-card-' . ($type === 'red_card' ? 'red' : 'yellow') . '" aria-hidden="true"></span>';
+    }
+    $classes = [
+        'pre_match' => 'bi-info-circle', 'goal' => 'bi-record-circle-fill gm-ev-goal', 'gk_save' => 'bi-shield-check',
+        'near_miss' => 'bi-wind', 'substitution' => 'bi-arrow-left-right gm-ev-sub', 'tactic_change' => 'bi-clipboard',
+        'half_time' => 'bi-pause-circle', 'half_time_analysis' => 'bi-bar-chart', 'full_time' => 'bi-flag-fill',
+        'full_time_analysis' => 'bi-clipboard-data', 'kickoff' => 'bi-play-circle', 'goal_restart' => 'bi-play-circle',
+        'second_half_start' => 'bi-play-circle', 'injury' => 'bi-bandaid', 'corner' => 'bi-flag', 'freekick' => 'bi-bullseye',
+    ];
+    return '<i class="bi ' . ($classes[$type] ?? 'bi-dot') . ' gm-ev-icon" aria-hidden="true"></i>';
+};
+
+if ($isManager) {
+    $liveFormationId = null;
+    $isPreKickoff = !$state || (string) $state->phase === \app\models\MatchState::PHASE_NOT_STARTED;
+    if (!$isPreKickoff) {
+        $liveFormationId = (int) ($userSide === 'home' ? ($state->home_formation_id ?? 0) : ($state->away_formation_id ?? 0));
+    }
+    $myFormation = $liveFormationId > 0
+        ? \app\models\Formation::findOne($liveFormationId)
+        : \app\models\Formation::findOne(['team_id' => $userTeam->id, 'is_active' => 1]);
+    $startersCount = $myFormation
+        ? \app\models\FormationSlot::find()->where(['formation_id' => $myFormation->id])->count()
+        : 0;
+    $trainedTacticMap = [
+        'pressing' => Yii::t('app', 'Pressing'),
+        'contropiede' => Yii::t('app', 'Counter-attack'),
+        'possesso' => Yii::t('app', 'Ball Possession'),
+        'palla_bassa' => Yii::t('app', 'Low Ball'),
+        'lancio_lungo' => Yii::t('app', 'Long Ball'),
+        'catenaccio' => Yii::t('app', 'Catenaccio'),
+        'fuorigioco' => Yii::t('app', 'Offside Trap'),
+    ];
+    $validTactics = \app\components\FormationAutoHelper::tacticOptions();
+    $initialStyle = $myFormation && in_array((string) $myFormation->tactic, $validTactics, true)
+        ? (string) $myFormation->tactic : 'balanced';
+    $initialMarking = $myFormation && in_array((string) $myFormation->marking, ['zone', 'man'], true)
+        ? (string) $myFormation->marking : 'zone';
+    $initialOffside = $myFormation ? (((int) ($myFormation->offside_trap ?? 1)) > 0 ? 1 : 0) : 1;
+    $initialFocus = (string) ($myFormation->trained_tactic ?? '');
+    if ($initialFocus === '' || !array_key_exists($initialFocus, $trainedTacticMap)) {
+        $initialFocus = (string) array_key_first($trainedTacticMap);
+    }
+    $effortField = ($userSide === 'home') ? 'home_effort_level' : 'away_effort_level';
+    $effortFromFormation = $myFormation ? (int) ($myFormation->effort_level ?? 50) : 50;
+    $initialEffort = (!$isPreKickoff && isset($state->$effortField)) ? (int) $state->$effortField : $effortFromFormation;
+}
+$panelTabs = $isManager
+    ? ['tactics' => Yii::t('app', 'Tactic'), 'stats' => Yii::t('app', 'Statistics'), 'match' => Yii::t('app', 'Match')]
+    : ['stats' => Yii::t('app', 'Statistics'), 'match' => Yii::t('app', 'Match')];
+$firstTab = (string) array_key_first($panelTabs);
 ?>
 
-<div class="fixture-live">
+<div class="fixture-live gm-replay-shell gm-live-shell<?= $isManager ? ' is-manager' : ' is-spectator' ?>" id="live-shell">
 
-    <!-- ── Row 1: scoreboard + info ───────────────────────── -->
-    <div class="row g-3 mb-3 align-items-stretch">
-
-        <!-- Scoreboard col-9 -->
-        <div class="col-md-9">
-            <div class="scoreboard text-center animate__animated animate__fadeInDown" style="margin-bottom:0">
-                <div class="scoreboard-mobile-crests">
-                    <div class="scoreboard-side-crest">
-                        <?= FixtureViewHelper::renderShieldSvg($homeColorLeft, $homeColorRight, $homeLetter, 58, 64, 'liveShield', 'home') ?>
-                        <?= $strengthBadge((int) ($homeStrength['ovr'] ?? 0)) ?>
-                    </div>
-                    <div class="scoreboard-side-crest">
-                        <?= FixtureViewHelper::renderShieldSvg($awayColorLeft, $awayColorRight, $awayLetter, 58, 64, 'liveShield', 'away') ?>
-                        <?= $strengthBadge((int) ($awayStrength['ovr'] ?? 0)) ?>
-                    </div>
-                </div>
-                <div class="row align-items-center gx-3">
-                    <div class="col-md-2 d-none d-md-flex justify-content-start">
-                        <div class="scoreboard-side-crest">
-                            <?= FixtureViewHelper::renderShieldSvg($homeColorLeft, $homeColorRight, $homeLetter, 96, 108, 'liveShield', 'home') ?>
-                            <?= $strengthBadge((int) ($homeStrength['ovr'] ?? 0)) ?>
-                        </div>
-                    </div>
-                    <div class="col-12 col-md-8">
-                        <div class="row align-items-center">
-                            <div class="col-6 col-md-5 order-1 order-md-0 scoreboard-team-col scoreboard-home-col">
-                                <div class="text-end">
-                                    <div class="team-name-live text-white mb-1"><?= Html::encode($fixture->homeTeam->name) ?></div>
-                                    <div class="mt-1 team-dept-stats" style="margin-left:auto">
-                                        <?= FixtureViewHelper::renderStrengthBar('PO', (int)$homeStrength['po']) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('DIF', (int)$homeStrength['def']) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('CEN', (int)$homeStrength['mid']) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('ATT', (int)$homeStrength['att']) ?>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-12 col-md-2 order-3 order-md-0 mt-2 mt-md-0 scoreboard-score-col">
-                                <div class="score-display" id="score-text">
-                                    <span id="home-score"><?= $state ? $state->home_score : 0 ?></span>:<span id="away-score"><?= $state ? $state->away_score : 0 ?></span>
-                                </div>
-                                <?php $showPenaltyScore = $fixture->home_penalties !== null && $fixture->away_penalties !== null; ?>
-                                <div id="penalty-score-wrap" class="penalty-score-live<?= $showPenaltyScore ? '' : ' d-none' ?>">
-                                    <span><?= Yii::t('app', 'Penalties') ?></span>
-                                    <strong><span id="home-penalties"><?= (int) ($fixture->home_penalties ?? 0) ?></span>:<span id="away-penalties"><?= (int) ($fixture->away_penalties ?? 0) ?></span></strong>
-                                </div>
-                                <div class="match-clock mb-2" id="match-clock">
-                                    <span id="match-minute"><?= $state ? (int) $state->current_minute . ((int) $state->added_minute > 0 ? '+' . (int) $state->added_minute : '') : 0 ?></span>'
-                                </div>
-                                <div id="match-phase" class="text-gold small fw-bold text-uppercase">
-                                    <?= $state ? str_replace('_', ' ', $state->phase) : Yii::t('app', 'WAITING') ?>
-                                </div>
-                            </div>
-                            <div class="col-6 col-md-5 order-2 order-md-0 scoreboard-team-col scoreboard-away-col">
-                                <div class="text-start">
-                                    <div class="team-name-live text-white mb-1"><?= Html::encode($fixture->awayTeam->name) ?></div>
-                                    <div class="mt-1 team-dept-stats">
-                                        <?= FixtureViewHelper::renderStrengthBar('PO', (int)$awayStrength['po']) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('DIF', (int)$awayStrength['def']) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('CEN', (int)$awayStrength['mid']) ?>
-                                        <?= FixtureViewHelper::renderStrengthBar('ATT', (int)$awayStrength['att']) ?>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-                        <!-- Match report CTA (revealed at full time) -->
-                        <div id="match-report-cta" class="text-center mt-3" style="display:<?= ($state && strtolower((string) $state->phase) === 'finished') ? 'block' : 'none' ?>">
-                            <?= Html::a('<i class="bi bi-file-earmark-text me-1"></i>' . Yii::t('app', 'Match report'), [$fixture->competition->type === \app\models\Competition::TYPE_YOUTH ? '/fixture/view' : '/fixture/replay', 'id' => $fixture->id], ['class' => 'btn btn-gold', 'encode' => false]) ?>
-                        </div>
-
-                        <!-- SIP-0064 Attack Indicator / SIP-0137 possession -->
-                        <div class="ai-wrap">
-                            <div class="ai-track">
-                                <div class="ai-fill-home" id="ai-fill-home"></div>
-                                <div class="ai-fill-away" id="ai-fill-away"></div>
-                                <div class="ai-center"></div>
-                                <div class="ai-dot" id="ai-dot">
-                                    <svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" width="18" height="18" aria-hidden="true">
-                                        <circle cx="9" cy="9" r="8.5" fill="white" stroke="#555" stroke-width=".6" />
-                                        <polygon points="9,2.5 11.2,6.8 9,7.8 6.8,6.8" fill="#333" />
-                                        <polygon points="9,15.5 11.2,11.2 9,10.2 6.8,11.2" fill="#333" />
-                                        <polygon points="2.5,9 6.8,6.8 7.8,9 6.8,11.2" fill="#333" />
-                                        <polygon points="15.5,9 11.2,6.8 10.2,9 11.2,11.2" fill="#333" />
-                                    </svg>
-                                </div>
-                            </div>
-                            <!-- SIP-0137: possession row -->
-                            <div class="ai-possession-row" id="ai-possession-row">
-                                <span id="ai-poss-home">50%</span>
-                                <span class="ai-poss-label"><?= Yii::t('app', 'Possession') ?></span>
-                                <span id="ai-poss-away">50%</span>
-                            </div>
-                        </div>
-                        <div id="match-progress-bar" style="display:none"></div>
-                    </div>
-                    <div class="col-md-2 d-none d-md-flex justify-content-end">
-                        <div class="scoreboard-side-crest">
-                            <?= FixtureViewHelper::renderShieldSvg($awayColorLeft, $awayColorRight, $awayLetter, 96, 108, 'liveShield', 'away') ?>
-                            <?= $strengthBadge((int) ($awayStrength['ovr'] ?? 0)) ?>
-                        </div>
-                    </div>
-                </div>
-
-            </div><!-- /scoreboard -->
-
-        </div><!-- /col-md-9 -->
-
-        <!-- Info + Marcatori col-3 -->
-        <div class="col-md-3 d-none d-md-flex flex-column gap-3">
-            <?= $this->render('_match_info_card', [
-                'fixture' => $fixture,
-                'weatherLabel' => $weatherLabel,
-                'weatherFixed' => $weatherFromCode !== null,
-                'spectatorsLabel' => $spectatorsLabel,
-                'showLiveDebugControls' => $isDevLiveUi,
-                'rivalry' => $rivalry ?? null,
-            ]) ?>
-        </div><!-- /col-md-4 -->
-    </div><!-- /row 1 -->
-
-    <!-- ── Row 2: cronaca + formazioni ───────────────────── -->
-
-    <div class="live-main-layout">
-        <div class="live-commentary-panel" id="tab-cronaca-panel">
-            <div class="gm-card">
-                <div class="d-flex align-items-center justify-content-between gap-2 mb-4">
-                    <h3 class="h5 mb-0 text-white"><i class="bi bi-chat-left-text"></i> <?= Yii::t('app', 'Live Commentary') ?></h3>
-                    <?php if (!$isAdmin && $userTeam): ?>
-                        <a href="#live-bench" class="live-bench-jump d-none d-lg-inline-flex" title="<?= Html::encode(Yii::t('app', 'Bench')) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Bench')) ?>">
-                            <i class="bi bi-gear" aria-hidden="true"></i>
-                        </a>
-                    <?php endif; ?>
-                </div>
-                <div class="event-log" id="event-log">
-                    <?php if (empty($existingEvents)): ?>
-                        <div class="text-center py-5 text-muted-gm" id="no-events-msg">
-                            <i class="bi bi-broadcast fs-1 d-block mb-2 pulse"></i>
-                            <?= (!$state || $state->current_minute === 0) ? Yii::t('app', 'Awaiting pre-match commentary...') : Yii::t('app', 'Awaiting events from the pitch...') ?>
-                        </div>
-                    <?php else: ?>
-                        <?php
-                        $sideLabels = ['L' => Yii::t('app', 'left wing'), 'C' => Yii::t('app', 'centre'), 'R' => Yii::t('app', 'right wing')];
-                        $iconMap = [
-                            'pre_match' => '🏟️',
-                            'goal' => '⚽',
-                            'gk_save' => '🧤',
-                            'near_miss' => '💨',
-                            'substitution' => '🔄',
-                            'tactic_change' => '📋',
-                            'half_time' => '🔔',
-                            'half_time_analysis' => '📊',
-                            'full_time' => '🏁',
-                            'full_time_analysis' => '📋',
-                            'kickoff' => '🎯',
-                            'goal_restart' => '▶️',
-                            'second_half_start' => '▶️',
-                        ];
-                        $myTeam   = \app\models\Team::findOne(['user_id' => Yii::$app->user->id]);
-                        $homeSide = ($myTeam && $myTeam->id === $fixture->home_team_id) ? 'home' : (($myTeam && $myTeam->id === $fixture->away_team_id) ? 'away' : null);
-                        ?>
-                        <?php foreach ($existingEvents as $ev): ?>
-                            <?= $this->render('_live_event_item', [
-                                'ev' => $ev,
-                                'fixture' => $fixture,
-                                'homeSide' => $homeSide,
-                                'iconMap' => $iconMap,
-                            ]) ?>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </div>
+    <header class="gm-replay-band">
+        <div class="gm-replay-clock">
+            <div class="match-clock" id="match-clock">
+                <span id="match-minute"><?= $state ? (int) $state->current_minute . ((int) $state->added_minute > 0 ? '+' . (int) $state->added_minute : '') : 0 ?></span>'
+            </div>
+            <div id="match-phase" class="gm-replay-phase">
+                <?= $state ? Html::encode(strtoupper(str_replace('_', ' ', (string) $state->phase))) : Yii::t('app', 'WAITING') ?>
             </div>
         </div>
 
-        <div class="live-pitch-region">
-            <?= $this->render('_formations_and_scorers', [
-                'panelColumnClass' => 'live-pitch-panel',
-                'pitchMaxWidth' => 680,
-                'cameraContext' => 'live',
-                'kitPalette' => $kitPalette,
-                'showEvents' => false,
-                'weather' => $fixture->weather,
-                'heatedPitch' => \app\components\MatchWeather::teamHasHeatedPitch((int) $fixture->home_team_id),
-            ]) ?>
-            <?php if (!$isAdmin && $userTeam): ?>
-                <div class="d-lg-none live-mobile-bench-jump">
-                    <a href="#live-bench" class="live-bench-jump" title="<?= Html::encode(Yii::t('app', 'Bench')) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Bench')) ?>">
-                        <i class="bi bi-gear" aria-hidden="true"></i>
-                    </a>
+        <div class="gm-replay-score">
+            <div class="gm-replay-team gm-replay-team-home<?= $userSide === 'home' ? ' is-viewer' : '' ?>">
+                <?= FixtureViewHelper::renderShieldSvg($homeColorLeft, $homeColorRight, $homeLetter, 26, 29, 'liveShield', 'home') ?>
+                <span class="gm-replay-team-name"><?= Html::encode($homeName) ?></span>
+            </div>
+            <div class="gm-replay-scoreline">
+                <div class="score-display" id="score-text">
+                    <span id="home-score"><?= $state ? (int) $state->home_score : 0 ?></span>:<span id="away-score"><?= $state ? (int) $state->away_score : 0 ?></span>
                 </div>
-            <?php endif; ?>
+                <?php $showPenaltyScore = $fixture->home_penalties !== null && $fixture->away_penalties !== null; ?>
+                <div id="penalty-score-wrap" class="gm-replay-penalties<?= $showPenaltyScore ? '' : ' d-none' ?>">
+                    <?= Yii::t('app', 'Penalties') ?>
+                    <strong><span id="home-penalties"><?= (int) ($fixture->home_penalties ?? 0) ?></span>:<span id="away-penalties"><?= (int) ($fixture->away_penalties ?? 0) ?></span></strong>
+                </div>
+            </div>
+            <div class="gm-replay-team gm-replay-team-away<?= $userSide === 'away' ? ' is-viewer' : '' ?>">
+                <span class="gm-replay-team-name"><?= Html::encode($awayName) ?></span>
+                <?= FixtureViewHelper::renderShieldSvg($awayColorLeft, $awayColorRight, $awayLetter, 26, 29, 'liveShield', 'away') ?>
+            </div>
         </div>
 
-        <div class="live-bench-slot" id="live-bench" tabindex="-1">
-            <?php if ($isAdmin): ?>
-                <!-- Admin panel: simulate button -->
-                <div class="gm-card live-bench-panel">
-                    <h3 class="h5 mb-3 text-white">
-                        <i class="bi bi-sliders text-gold me-2"></i><?= Yii::t('app', 'Admin Panel') ?>
-                    </h3>
-                    <p class="text-muted-gm small mb-3">
-                        <?= Yii::t('app', 'Simulate this match instantly via the PHP engine.') ?>
-                        <?= Yii::t('app', 'The result will be available in') ?> <a href="<?= Url::to(['/fixture/view', 'id' => $fixture->id]) ?>" class="text-gold"><?= Yii::t('app', 'Report') ?></a>.
-                    </p>
-                    <form id="admin-simulate-form" method="post" action="<?= Url::to(['/admin/simulate-fixture']) ?>">
-                        <input type="hidden" name="<?= Yii::$app->request->csrfParam ?>" value="<?= Yii::$app->request->getCsrfToken() ?>">
-                        <input type="hidden" name="fixture_id" value="<?= $fixture->id ?>">
-                        <button type="submit" class="btn btn-gold w-100 fw-bold">
-                            <i class="bi bi-play-fill me-1"></i><?= Yii::t('app', 'Simulate now') ?>
-                        </button>
-                    </form>
-                    <div class="mt-2 text-center" style="font-size:.7rem;color:var(--text-secondary)">
-                        <?= Yii::t('app', 'or via console:') ?>
-                        <code style="color:var(--accent-blue);display:block;margin-top:.25rem">./yii game/simulate-fixture <?= $fixture->id ?></code>
-                    </div>
+        <div class="gm-replay-meta">
+            <?php if ($weatherFromCode !== null): ?>
+                <span class="gm-replay-chip" title="<?= Html::encode((string) $pitchLabel) ?>"><?php if ($weatherIcon !== null): ?><i class="bi <?= Html::encode($weatherIcon) ?>" aria-hidden="true"></i><?php endif; ?><?= Html::encode($weatherFromCode) ?></span>
+            <?php endif; ?>
+            <?= Html::a('<i class="bi bi-file-earmark-text" aria-hidden="true"></i>' . Yii::t('app', 'Match report'), [$fixture->competition->type === \app\models\Competition::TYPE_YOUTH ? '/fixture/view' : '/fixture/replay', 'id' => $fixture->id], [
+                'id' => 'match-report-cta',
+                'class' => 'gm-replay-chip gm-live-report-link',
+                'style' => 'display:' . ($isFinishedPhase ? 'block' : 'none'),
+                'encode' => false,
+            ]) ?>
+            <button type="button" class="gm-replay-icon-btn gm-replay-panel-toggle" id="live-panel-toggle"
+                    aria-controls="live-panel" aria-expanded="true"
+                    data-label-close="<?= Html::encode(Yii::t('app', 'Collapse panel')) ?>"
+                    data-label-open="<?= Html::encode(Yii::t('app', 'Expand panel')) ?>"
+                    aria-label="<?= Html::encode(Yii::t('app', 'Collapse panel')) ?>" title="<?= Html::encode(Yii::t('app', 'Collapse panel')) ?>">
+                <i class="bi bi-layout-sidebar-inset-reverse" aria-hidden="true"></i>
+            </button>
+        </div>
+    </header>
+
+    <section class="gm-replay-stage" id="tab-formazioni-panel">
+        <?= $this->render('_pitch_grid_combined', [
+            'kitPalette' => $kitPalette,
+            'cameraContext' => 'live',
+            'weather' => $fixture->weather,
+            'heatedPitch' => \app\components\MatchWeather::teamHasHeatedPitch((int) $fixture->home_team_id),
+        ]) ?>
+        <div class="gm-replay-timeline gm-live-timeline">
+            <div class="gm-replay-track-wrap">
+                <div class="gm-replay-track">
+                    <div class="gm-replay-fill" id="match-progress-bar" style="width:<?= min(100, round($liveMinute / $trackMinutes * 100, 2)) ?>%"></div>
                 </div>
-            <?php elseif ($userTeam): ?>
-                <!-- Manager panel: tactics -->
-                <div class="gm-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h3 class="h5 mb-0 text-white"><i class="bi bi-gear text-gold me-2"></i><?= Yii::t('app', 'Bench') ?></h3>
-                        <a href="#pitch-3d-canvas" class="live-bench-jump" title="<?= Html::encode(Yii::t('app', 'Back to match')) ?>" aria-label="<?= Html::encode(Yii::t('app', 'Back to match')) ?>">
-                            <i class="bi bi-arrow-up" aria-hidden="true"></i>
-                        </a>
-                    </div>
-                    <?php
-                    // Show current formation starters count
-                    $liveFormationId = null;
-                    $isPreKickoff = !$state || (string) $state->phase === \app\models\MatchState::PHASE_NOT_STARTED;
-                    if (!$isPreKickoff && $userSide === 'home') {
-                        $liveFormationId = (int) ($state->home_formation_id ?? 0);
-                    } elseif (!$isPreKickoff && $userSide === 'away') {
-                        $liveFormationId = (int) ($state->away_formation_id ?? 0);
-                    }
-                    $myFormation = $liveFormationId > 0
-                        ? \app\models\Formation::findOne($liveFormationId)
-                        : \app\models\Formation::findOne(['team_id' => $userTeam->id, 'is_active' => 1]);
-                    $startersCount = $myFormation
-                        ? \app\models\FormationSlot::find()->where(['formation_id' => $myFormation->id])->count()
-                        : 0;
-                    $tacticTraining = Yii::$app->db->createCommand(
-                        'SELECT pressing, contropiede, possesso, palla_bassa, lancio_lungo, catenaccio, fuorigioco
-                     FROM {{%training_tactic}}
-                     WHERE team_id = :teamId
-                     ORDER BY season DESC
-                     LIMIT 1',
-                        [':teamId' => $userTeam->id]
-                    )->queryOne() ?: [];
-                    $trainedTacticMap = [
-                        'pressing' => Yii::t('app', 'Pressing'),
-                        'contropiede' => Yii::t('app', 'Counter-attack'),
-                        'possesso' => Yii::t('app', 'Ball Possession'),
-                        'palla_bassa' => Yii::t('app', 'Low Ball'),
-                        'lancio_lungo' => Yii::t('app', 'Long Ball'),
-                        'catenaccio' => Yii::t('app', 'Catenaccio'),
-                        'fuorigioco' => Yii::t('app', 'Offside Trap'),
-                    ];
-                    $validTactics = \app\components\FormationAutoHelper::tacticOptions();
-                    $initialStyle = $myFormation && in_array((string) $myFormation->tactic, $validTactics, true)
-                        ? (string) $myFormation->tactic : 'balanced';
-                    $initialMarking = $myFormation && in_array((string) $myFormation->marking, ['zone', 'man'], true)
-                        ? (string) $myFormation->marking : 'zone';
-                    $initialOffside = $myFormation ? (((int) ($myFormation->offside_trap ?? 1)) > 0 ? 1 : 0) : 1;
-                    $initialFocus = (string) ($myFormation->trained_tactic ?? '');
-                    if ($initialFocus === '' || !array_key_exists($initialFocus, $trainedTacticMap)) {
-                        $initialFocus = (string) array_key_first($trainedTacticMap);
-                    }
-                    ?>
-                    <div class="live-formation-card p-2 mb-3">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <span class="text-muted-gm small"><?= Yii::t('app', 'Active lineup') ?></span>
-                            <span class="text-gold fw-bold"><?= $startersCount ?>/11</span>
-                        </div>
-                        <!-- SIP-0137: freshness bar -->
-                        <div id="live-freshness-wrap" class="mt-2 d-none">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="text-muted-gm" style="font-size:.65rem;letter-spacing:.04em;text-transform:uppercase"><?= Yii::t('app', 'Avg freshness') ?></span>
-                                <span id="live-freshness-pct" class="fw-bold" style="font-size:.75rem;color:var(--accent-green)">—</span>
-                            </div>
-                            <div style="height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden">
-                                <div id="live-freshness-bar" style="height:100%;width:0%;background:var(--accent-green);border-radius:2px;transition:width .6s ease"></div>
-                            </div>
-                        </div>
-                    </div>
+                <ol class="gm-replay-markers" id="live-markers" data-duration="<?= $trackMinutes ?>" aria-label="<?= Html::encode(Yii::t('app', 'Match timeline')) ?>">
+                    <?php foreach ($initialMarkers as $marker): ?>
+                        <li class="gm-replay-marker <?= $marker['class'] ?>" data-minute="<?= $marker['minute'] ?>" data-event-id="<?= $marker['id'] ?>" style="left:<?= min(100, round($marker['minute'] / $trackMinutes * 100, 2)) ?>%"></li>
+                    <?php endforeach; ?>
+                </ol>
+            </div>
+        </div>
+    </section>
 
-                    <div class="live-asset-panel mb-3">
-                        <div class="text-muted-gm small fw-bold text-uppercase mb-2" style="letter-spacing:.06em"><?= Yii::t('app', 'Live setup') ?></div>
-                        <div class="live-badge-grid">
-                            <span id="live-badge-focus" style="font-size:.64rem;border:1px solid rgba(255,255,255,.2);padding:.1rem .38rem;border-radius:.35rem"></span>
-                            <span id="live-badge-style" style="font-size:.64rem;border:1px solid rgba(255,255,255,.2);padding:.1rem .38rem;border-radius:.35rem"></span>
-                            <span id="live-badge-marking" style="font-size:.64rem;border:1px solid rgba(255,255,255,.2);padding:.1rem .38rem;border-radius:.35rem"></span>
-                            <span id="live-badge-offside" style="font-size:.64rem;border:1px solid rgba(255,255,255,.2);padding:.1rem .38rem;border-radius:.35rem"></span>
-                        </div>
-                        <div class="row mb-2">
-                            <label class="live-section-label" for="live-style-slider">
-                                <?= Yii::t('app', 'Match style') ?>
-                                <span id="live-style-label" class="text-gold ms-1 fw-bold"></span>
-                            </label>
-                            <div class="mt-2">
-                                <input type="range" id="live-style-slider"
-                                    class="form-range" min="0" max="6" step="1"
-                                    style="accent-color:var(--gold)">
-                                <div class="d-flex justify-content-between" style="font-size:.60rem;color:var(--text-secondary);margin-top:.1rem">
-                                    <span><?= Yii::t('app', 'UD') ?></span>
-                                    <span><?= Yii::t('app', 'VD') ?></span>
-                                    <span><?= Yii::t('app', 'D') ?></span>
-                                    <span><?= Yii::t('app', 'BAL') ?></span>
-                                    <span><?= Yii::t('app', 'O') ?></span>
-                                    <span><?= Yii::t('app', 'VO') ?></span>
-                                    <span><?= Yii::t('app', 'UO') ?></span>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- ── Impegno (SIP-0083) ─────────────────────── -->
-                        <?php
-                        $effortField   = ($userSide === 'home') ? 'home_effort_level' : 'away_effort_level';
-                        $effortFromFormation = $myFormation ? (int)($myFormation->effort_level ?? 50) : 50;
-                        $initialEffort = (!$isPreKickoff && isset($state->$effortField))
-                            ? (int) $state->$effortField
-                            : $effortFromFormation;
-                        ?>
-                        <div class="row mb-2">
-                            <label class="live-section-label" for="live-effort-slider">
-                                <?= Yii::t('app', 'Effort') ?>
-                                <span id="live-effort-label" class="text-gold ms-1 fw-bold"><?= $initialEffort ?>%</span>
-                            </label>
-                            <div class="mt-2">
-                                <input type="range" id="live-effort-slider"
-                                    class="form-range" min="0" max="100" step="25" value="<?= $initialEffort ?>"
-                                    style="accent-color:var(--gold)">
-                                <div class="d-flex justify-content-between" style="font-size:.60rem;color:var(--text-secondary);margin-top:.1rem">
-                                    <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row mb-2">
-                            <label class="live-section-label"><?= Yii::t('app', 'Marking') ?></label>
-                            <div class="btn-group w-100 mt-2" role="group" aria-label="<?= Html::encode(Yii::t('app', 'Marking')) ?>">
-                                <button id="btn-mark-man" type="button" class="btn btn-sm py-1 btn-outline-gold" style="font-size:.72rem" data-marking="man"><?= Yii::t('app', 'Man') ?></button>
-                                <button id="btn-mark-zone" type="button" class="btn btn-sm py-1 btn-outline-gold" style="font-size:.72rem" data-marking="zone"><?= Yii::t('app', 'Zone') ?></button>
-                            </div>
-                        </div>
-                        <div class="row mb-2">
-                            <label class="live-section-label"><?= Yii::t('app', 'Offside trap') ?></label>
-                            <div class="btn-group w-100 mt-2" role="group" aria-label="<?= Html::encode(Yii::t('app', 'Offside trap')) ?>">
-                                <button id="btn-offside-yes" type="button" class="btn btn-sm py-1 btn-outline-gold" style="font-size:.72rem" data-offside="1"><?= Yii::t('app', 'Yes') ?></button>
-                                <button id="btn-offside-no" type="button" class="btn btn-sm py-1 btn-outline-gold" style="font-size:.72rem" data-offside="0"><?= Yii::t('app', 'No') ?></button>
-                            </div>
-                        </div>
-
-                    </div>
-
-
-
-                    <!-- ── Sostituzioni ─────────────────────────────── -->
-                    <div class="pt-2" style="border-top:1px solid var(--border)">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-muted-gm small fw-bold text-uppercase" style="letter-spacing:.06em"><?= Yii::t('app', 'Substitutions') ?></span>
-                            <span id="subs-counter" style="font-size:.75rem;color:var(--gold);font-weight:700">0/5</span>
-                        </div>
-                        <button id="sub-btn" class="btn btn-outline-gold w-100 btn-sm">
-                            <i class="bi bi-arrow-left-right me-1"></i><?= Yii::t('app', 'Make substitution') ?>
-                        </button>
-                        <div id="sub-msg" class="small mt-2" style="display:none;color:var(--accent-green)"></div>
-                    </div>
-
-                    <div id="live-action-status" class="small mt-2 text-gold live-action-status" style="display:none"></div>
+    <section class="gm-replay-ticker" id="tab-cronaca-panel" aria-label="<?= Html::encode(Yii::t('app', 'Commentary')) ?>">
+        <div class="event-log" id="event-log" aria-live="polite">
+            <?php if (empty($existingEvents)): ?>
+                <div class="gm-replay-empty" id="no-events-msg">
+                    <i class="bi bi-broadcast" aria-hidden="true"></i>
+                    <?= (!$state || $state->current_minute === 0) ? Yii::t('app', 'Awaiting pre-match commentary...') : Yii::t('app', 'Awaiting events from the pitch...') ?>
                 </div>
             <?php else: ?>
-                <div class="gm-card text-center py-4">
-                    <i class="bi bi-eye text-muted-gm d-block mb-2 fs-2 opacity-25"></i>
-                    <p class="text-muted-gm small mb-0"><?= Yii::t('app', 'You are watching as a spectator.') ?></p>
-                </div>
+                <?php foreach ($existingEvents as $ev): ?>
+                    <?= $this->render('_live_event_item', [
+                        'ev' => $ev,
+                        'fixture' => $fixture,
+                        'homeSide' => $userSide,
+                        'eventIcon' => $eventIcon,
+                    ]) ?>
+                <?php endforeach; ?>
             <?php endif; ?>
         </div>
+        <button type="button" class="gm-replay-ticker-toggle" id="live-ticker-toggle"
+                aria-controls="event-log" aria-expanded="false"
+                data-label-more="<?= Html::encode(Yii::t('app', 'Full history')) ?>"
+                data-label-less="<?= Html::encode(Yii::t('app', 'Show less')) ?>">
+            <span><?= Yii::t('app', 'Full history') ?></span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+    </section>
 
-        <div class="live-events-slot">
-            <?= $this->render('_match_events_card', ['eventsSheet' => []]) ?>
+    <?php if ($isManager): ?>
+    <section class="gm-replay-lineup gm-live-lineup" id="live-bench" aria-labelledby="live-lineup-title">
+        <div class="gm-replay-lineup-head">
+            <h2 class="gm-replay-label" id="live-lineup-title"><?= Yii::t('app', 'On the pitch') ?></h2>
+            <span class="gm-live-subs-count"><?= Yii::t('app', 'Substitutions') ?> <strong id="subs-counter">0/5</strong></span>
         </div>
-    </div>
+        <ol class="gm-replay-lineup-row gm-live-lineup-row" id="starters-list" aria-labelledby="live-lineup-title">
+            <li class="gm-replay-lineup-empty"><?= Yii::t('app', 'Loading...') ?></li>
+        </ol>
+        <h3 class="gm-replay-label gm-live-bench-title" id="live-bench-title"><?= Yii::t('app', 'Bench') ?></h3>
+        <ol class="gm-replay-lineup-row gm-live-lineup-row" id="bench-list" aria-labelledby="live-bench-title"></ol>
 
-    <div class="d-md-none mt-3">
-        <?= $this->render('_match_info_card', [
-            'fixture' => $fixture,
-            'weatherLabel' => $weatherLabel,
-            'weatherFixed' => $weatherFromCode !== null,
-            'spectatorsLabel' => $spectatorsLabel,
-            'showLiveDebugControls' => $isDevLiveUi,
-            'rivalry' => $rivalry ?? null,
-        ]) ?>
-    </div>
+        <div class="gm-live-sub-strip" id="sub-strip" hidden>
+            <div class="gm-live-sub-draft">
+                <div id="sub-selection-info" class="gm-live-sub-hint" aria-live="polite"></div>
+                <ol id="sub-pairs" class="gm-live-sub-pairs" aria-live="polite"></ol>
+                <ol id="sub-pending-pairs" class="gm-live-sub-pairs is-pending"></ol>
+            </div>
+            <div class="gm-live-sub-actions">
+                <button type="button" id="sub-cancel-btn" class="btn btn-outline-secondary btn-sm"><?= Yii::t('app', 'Cancel') ?></button>
+                <button type="button" id="sub-confirm-btn" class="btn btn-gold btn-sm fw-bold" disabled><?= Yii::t('app', 'Confirm substitution') ?></button>
+            </div>
+        </div>
+        <div id="sub-message" class="gm-live-sub-message" role="status" aria-live="polite"></div>
+    </section>
+    <?php endif; ?>
 
+    <aside class="gm-replay-panel" id="live-panel">
+        <div class="gm-replay-tabs" role="tablist">
+            <?php foreach ($panelTabs as $tabKey => $tabLabel): ?>
+                <button type="button" role="tab" id="live-tab-<?= $tabKey ?>" aria-controls="live-view-<?= $tabKey ?>"
+                        aria-selected="<?= $tabKey === $firstTab ? 'true' : 'false' ?>"<?= $tabKey === $firstTab ? '' : ' tabindex="-1"' ?>><?= Html::encode($tabLabel) ?></button>
+            <?php endforeach; ?>
+        </div>
+        <div class="gm-replay-panel-body">
+            <?php if ($isManager): ?>
+            <div role="tabpanel" id="live-view-tactics" aria-labelledby="live-tab-tactics" tabindex="0" class="gm-live-tactics">
+                <div class="gm-live-field">
+                    <div class="gm-live-field-head">
+                        <span class="gm-live-field-label"><?= Yii::t('app', 'Active lineup') ?></span>
+                        <span class="gm-live-field-value"><?= (int) $startersCount ?>/11</span>
+                    </div>
+                    <div id="live-freshness-wrap" class="d-none">
+                        <div class="gm-live-field-head">
+                            <span class="gm-live-field-label"><?= Yii::t('app', 'Avg freshness') ?></span>
+                            <span id="live-freshness-pct" class="gm-live-field-value">—</span>
+                        </div>
+                        <div class="gm-live-meter"><div id="live-freshness-bar"></div></div>
+                    </div>
+                </div>
 
+                <div class="gm-live-field">
+                    <label class="gm-live-field-label" for="live-style-slider"><?= Yii::t('app', 'Match style') ?></label>
+                    <div class="gm-live-stepper">
+                        <button type="button" class="gm-replay-icon-btn" id="live-style-down" data-step-target="live-style-slider" data-step="-1"
+                                aria-label="<?= Html::encode(Yii::t('app', 'More defensive')) ?>" title="<?= Html::encode(Yii::t('app', 'More defensive')) ?>"><i class="bi bi-dash-lg" aria-hidden="true"></i></button>
+                        <output id="live-style-label" for="live-style-slider" class="gm-live-stepper-value"></output>
+                        <button type="button" class="gm-replay-icon-btn" id="live-style-up" data-step-target="live-style-slider" data-step="1"
+                                aria-label="<?= Html::encode(Yii::t('app', 'More offensive')) ?>" title="<?= Html::encode(Yii::t('app', 'More offensive')) ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+                    </div>
+                    <input type="range" id="live-style-slider" class="visually-hidden" min="0" max="6" step="1" tabindex="-1">
+                </div>
+
+                <div class="gm-live-field">
+                    <label class="gm-live-field-label" for="live-effort-slider"><?= Yii::t('app', 'Effort') ?></label>
+                    <div class="gm-live-stepper">
+                        <button type="button" class="gm-replay-icon-btn" id="live-effort-down" data-step-target="live-effort-slider" data-step="-25"
+                                aria-label="<?= Html::encode(Yii::t('app', 'Lower effort')) ?>" title="<?= Html::encode(Yii::t('app', 'Lower effort')) ?>"><i class="bi bi-dash-lg" aria-hidden="true"></i></button>
+                        <output id="live-effort-label" for="live-effort-slider" class="gm-live-stepper-value"><?= (int) $initialEffort ?>%</output>
+                        <button type="button" class="gm-replay-icon-btn" id="live-effort-up" data-step-target="live-effort-slider" data-step="25"
+                                aria-label="<?= Html::encode(Yii::t('app', 'Raise effort')) ?>" title="<?= Html::encode(Yii::t('app', 'Raise effort')) ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+                    </div>
+                    <input type="range" id="live-effort-slider" class="visually-hidden" min="0" max="100" step="25" value="<?= (int) $initialEffort ?>" tabindex="-1">
+                </div>
+
+                <div class="gm-live-field">
+                    <span class="gm-live-field-label" id="live-marking-label"><?= Yii::t('app', 'Marking') ?></span>
+                    <div class="gm-live-pills" role="group" aria-labelledby="live-marking-label">
+                        <button id="btn-mark-zone" type="button" class="gm-live-pill" data-marking="zone"><?= Yii::t('app', 'Zone') ?></button>
+                        <button id="btn-mark-man" type="button" class="gm-live-pill" data-marking="man"><?= Yii::t('app', 'Man') ?></button>
+                    </div>
+                </div>
+
+                <div class="gm-live-field">
+                    <span class="gm-live-field-label" id="live-offside-label"><?= Yii::t('app', 'Offside trap') ?></span>
+                    <div class="gm-live-pills" role="group" aria-labelledby="live-offside-label">
+                        <button id="btn-offside-yes" type="button" class="gm-live-pill" data-offside="1"><?= Yii::t('app', 'Yes') ?></button>
+                        <button id="btn-offside-no" type="button" class="gm-live-pill" data-offside="0"><?= Yii::t('app', 'No') ?></button>
+                    </div>
+                </div>
+
+                <div class="gm-live-field">
+                    <div class="gm-live-field-head">
+                        <span class="gm-live-field-label"><?= Yii::t('app', 'Trained tactic') ?></span>
+                        <span id="live-badge-focus-value" class="gm-live-field-value"><?= Html::encode($trainedTacticMap[$initialFocus]) ?></span>
+                    </div>
+                </div>
+
+                <div id="live-action-status" class="gm-live-action-status" role="status" aria-live="polite" style="display:none"></div>
+            </div>
+            <?php endif; ?>
+
+            <div role="tabpanel" id="live-view-stats" aria-labelledby="live-tab-stats" tabindex="0"<?= $firstTab === 'stats' ? '' : ' hidden' ?>>
+                <table class="gm-replay-stats">
+                    <thead>
+                        <tr>
+                            <th scope="col"><span class="visually-hidden"><?= Yii::t('app', 'Statistics') ?></span></th>
+                            <th scope="col"><?= Html::encode($homeName) ?></th>
+                            <th scope="col"><?= Html::encode($awayName) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row"><?= Yii::t('app', 'Possession') ?></th>
+                            <td><span id="ai-poss-home">50%</span></td>
+                            <td><span id="ai-poss-away">50%</span></td>
+                        </tr>
+                    </tbody>
+                    <tbody>
+                        <tr>
+                            <th scope="colgroup" colspan="3" class="gm-replay-stats-group" title="<?= Html::encode(Yii::t('app', 'Effective strength (live) — match engine value')) ?>"><?= Yii::t('app', 'Team strength') ?></th>
+                        </tr>
+                        <?php foreach ($strengthRows as $label => [$homeValue, $awayValue]): ?>
+                            <tr>
+                                <th scope="row"><?= Html::encode($label) ?></th>
+                                <td><?= $homeValue ?></td>
+                                <td><?= $awayValue ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+                <?php if (!$isManager && !$isAdmin): ?>
+                    <p class="gm-live-spectator"><i class="bi bi-eye" aria-hidden="true"></i><?= Yii::t('app', 'You are watching as a spectator.') ?></p>
+                <?php endif; ?>
+            </div>
+
+            <div role="tabpanel" id="live-view-match" aria-labelledby="live-tab-match" tabindex="0" hidden>
+                <?= $this->render('_match_info_card', [
+                    'fixture' => $fixture,
+                    'weatherLabel' => $weatherLabel,
+                    'weatherFixed' => $weatherFromCode !== null,
+                    'spectatorsLabel' => $spectatorsLabel,
+                    'showLiveDebugControls' => $isDevLiveUi,
+                    'rivalry' => $rivalry ?? null,
+                    'bare' => true,
+                ]) ?>
+                <?= $this->render('_match_events_card', ['eventsSheet' => [], 'userSide' => $userSide, 'bare' => true]) ?>
+                <?php if ($isAdmin): ?>
+                    <div class="gm-live-admin">
+                        <h3 class="gm-replay-label"><?= Yii::t('app', 'Admin Panel') ?></h3>
+                        <p class="text-muted-gm small mb-2">
+                            <?= Yii::t('app', 'Simulate this match instantly via the PHP engine.') ?>
+                            <?= Yii::t('app', 'The result will be available in') ?> <a href="<?= Url::to(['/fixture/view', 'id' => $fixture->id]) ?>" class="text-gold"><?= Yii::t('app', 'Report') ?></a>.
+                        </p>
+                        <form id="admin-simulate-form" method="post" action="<?= Url::to(['/admin/simulate-fixture']) ?>">
+                            <input type="hidden" name="<?= Html::encode(Yii::$app->request->csrfParam) ?>" value="<?= Html::encode(Yii::$app->request->getCsrfToken()) ?>">
+                            <input type="hidden" name="fixture_id" value="<?= (int) $fixture->id ?>">
+                            <button type="submit" class="btn btn-gold w-100 fw-bold">
+                                <i class="bi bi-play-fill me-1" aria-hidden="true"></i><?= Yii::t('app', 'Simulate now') ?>
+                            </button>
+                        </form>
+                        <div class="gm-live-admin-console">
+                            <?= Yii::t('app', 'or via console:') ?>
+                            <code>./yii game/simulate-fixture <?= (int) $fixture->id ?></code>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </aside>
 </div>
 
 <?php
@@ -691,44 +643,3 @@ $jsCommentaryStreamEnabled = CommentaryTemplateService::commentaryStreamEnabled(
     'csrfParam' => $csrfParam,
     'csrfToken' => $csrfToken,
 ]) ?></script>
-
-<!-- ── Substitution Modal ───────────────────────────────────────── -->
-<div class="modal fade" id="subModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content" style="background:var(--bg-dark);border:1px solid var(--border)">
-            <div class="modal-header" style="border-color:var(--border)">
-                <h5 class="modal-title text-white">
-                    <i class="bi bi-arrow-left-right text-gold me-2"></i><?= Yii::t('app', 'Substitution') ?>
-                    <span id="sub-modal-counter" class="text-muted-gm ms-2" style="font-size:.75rem"></span>
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body p-3">
-                <div class="row g-3 sub-lists-wrap" id="sub-lists">
-                    <div class="col-6">
-                        <div class="text-muted-gm small fw-bold text-uppercase mb-2" style="letter-spacing:.06em">
-                            <i class="bi bi-person-dash me-1"></i><?= Yii::t('app', 'Coming off') ?>
-                        </div>
-                        <div id="starters-list" style="max-height:320px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--gold) transparent"></div>
-                    </div>
-                    <div class="col-6">
-                        <div class="text-muted-gm small fw-bold text-uppercase mb-2" style="letter-spacing:.06em">
-                            <i class="bi bi-person-plus me-1"></i><?= Yii::t('app', 'Coming on') ?>
-                        </div>
-                        <div id="bench-list" style="max-height:320px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--gold) transparent"></div>
-                    </div>
-                </div>
-                <div id="sub-selection-info" class="mt-3 text-center text-muted-gm small" style="min-height:1.5rem" aria-live="polite"></div>
-                <div id="sub-pairs" class="sub-pairs" aria-live="polite"></div>
-                <div id="sub-pending-pairs" class="sub-pairs sub-pending-pairs"></div>
-                <div id="sub-modal-message" class="small mt-2" role="status" aria-live="polite"></div>
-            </div>
-            <div class="modal-footer" style="border-color:var(--border)">
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal"><?= Yii::t('app', 'Cancel') ?></button>
-                <button type="button" id="sub-confirm-btn" class="btn btn-gold btn-sm fw-bold" disabled>
-                    <i class="bi bi-check-lg me-1"></i><?= Yii::t('app', 'Confirm substitution') ?>
-                </button>
-            </div>
-        </div>
-    </div>
-</div>

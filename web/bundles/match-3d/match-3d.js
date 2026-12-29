@@ -341,7 +341,8 @@
         startLoop();
     }
 
-    // Live positions: the 4 Hz stream and the frame carried by each state tick.
+    // Live positions from the 4 Hz stream. The frame carried by each state tick goes through
+    // onTick below, and is used only when the stream is missing or for a restart.
     function feedPositions(frame) {
         if (director && director.live) { director.pushFrame(frame, Date.now()); startLoop(); }
     }

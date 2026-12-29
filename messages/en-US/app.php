@@ -2523,4 +2523,9 @@ return [
     'not playing' => '',
     'Low morale: wins and playing time raise it.' => '',
     'Low morale: {causes}.' => '',
+    'More defensive' => '',
+    'More offensive' => '',
+    'Lower effort' => '',
+    'Raise effort' => '',
+    'Trained tactic' => '',
 ];
