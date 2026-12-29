@@ -143,15 +143,69 @@ test('the ball leaving a player is played: pass, or a shot near goal', () => {
 
 test('goal event: score from the event, scorer celebrates, play resumes after', () => {
     const { players, d, run } = setup();
+    const scorer = players.find(p => p.id === 110);
+    scorer.fx = 0.9; scorer.fy = 0.5;
     for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.9, 0.5]), t); }
     run(0, 1200);
     d.liveEvent({ type: 'goal', team_side: 'home', player_id: 110, home_score: 1, away_score: 0 },
         id => players.find(p => p.id === id));
     assert.deepEqual({ home: d.score.home, away: d.score.away }, { home: 1, away: 0 });
-    assert.ok(d.cele && d.cele.scorer.id === 110);
-    for (let t = 1250; t <= 10000; t += 250) { d.pushFrame(frame(players, [0.5, 0.5], { centre_restart: t === 9000 }), t); }
-    run(1200, 8500);
+    for (let t = 1250; t <= 3000; t += 250) { d.pushFrame(frame(players, [0.9, 0.5]), t); }
+    run(1200, 1800);
+    assert.ok(d.cele && d.cele.scorer.id === 110, 'scorer celebrates once the shot is in');
+    for (let t = 3250; t <= 12000; t += 250) { d.pushFrame(frame(players, [0.5, 0.5], { centre_restart: t === 9000 }), t); }
+    run(3000, 9000);
     assert.equal(d.cele, null, 'celebration over');
+});
+
+// #125: the goal event arrives as the move starts; celebrating at once froze the scene on the
+// build-up and the goal itself was never seen.
+test('open-play goal: the move plays out, the scorer shoots, the celebration starts in the net', () => {
+    const { players, d, run } = setup();
+    const scorer = players.find(p => p.id === 110);
+    scorer.fx = 0.6; scorer.fy = 0.5;
+    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.5, 0.5]), t); }
+    run(0, 1200);
+    d.liveEvent({ type: 'goal', team_side: 'home', player_id: 110, home_score: 1, away_score: 0 },
+        id => players.find(p => p.id === id));
+    // the stream walks the scorer and the ball into the box over about 4 s
+    let celebratingEarly = false;
+    for (let i = 1; i <= 16; i++) {
+        scorer.fx = 0.6 + 0.3 * i / 16;
+        d.pushFrame(frame(players, [scorer.fx, 0.5]), 1000 + i * 250);
+    }
+    run(1200, 3600, () => { if (d.cele) { celebratingEarly = true; } });
+    assert.ok(!celebratingEarly, 'no celebration during the build-up');
+    assert.ok(scorer.pos.x > 30, 'the scorer has run into the box: ' + scorer.pos.x);
+    let maxX = -Infinity;
+    for (let t = 5250; t <= 9000; t += 250) { d.pushFrame(frame(players, [0.9, 0.5]), t); }
+    run(4800, 3000, () => { maxX = Math.max(maxX, d.bp.x); });
+    assert.ok(scorer.plays.includes('Kick'), 'the scorer shoots: ' + scorer.plays);
+    assert.ok(maxX > 52.5, 'the ball crosses the goal line: ' + maxX);
+    assert.ok(d.cele && d.cele.scorer.id === 110, 'the scorer celebrates');
+    assert.ok(d.bp.x > 52.5, 'the ball stays in the net during the celebration: ' + d.bp.x);
+});
+
+test('open-play goal: a kick-off restart before the shot does not cut the goal', () => {
+    const { players, d, run } = setup();
+    const scorer = players.find(p => p.id === 110);
+    scorer.fx = 0.8; scorer.fy = 0.5;
+    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.6, 0.5]), t); }
+    run(0, 1200);
+    d.liveEvent({ type: 'goal', team_side: 'home', player_id: 110, home_score: 1, away_score: 0 },
+        id => players.find(p => p.id === id));
+    const before = scorer.pos.x;
+    // restart right away: the stream jumps to the kick-off positions
+    const kickoff = players.map(p => Object.assign({}, p, { fx: p.team === 'home' ? 0.45 : 0.55 }));
+    d.pushFrame(frame(kickoff, [0.5, 0.5], { centre_restart: true }), 1250);
+    for (let t = 1500; t <= 4000; t += 250) { d.pushFrame(frame(kickoff, [0.5, 0.5]), t); }
+    let maxX = -Infinity;
+    run(1200, 1000, () => { maxX = Math.max(maxX, d.bp.x); });
+    assert.ok(Math.abs(scorer.pos.x - before) < 1, 'players hold instead of cutting to the kick-off: ' + scorer.pos.x);
+    assert.ok(!d.cele, 'no celebration before the ball is in');
+    run(2200, 3000, () => { maxX = Math.max(maxX, d.bp.x); });
+    assert.ok(maxX > 52.5, 'the shot still reaches the net: ' + maxX);
+    assert.ok(d.cele, 'then the celebration');
 });
 
 test('save event: the defending keeper dives toward the ball side', () => {

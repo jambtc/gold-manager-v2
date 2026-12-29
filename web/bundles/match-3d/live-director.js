@@ -20,6 +20,11 @@
     var SET_PIECE = { penalty_awarded: 1, freekick: 1, corner: 1 };
     var OUTCOME = { goal: 'goal', penalty_goal: 'goal', gk_save: 'save', penalty_saved: 'save', near_miss: 'miss', attack_attempt: 'miss', penalty_miss: 'miss' };
     var SET_PIECE_WAIT = 16;     // seconds a staged kick waits for its outcome before play resumes
+    // Open-play goal (#125): the event arrives as the move starts, then the stream brings the ball
+    // to the scorer near goal (about 4.5 s). He shoots once it is there, at the kick-off restart,
+    // or after this many seconds, whichever comes first.
+    var OPEN_GOAL_WAIT = 6;
+    var SHOT_RANGE = 30;         // metres from the goal line: the scorer is in shooting range
     // Penalty shoot-out: the engine streams no positions at all, so the scene scripts it:
     // both teams in line on the halfway line, every kick at the same goal (+x).
     var SHOOTOUT_OUTCOME = { penalty_shootout_goal: 'goal', penalty_shootout_saved: 'save', penalty_shootout_miss: 'miss' };
@@ -67,7 +72,11 @@
     LiveDirector.prototype.addSample = function (frame, now) {
         if (!frame || !Array.isArray(frame.players)) { return false; }
         this.endsSwapped = frame.ends_swapped === true;
-        if (frame.centre_restart === true) { this.buf = []; this.snapBall = true; }
+        if (frame.centre_restart === true) {
+            this.buf = []; this.snapBall = true;
+            // the kick-off must not cut a goal that is still being shown
+            if (this.openGoal) { this.openGoal.restart = true; }
+        }
         this.buf.push({ t: now, frame: frame });
         if (this.buf.length > MAX_SAMPLES) { this.buf.splice(0, this.buf.length - MAX_SAMPLES); }
         return true;
@@ -141,6 +150,20 @@
             sp.t += dt;
             if (!sp.flight && !sp.shootout && sp.t > SET_PIECE_WAIT) { this.setPiece = sp = null; }
         }
+        var og = this.openGoal;
+        if (og && !og.struck) {
+            og.t += dt;
+            var dir = this.dir(og.side), sc = og.scorer.pos;
+            var atFeet = og.t > 0.3 && Math.hypot(sc.x - this.bp.x, sc.z - this.bp.z) < 2 &&
+                Math.abs(dir * HL - sc.x) < SHOT_RANGE;
+            if (atFeet || og.restart || og.t > OPEN_GOAL_WAIT) { this.shootOpenGoal(og); sp = this.setPiece; }
+        } else if (og && !(sp && sp.flight) && !this.cele) {
+            // the shot was cut short (shoot-out start, reconnect): never block the next goal
+            this.openGoal = og = null;
+        }
+        // after the kick-off restart the stream already shows the teams back at the centre:
+        // everyone holds until the shot is in and the celebration starts
+        var holding = !!(og && og.restart);
         if (sp && sp.pickTaker && f && sp.t >= sp.pickAt) {
             // once the staged frame is on screen, the taker is the attacker nearest the ball
             var ball = toWorld(f.ball_x, f.ball_y, 'home');
@@ -156,7 +179,7 @@
             this.players.forEach(function (p) {
                 var key = p.id + '_' + p.team, t = targets[key];
                 if (f && !t && now - (self.seen[key] || 0) > GONE_MS) { p.group.visible = false; return; }
-                if (!t) { self.steer(p, p.pos, 0, dt); return; }
+                if (!t || holding) { self.steer(p, p.pos, 0, dt); return; }
                 p.group.visible = true;
                 if (p.oneShot && p.oneShot.name === 'Dive') { return; }
                 // the taker stands over the ball until he strikes it
@@ -168,7 +191,15 @@
                 self.follow(p, t, dt);
             });
         }
-        if (sp && sp.flight) { this.flySetPiece(sp, dt); } else if (f) { this.moveBall(f, dt); }
+        // during a celebration the ball stays where the goal put it, in the net
+        if (sp && sp.flight) { this.flySetPiece(sp, dt); } else if (f && !this.cele) { this.moveBall(f, dt); }
+    };
+
+    // The open-play shot: same flight as a staged kick, from wherever the ball is now.
+    LiveDirector.prototype.shootOpenGoal = function (og) {
+        og.struck = true;
+        this.setPiece = { type: 'open_play', side: og.side, taker: og.scorer, t: 0, struck: false, flight: null };
+        this.strikeSetPiece('goal', og.ev, og.scorer);
     };
 
     // The staged kick: taker, ball and keeper act it out; the outcome is the engine's.
@@ -259,6 +290,7 @@
         if (fl.outcome === 'goal' && fl.scorer) {
             // a shoot-out kick is not a match goal: a short cheer, the next taker follows
             if (sp.shootout) { fl.scorer.play('Cheer', { full: true }); return; }
+            this.openGoal = null;
             this.lastShooter = fl.scorer; this.celebrate(fl.scorer.team); this.pause = 7;
         }
     };
@@ -342,7 +374,9 @@
             }
             // a staged kick celebrates when the ball reaches the net
             if (staged) { this.strikeSetPiece('goal', ev, scorer || sp.taker); return; }
-            if (scorer) { this.lastShooter = scorer; this.celebrate(side); this.pause = 7; }
+            // open play: celebrating now froze the scene on the build-up and the goal was never
+            // seen (#125); the scorer shoots once the stream has brought him the ball
+            if (scorer && !this.cele && !this.openGoal) { this.openGoal = { side: side, scorer: scorer, ev: ev, t: 0, restart: false, struck: false }; }
             return;
         }
         if (staged) { this.strikeSetPiece(OUTCOME[ev.type], ev, null); return; }
