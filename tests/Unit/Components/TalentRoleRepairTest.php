@@ -70,12 +70,13 @@ final class TalentRoleRepairTest extends Unit
         return $out;
     }
 
-    public function testOutfieldDrawNeverOffersReflexesButGoalkeeperDoes(): void
+    public function testOutfieldDrawNeverOffersReflexesAndGoalkeeperDrawsOnlyIt(): void
     {
         foreach (['DF', 'MF', 'WG', 'FW'] as $position) {
             $this->assertArrayNotHasKey('riflessi', PlayerAttributeHelper::initialTalentWeightsForPosition($position), $position);
         }
-        $this->assertSame(20, PlayerAttributeHelper::initialTalentWeightsForPosition('GK')['riflessi']);
+        $this->assertSame(['riflessi' => 20], PlayerAttributeHelper::initialTalentWeightsForPosition('GK'));
+        $this->assertSame(['riflessi'], PlayerAttributeHelper::pickInitialTalentCodes('GK', 2));
     }
 
     public function testOutfieldTrainingHasNoReflexesShare(): void
@@ -85,8 +86,20 @@ final class TalentRoleRepairTest extends Unit
             $limited = TrainingPlayerHelper::applyRoleLimits(['alloc_riflessi' => 40, 'alloc_marcatura' => 30], $position);
             $this->assertSame(['alloc_riflessi' => 0, 'alloc_marcatura' => 30], $limited, $position);
         }
-        $this->assertSame(50, TrainingPlayerHelper::rolePreset('GK')['alloc_riflessi']);
-        $this->assertSame(['alloc_riflessi' => 40], TrainingPlayerHelper::applyRoleLimits(['alloc_riflessi' => 40], 'GK'));
+        $gk = TrainingPlayerHelper::rolePreset('GK');
+        $this->assertSame(50, $gk['alloc_riflessi']);
+        $this->assertSame(10, $gk['alloc_calci_piazzati'], 'set pieces also trains skill_cp');
+        $this->assertSame(0, $gk['alloc_dribbling']);
+        $limited = TrainingPlayerHelper::applyRoleLimits(['alloc_riflessi' => 40, 'alloc_dribbling' => 30, 'alloc_calci_piazzati' => 30], 'GK');
+        $this->assertSame(40, $limited['alloc_riflessi']);
+        $this->assertSame(0, $limited['alloc_dribbling']);
+        $this->assertSame(30, $limited['alloc_calci_piazzati'], 'set pieces also trains skill_cp');
+        $this->assertSame(
+            ['alloc_creativita', 'alloc_dribbling', 'alloc_velocita', 'alloc_visione', 'alloc_marcatura',
+                'alloc_finalizzazione', 'alloc_freddezza', 'alloc_colpo_di_testa'],
+            TrainingPlayerHelper::roleBlockedFields('GK')
+        );
+        $this->assertSame(['alloc_riflessi'], TrainingPlayerHelper::roleBlockedFields('FW'));
     }
 
     public function testReplacementIsAnUnownedPrimaryTalentOfTheRole(): void
@@ -101,16 +114,19 @@ final class TalentRoleRepairTest extends Unit
         $this->assertNotSame(TalentRoleRepair::replacementCode('FW', 10, []), TalentRoleRepair::replacementCode('FW', 11, []));
     }
 
-    public function testRepairConvertsOutfieldReflexesAtSameLevelAndLeavesGoalkeepers(): void
+    public function testRepairConvertsOutfieldReflexesAndStripsGoalkeeperOutfieldTalents(): void
     {
         $df = $this->player('DF', ['riflessi' => 2, 'marcatura' => 1]);
         $mf = $this->player('MF', ['riflessi' => 1]);
-        $gk = $this->player('GK', ['riflessi' => 3]);
+        $gk = $this->player('GK', ['riflessi' => 3, 'dribbling' => 2]);
+        $gkNoReflexes = $this->player('GK', ['visione' => 1]);
 
-        $plan = TalentRoleRepair::plan([$df, $mf, $gk]);
-        $this->assertCount(2, $plan);
+        $plan = TalentRoleRepair::plan([$df, $mf, $gk, $gkNoReflexes]);
+        $this->assertCount(4, $plan);
         $result = TalentRoleRepair::apply($plan);
-        $this->assertSame(['converted' => 2, 'removed' => 0], $result);
+        $this->assertSame(['converted' => 2, 'removed' => 2], $result);
+        // No free Reflexes for the keeper who did not have it.
+        $this->assertSame([], $this->talentsOf($gkNoReflexes));
 
         $this->assertSame([
             'colpo_di_testa' => ['level' => 2, 'xp' => 0.42],
@@ -122,6 +138,6 @@ final class TalentRoleRepairTest extends Unit
         $this->assertSame(['riflessi' => ['level' => 3, 'xp' => 0.42]], $this->talentsOf($gk));
 
         // A second run finds nothing left to change.
-        $this->assertSame([], TalentRoleRepair::plan([$df, $mf, $gk]));
+        $this->assertSame([], TalentRoleRepair::plan([$df, $mf, $gk, $gkNoReflexes]));
     }
 }

@@ -96,14 +96,14 @@ final class TrainingPlayerHelper
         'alloc_colpo_di_testa',
     ];
 
-    /** @var array<string,array<string,int>> Talent defaults (SIP-0313): each role's primary talents (TALENT_ROLE_CATALOG weight 3) default to 50, the rest to 10 — enough to grow passively, not enough to compete with a deliberate choice. Goalkeeper-only talents are 0 for outfield roles (issue #87). */
+    /** @var array<string,array<string,int>> Talent defaults (SIP-0313): each role's primary talents (TALENT_ROLE_CATALOG weight 3) default to 50, the rest to 10 — enough to grow passively, not enough to compete with a deliberate choice. Talents a role cannot own are 0 (issue #87); set pieces stays because it also trains skill_cp. */
     private const ROLE_PRESETS = [
         'GK' => [
             'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 40, 'alloc_df' => 15, 'alloc_cn' => 10,
             'alloc_pa' => 5, 'alloc_rg' => 5, 'alloc_cr' => 0, 'alloc_tc' => 15, 'alloc_tr' => 5,
-            'alloc_calci_piazzati' => 10, 'alloc_creativita' => 10, 'alloc_dribbling' => 10, 'alloc_velocita' => 10,
-            'alloc_visione' => 10, 'alloc_marcatura' => 10, 'alloc_riflessi' => 50, 'alloc_finalizzazione' => 10,
-            'alloc_freddezza' => 10, 'alloc_colpo_di_testa' => 10,
+            'alloc_calci_piazzati' => 10, 'alloc_creativita' => 0, 'alloc_dribbling' => 0, 'alloc_velocita' => 0,
+            'alloc_visione' => 0, 'alloc_marcatura' => 0, 'alloc_riflessi' => 50, 'alloc_finalizzazione' => 0,
+            'alloc_freddezza' => 0, 'alloc_colpo_di_testa' => 0,
         ],
         'DF' => [
             'alloc_forma' => 50, 'alloc_cond' => 50, 'alloc_po' => 5, 'alloc_df' => 30, 'alloc_cn' => 25,
@@ -258,18 +258,40 @@ final class TrainingPlayerHelper
         return $base;
     }
 
+    /** @var string[] Talent fields that also train a skill (alloc_calci_piazzati grows skill_cp): never zeroed by role. */
+    public const SKILL_BACKED_TALENT_FIELDS = ['alloc_calci_piazzati'];
+
     /**
-     * Issue #87: an outfield player trains no goalkeeper-only talent.
+     * Talent fields a role cannot train (issue #87): goalkeeper-only talents for outfield
+     * players, outfield talents for goalkeepers.
+     *
+     * @return string[]
+     */
+    public static function roleBlockedFields(string $position): array
+    {
+        $blocked = [];
+        foreach (self::TALENT_FIELDS as $field) {
+            if (in_array($field, self::SKILL_BACKED_TALENT_FIELDS, true)) {
+                continue;
+            }
+            if (!PlayerAttributeHelper::talentFitsPosition(substr($field, strlen('alloc_')), $position)) {
+                $blocked[] = $field;
+            }
+        }
+
+        return $blocked;
+    }
+
+    /**
+     * Issue #87: a player trains only the talents its role can own.
      *
      * @param array<string,int> $row
      * @return array<string,int>
      */
     public static function applyRoleLimits(array $row, string $position): array
     {
-        foreach (PlayerAttributeHelper::GOALKEEPER_ONLY_TALENTS as $code) {
-            if (!PlayerAttributeHelper::talentFitsPosition($code, $position)) {
-                $row['alloc_' . $code] = 0;
-            }
+        foreach (self::roleBlockedFields($position) as $field) {
+            $row[$field] = 0;
         }
 
         return $row;

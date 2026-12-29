@@ -7,12 +7,15 @@ namespace app\components;
 use Yii;
 
 /**
- * Issue #87: outfield players drew the goalkeeper-only "Reflexes" talent, which the engine
- * never reads for them. Each one becomes a primary talent of the player's role that the
- * player does not own yet, at the same level and progress (Sergio's decision, option 2).
+ * Issue #87: players owned talents their role never uses in the engine.
  *
- * The choice among the role's primary talents depends on the player id, so the converted
- * players spread over them instead of all getting the first one.
+ * - Outfield players with the goalkeeper-only "Reflexes": it becomes a primary talent of the
+ *   player's role that the player does not own yet, at the same level and progress (Sergio's
+ *   decision, option 2). The choice depends on the player id, so the converted players spread
+ *   over the role's primary talents instead of all getting the first one.
+ * - Goalkeepers with outfield talents: they are removed, with no free "Reflexes" in their
+ *   place (Sergio's decision on the goalkeeper case). A keeper without "Reflexes" stays
+ *   without a useful talent.
  */
 final class TalentRoleRepair
 {
@@ -56,8 +59,10 @@ final class TalentRoleRepair
                 'pt.created_at', 'pt.updated_at', 'p.position'])
             ->from(['pt' => '{{%player_talent}}'])
             ->innerJoin(['p' => '{{%player}}'], 'p.id = pt.player_id')
-            ->where(['pt.code' => $codes])
-            ->andWhere(['<>', 'p.position', 'GK'])
+            ->where(['or',
+                ['and', ['<>', 'p.position', 'GK'], ['pt.code' => $codes]],
+                ['and', ['p.position' => 'GK'], ['not in', 'pt.code', $codes]],
+            ])
             ->andFilterWhere(['pt.player_id' => $onlyPlayerIds])
             ->orderBy(['pt.id' => SORT_ASC]);
         $rows = $query->all();
@@ -81,7 +86,9 @@ final class TalentRoleRepair
         $plan = [];
         foreach ($rows as $row) {
             $playerId = (int) $row['player_id'];
-            $newCode = self::replacementCode((string) $row['position'], $playerId, $owned[$playerId] ?? []);
+            $newCode = strtoupper((string) $row['position']) === 'GK'
+                ? null
+                : self::replacementCode((string) $row['position'], $playerId, $owned[$playerId] ?? []);
             if ($newCode !== null) {
                 $owned[$playerId][] = $newCode;
             }

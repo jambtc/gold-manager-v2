@@ -59,9 +59,8 @@ final class PlayerTalentCatalogTest extends \Codeception\Test\Unit
         $df = PlayerAttributeHelper::initialTalentWeightsForPosition('DF');
         $mf = PlayerAttributeHelper::initialTalentWeightsForPosition('MF');
 
-        $this->assertSame(PlayerTalent::CODES, array_keys($gk));
-        $this->assertSame(20, $gk['riflessi']);
-        $this->assertSame(1, $gk['finalizzazione']);
+        // Issue #87: a goalkeeper draws only goalkeeper talents.
+        $this->assertSame(['riflessi' => 20], $gk);
         $this->assertSame(20, $df['marcatura']);
         $this->assertSame(5, $df['velocita']);
         $this->assertSame(2, $df['visione']);
@@ -78,10 +77,12 @@ final class PlayerTalentCatalogTest extends \Codeception\Test\Unit
     public function testInitialTalentPickerCapsAtTwoAndNeverDuplicates(): void
     {
         foreach (['GK', 'DF', 'MF', 'WG', 'FW'] as $position) {
+            // Issue #87: a goalkeeper has a single talent it can own.
+            $expected = $position === 'GK' ? 1 : 2;
             for ($i = 0; $i < 20; $i++) {
                 $picked = PlayerAttributeHelper::pickInitialTalentCodes($position, 10);
-                $this->assertCount(2, $picked);
-                $this->assertCount(2, array_unique($picked));
+                $this->assertCount($expected, $picked);
+                $this->assertCount($expected, array_unique($picked));
                 $this->assertSame([], array_diff($picked, PlayerTalent::CODES));
             }
         }
