@@ -6,6 +6,9 @@
   if (typeof Chart === "undefined") return;
 
   var playerChart = null;
+
+  // Issue #88: Italian decimal comma, same as FormatHelper::dec() on the server.
+  function dec(n, digits) { return Number(n).toFixed(digits).replace(".", ","); }
   var statLabels  = cfg.statLabels || {};
   var allKeys     = Object.keys(statLabels);
 
@@ -116,7 +119,7 @@
             callbacks: {
               label: function (ctx) {
                 var v = ctx.parsed.y;
-                return " " + ctx.dataset.label + ": " + (Number.isFinite(v) ? v.toFixed(1) : "—");
+                return " " + ctx.dataset.label + ": " + (Number.isFinite(v) ? dec(v, 1) : "—");
               },
             },
           },
@@ -143,7 +146,7 @@
       var val = parseFloat(d);
       var col = val > 0.05 ? "var(--accent-green)" : val < -0.05 ? "var(--accent-red)" : "var(--text-secondary)";
       var sign = val > 0 ? "+" : "";
-      var disp = sign + (Math.abs(val) < 0.1 && val !== 0 ? val.toFixed(2) : val.toFixed(1));
+      var disp = sign + (Math.abs(val) < 0.1 && val !== 0 ? dec(val, 2) : dec(val, 1));
       return '<span class="gm-prog-badge" style="color:' + col + '"><strong>' + statLabels[k] + "</strong> " + disp + "</span>";
     }
 

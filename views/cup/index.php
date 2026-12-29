@@ -17,6 +17,7 @@ declare(strict_types=1);
 use app\assets\CupAsset;
 use app\components\CupCompetitionService;
 use app\components\FixtureViewHelper;
+use app\components\FormatHelper;
 use app\models\CupTie;
 use app\models\CupTournament;
 use app\models\Fixture;
@@ -206,7 +207,7 @@ $renderTie = static function (?CupTie $tie) use ($myTeamId, $renderTeam): string
             <div class="cup-summary-item"><div class="cup-summary-label"><?= Yii::t('app', 'Status') ?></div><div class="cup-summary-value"><?= $cup->status === CupTournament::STATUS_COMPLETED ? Yii::t('app', 'Completed') : Yii::t('app', 'In progress') ?></div></div>
             <div class="cup-summary-item"><div class="cup-summary-label"><?= Yii::t('app', 'Teams') ?></div><div class="cup-summary-value"><?= $participantCount ?></div></div>
             <div class="cup-summary-item"><div class="cup-summary-label"><?= Yii::t('app', 'Current round') ?></div><div class="cup-summary-value"><?= Html::encode($roundLabel((int) $cup->current_round, (int) $cup->total_rounds)) ?></div></div>
-            <div class="cup-summary-item"><div class="cup-summary-label"><?= Yii::t('app', 'Winner prize') ?></div><div class="cup-summary-value"><?= Yii::$app->formatter->asCurrency($winnerPrize, 'EUR') ?></div></div>
+            <div class="cup-summary-item"><div class="cup-summary-label"><?= Yii::t('app', 'Winner prize') ?></div><div class="cup-summary-value"><?= FormatHelper::eur($winnerPrize) ?></div></div>
         </section>
 
         <div class="cup-status-bar">

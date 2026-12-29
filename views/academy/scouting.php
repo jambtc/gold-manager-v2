@@ -17,6 +17,7 @@ declare(strict_types=1);
 /** @var int $scoutTier */
 
 use app\assets\AcademyScoutingAsset;
+use app\components\FormatHelper;
 use app\components\UiIconHelper;
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -207,7 +208,7 @@ $defaultFundAmount = max(1, min(10000, (int) $team->budget));
                         <td class="academy-grp-identity"><?= (int) ($candidate['age'] ?? 0) ?></td>
                         <td class="academy-grp-identity"><strong class="text-gold"><?= (int) ($candidate['natural_overall'] ?? 0) ?></strong></td>
                         <td class="academy-grp-potential academy-potential"><?= (int) ($candidate['potential'] ?? 0) ?></td>
-                        <td class="academy-grp-potential"><?= number_format((float) ($candidate['growth_rate'] ?? 1), 2) ?>x</td>
+                        <td class="academy-grp-potential"><?= FormatHelper::dec((float) ($candidate['growth_rate'] ?? 1), 2) ?>x</td>
                         <td class="academy-grp-cost">€<?= number_format((int) ($candidate['cost'] ?? 0), 0, ',', '.') ?></td>
                         <td class="academy-grp-cost"><strong class="academy-countdown" data-expires-at="<?= (int) $request->expires_at ?>" data-expired-label="<?= Html::encode(Yii::t('app', 'Expired')) ?>">--</strong><time><?= Yii::$app->formatter->asDatetime((int) $request->expires_at, 'php:d/m/Y H:i') ?></time></td>
                         <td class="text-end"><div class="academy-row-actions">

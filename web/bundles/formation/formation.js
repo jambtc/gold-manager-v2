@@ -743,6 +743,9 @@ window.setRole = function(role, playerId) {
     var _labels = window._gm.bestZoneLabels;
     var _pinnedPlayerId = null;
 
+    // Issue #88: Italian decimal comma, same as FormatHelper::dec() on the server.
+    function dec(n, digits) { return Number(n).toFixed(digits).replace('.', ','); }
+
     function escapeHtml(value) {
         return String(value == null ? '' : value)
             .replace(/&/g, '&amp;')
@@ -793,15 +796,15 @@ window.setRole = function(role, playerId) {
         }
         var laneName = { L: _labels.laneL, C: _labels.laneC, R: _labels.laneR }[info.engLane] || info.engLane;
         var lanePenalty = info.engLaneFit < 1;
-        var laneText = laneName + ' ×' + info.engLaneFit.toFixed(2);
+        var laneText = laneName + ' ×' + dec(info.engLaneFit, 2);
         var rows =
             '<div class="fit-row"><span>' + escapeHtml(_labels.engCell) + '</span><span><strong>' + escapeHtml(String(info.engCell)) + '</strong></span></div>'
             + '<div class="fit-row"><span>' + escapeHtml(_labels.engLane) + '</span><span style="color:' + (lanePenalty ? '#f87171' : 'inherit') + '">' + escapeHtml(laneText) + '</span></div>';
         // Always rendered, even at +0.0 / x1.00: hiding them made the card change height
         // from player to player, which reads as flicker when sweeping across the squad.
-        rows += '<div class="fit-row"><span>' + escapeHtml(_labels.engExperience) + '</span><span style="color:' + (info.engExperience > 0 ? '#4ade80' : 'inherit') + '">+' + escapeHtml(info.engExperience.toFixed(1)) + '</span></div>';
-        rows += '<div class="fit-row"><span>' + escapeHtml(_labels.engStaff) + '</span><span style="color:' + (info.engStaff > 1 ? '#4ade80' : 'inherit') + '">×' + escapeHtml(info.engStaff.toFixed(2)) + '</span></div>';
-        rows += '<div class="fit-row"><span>' + escapeHtml(_labels.engReadiness) + '</span><span style="color:' + (info.engReadiness < 1 ? '#f87171' : 'inherit') + '">×' + escapeHtml(info.engReadiness.toFixed(2)) + '</span></div>'
+        rows += '<div class="fit-row"><span>' + escapeHtml(_labels.engExperience) + '</span><span style="color:' + (info.engExperience > 0 ? '#4ade80' : 'inherit') + '">+' + escapeHtml(dec(info.engExperience, 1)) + '</span></div>';
+        rows += '<div class="fit-row"><span>' + escapeHtml(_labels.engStaff) + '</span><span style="color:' + (info.engStaff > 1 ? '#4ade80' : 'inherit') + '">×' + escapeHtml(dec(info.engStaff, 2)) + '</span></div>';
+        rows += '<div class="fit-row"><span>' + escapeHtml(_labels.engReadiness) + '</span><span style="color:' + (info.engReadiness < 1 ? '#f87171' : 'inherit') + '">×' + escapeHtml(dec(info.engReadiness, 2)) + '</span></div>'
             + '<div class="fit-row" style="border-top:1px solid rgba(148,163,184,.25);padding-top:.2rem"><span><strong>' + escapeHtml(_labels.engScore) + '</strong></span><span><strong style="color:var(--gold)">' + escapeHtml(String(info.engScore)) + '</strong></span></div>';
 
         return '<div style="margin-top:.4rem;padding-top:.35rem;border-top:1px solid rgba(148,163,184,.25)">'

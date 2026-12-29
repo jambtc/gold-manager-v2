@@ -6,6 +6,9 @@
 
   var teamTrendChart = null;
 
+  // Issue #88: Italian decimal comma, same as FormatHelper::dec() on the server.
+  function dec(n, digits) { return Number(n).toFixed(digits).replace(".", ","); }
+
   var POS_STYLES = {
     GK: {bg:'rgba(249,115,22,.25)',bc:'rgba(249,115,22,.5)',icon:'pos-gk'},
     DF: {bg:'rgba(59,130,246,.25)',bc:'rgba(59,130,246,.5)',icon:'pos-df'},
@@ -27,7 +30,7 @@
       var d = Number(p.delta || 0);
       if (!Number.isFinite(d)) d = 0;
       var sign = d > 0 ? "+" : "";
-      var shown = Math.abs(d) < 10 && !Number.isInteger(d) ? d.toFixed(2) : d.toFixed(1);
+      var shown = Math.abs(d) < 10 && !Number.isInteger(d) ? dec(d, 2) : dec(d, 1);
       var col =
         d > 0
           ? "var(--accent-green)"
@@ -129,8 +132,8 @@
 
   function fmt1(val) {
     var n = Number(val);
-    if (!Number.isFinite(n)) return "0.0";
-    return n.toFixed(1);
+    if (!Number.isFinite(n)) return "0,0";
+    return dec(n, 1);
   }
 
   fetch(cfg.statsUrl, { credentials: "same-origin" })

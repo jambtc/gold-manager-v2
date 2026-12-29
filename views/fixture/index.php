@@ -38,7 +38,7 @@ $legRound = $round <= $midRound ? $round : ($round - $midRound);
     'url' => Url::to(['/fixture/matchday-scores', 'type' => $type, 'season' => $selectedSeason, 'day' => $matchday]),
     'snapshot' => $scoreSnapshot,
     'labels' => ['live' => Yii::t('app', 'LIVE'), 'finished' => Yii::t('app', 'FINISHED'),
-        'scheduled' => Yii::t('app', 'progress abbreviation'), 'report' => Yii::t('app', 'Report'),
+        'scheduled' => Yii::t('app', 'To play'), 'report' => Yii::t('app', 'Report'),
         'details' => Yii::t('app', 'Details'), 'replay' => Yii::t('app', 'Replay')],
 ])) ?>">
     <span class="visually-hidden matchday-announcement" aria-live="polite" aria-atomic="true"></span>
@@ -174,7 +174,7 @@ $legRound = $round <= $midRound ? $round : ($round - $midRound);
                             <?php elseif ($f->status === Fixture::STATUS_FINISHED): ?>
                                 <span class="badge bg-secondary"><?= Yii::t('app', 'FINISHED') ?></span>
                             <?php else: ?>
-                                <span class="text-muted-gm"><?= Yii::t('app', 'progress abbreviation') ?></span>
+                                <span class="text-muted-gm"><?= Yii::t('app', 'To play') ?></span>
                             <?php endif; ?>
                         </td>
                         <td class="text-end matchday-actions">

@@ -16,6 +16,7 @@ declare(strict_types=1);
 use yii\helpers\Html;
 use yii\helpers\Json;
 use yii\helpers\Url;
+use app\components\FormatHelper;
 use app\components\PlayerAttributeHelper;
 use app\components\TacticalTrainingHelper;
 use app\components\TrainingPlayerHelper;
@@ -92,24 +93,24 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
                 ? 'var(--accent-green)'
                 : (!$isStable ? 'var(--accent-red)' : 'var(--text-secondary)');
             $projTitle = Html::encode(Yii::t('app', 'Maintenance threshold: {points}', [
-                'points' => number_format($maintenance, 1, '.', ''),
+                'points' => FormatHelper::dec($maintenance),
             ]));
             $proj = '<span id="proj_' . $name . '" class="trn-slider-proj" title="' . $projTitle . '" style="color:' . $projColor . '">' . $projText . '</span>';
         } elseif ($isGym) {
             // alloc=50→+1.0/d, alloc=100→+2.1/d, alloc=0→-1.0/d
             $gymDelta = $net >= 0 ? ($net / 95.0) * (19.0 / 9.0) : ($net / 5.0);
-            $projText  = ($gymDelta >= 0 ? '+' : '') . number_format($gymDelta, 1, '.', '') . '/d';
+            $projText  = ($gymDelta >= 0 ? '+' : '') . FormatHelper::dec($gymDelta) . '/d';
             $projColor = $gymDelta >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
         } elseif ($net > 0) {
             $sv = (int) ($currentValue ?? 50);
             $pm = $sv < 40 ? 1.35 : ($sv < 80 ? 1.0 : 0.45);
-            $projText = '+' . round($net / 95.0 * $pm, 2) . '/w';
+            $projText = '+' . FormatHelper::dec($net / 95.0 * $pm, 2) . '/w';
             $projColor = 'var(--accent-green)';
         } elseif ($net === 0) {
             $projText = '=';
             $projColor = 'var(--text-secondary)';
         } else {
-            $projText = '-' . round(abs($net) / 5.0 * 0.5, 2) . '/w';
+            $projText = '-' . FormatHelper::dec(abs($net) / 5.0 * 0.5, 2) . '/w';
             $projColor = 'var(--accent-red)';
         }
         if (!$isOrganization) {
@@ -126,7 +127,7 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
         if ($deltaValue !== null) {
             $delta = (float) $deltaValue;
             $deltaColor = $delta > 0 ? 'var(--accent-green)' : ($delta < 0 ? 'var(--accent-red)' : 'var(--text-secondary)');
-            $deltaText = ($delta > 0 ? '+' : '') . number_format($delta, 1, '.', '');
+            $deltaText = ($delta > 0 ? '+' : '') . FormatHelper::dec($delta);
             $deltaBadge = '<span id="delta_' . $name . '" class="trn-slider-delta" style="color:' . $deltaColor . '">Δ' . $deltaText . '</span>';
         }
         // The level cell spans both grid rows (see .trn-g-level) so the current value,

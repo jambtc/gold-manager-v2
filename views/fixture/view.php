@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 use app\models\Fixture;
 use app\components\FixtureViewHelper;
+use app\components\FormatHelper;
 use yii\helpers\Html;
 
 \app\assets\FixtureViewAsset::register($this);
@@ -294,7 +295,7 @@ $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awa
                     <i class="bi bi-person-lines-fill text-gold me-2"></i><?= Yii::t('app', 'Player Ratings') ?>
                     <?php if ($motmAll): ?>
                         <span class="ms-2 badge" style="background:rgba(245,158,11,.15);color:var(--gold);font-size:.68rem;border:1px solid rgba(245,158,11,.3)">
-                            ⭐ <?= Html::encode($motmAll['player_name']) ?> <?= number_format((float)$motmAll['rating'], 1) ?>
+                            ⭐ <?= Html::encode($motmAll['player_name']) ?> <?= FormatHelper::dec((float) $motmAll['rating']) ?>
                         </span>
                     <?php endif; ?>
                 </h3>
@@ -317,7 +318,7 @@ $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awa
                                     if ((int)$r['red_cards'])    $pEvents[] = '🟥';
                                     ?>
                                     <div style="display:flex;align-items:center;gap:.4rem;padding:.2rem .35rem;border-radius:.3rem;background:rgba(255,255,255,.03)">
-                                        <span style="color:<?= $ratColor ?>;font-weight:700;font-size:.85rem;min-width:2.2rem;text-align:right"><?= number_format($rat, 1) ?></span>
+                                        <span style="color:<?= $ratColor ?>;font-weight:700;font-size:.85rem;min-width:2.2rem;text-align:right"><?= FormatHelper::dec($rat) ?></span>
                                         <span style="flex:1;font-size:.78rem;color:#e2e8f0"><?= Html::encode($r['player_name']) ?></span>
                                         <span style="font-size:.7rem;color:#64748b"><?= Html::encode($r['position']) ?></span>
                                         <?php if ($events): ?>
@@ -419,7 +420,7 @@ $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awa
                         <li>
                             <span class="text-muted-gm"><?= Yii::t('app', 'Stadium capacity') ?></span>
                             <span class="text-white">
-                                <?= $fixture->homeTeam->stadium ? number_format($fixture->homeTeam->stadium->capacity) : '—' ?>
+                                <?= $fixture->homeTeam->stadium ? FormatHelper::int($fixture->homeTeam->stadium->capacity) : '—' ?>
                             </span>
                         </li>
                     </ul>
@@ -448,7 +449,7 @@ $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awa
                         <li>
                             <span class="text-muted-gm"><?= Yii::t('app', 'Stadium capacity') ?></span>
                             <span class="text-white">
-                                <?= $fixture->homeTeam->stadium ? number_format($fixture->homeTeam->stadium->capacity) : '—' ?>
+                                <?= $fixture->homeTeam->stadium ? FormatHelper::int($fixture->homeTeam->stadium->capacity) : '—' ?>
                             </span>
                         </li>
                         <?php if ($matchSpectators !== null): ?>

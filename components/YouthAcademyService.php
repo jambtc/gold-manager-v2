@@ -596,11 +596,11 @@ final class YouthAcademyService
                     'reason_text' => Yii::t('app', 'Potential {potential}, OVR {overall}, growth {growth}x.', [
                         'potential' => $potential,
                         'overall' => $overall,
-                        'growth' => number_format($growthRate, 2),
+                        'growth' => FormatHelper::dec($growthRate, 2),
                     ], $language),
                     'strengths' => [
                         Yii::t('app', 'Potential {value}', ['value' => $potential], $language),
-                        Yii::t('app', 'Growth rate {value}x', ['value' => number_format($growthRate, 2)], $language),
+                        Yii::t('app', 'Growth rate {value}x', ['value' => FormatHelper::dec($growthRate, 2)], $language),
                     ],
                     'weaknesses' => $overall < 45
                         ? [Yii::t('app', 'Needs time before first-team football', [], $language)]

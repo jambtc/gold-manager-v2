@@ -2548,7 +2548,6 @@ return [
     'Talents grow when alloc > {threshold} (1 lvl/season)' => 'I talenti crescono con allocazione > {threshold} (1 livello/stagione)',
     'The 7 tactic levels (Ultra Def. → Ultra Off.) multiply these bonuses in-match. Coach style adds further modifiers.' => 'I 7 livelli tattici (Ultra dif. → Ultra off.) moltiplicano questi bonus in partita. Lo stile dell’allenatore aggiunge altri modificatori.',
     'Train the offside trap here. Activate it in match from the Formation page.' => 'Allena qui la trappola del fuorigioco. Attivala in partita dalla pagina Formazione.',
-    'progress abbreviation' => 'prog.',
     'Penalties for abbreviation' => 'Rig F',
     'Penalties against abbreviation' => 'Rig C',
     'Best home abbreviation' => 'Miglior C',

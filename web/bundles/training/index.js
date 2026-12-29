@@ -6,6 +6,9 @@
     var root = document.querySelector('.training-view');
     if (!root) return;
 
+    // Issue #88: Italian decimal comma, same as FormatHelper::dec() on the server.
+    function dec(n, digits) { return Number(n).toFixed(digits).replace('.', ','); }
+
     // Seasonal forecast panel (physical tab only).
     (function() {
         var forecastPanel = document.getElementById('training-forecast-panel');
@@ -114,27 +117,27 @@
                 proj.style.color = !isStable && organizationNet > 0
                     ? 'var(--accent-green)'
                     : (!isStable ? 'var(--accent-red)' : 'var(--text-secondary)');
-                proj.title = ORGANIZATION_MAINTENANCE_LABEL.replace('{points}', maintenance.toFixed(1));
+                proj.title = ORGANIZATION_MAINTENANCE_LABEL.replace('{points}', dec(maintenance, 1));
                 return;
             }
             var net = val - 5;
             if (name === 'alloc_forma' || name === 'alloc_cond') {
                 var gymDelta = net >= 0 ? (net / 95.0) * (19.0 / 9.0) : (net / 5.0);
                 var sign = gymDelta >= 0 ? '+' : '';
-                proj.textContent = sign + gymDelta.toFixed(1) + '/d';
+                proj.textContent = sign + dec(gymDelta, 1) + '/d';
                 proj.style.color = gymDelta >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
             } else if (net > 0) {
                 var base = net / 95;
                 var slEl = document.getElementById('sl_' + name);
                 var skillVal = slEl ? parseInt(slEl.getAttribute('data-current-skill')) || 50 : 50;
                 var phaseMod = skillVal < 40 ? 1.35 : (skillVal < 80 ? 1.0 : 0.45);
-                proj.textContent = '+' + (base * phaseMod).toFixed(2) + '/w';
+                proj.textContent = '+' + dec(base * phaseMod, 2) + '/w';
                 proj.style.color = 'var(--accent-green)';
             } else if (net === 0) {
                 proj.textContent = '=';
                 proj.style.color = 'var(--text-secondary)';
             } else {
-                proj.textContent = '-' + (-net / 5 * 0.5).toFixed(2) + '/w';
+                proj.textContent = '-' + dec(-net / 5 * 0.5, 2) + '/w';
                 proj.style.color = 'var(--accent-red)';
             }
         }

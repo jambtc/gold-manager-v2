@@ -15,6 +15,7 @@ declare(strict_types=1);
 /** @var int $activeCount */
 
 use app\assets\BankIndexAsset;
+use app\components\FormatHelper;
 use app\models\BankLoan;
 use yii\helpers\Html;
 
@@ -76,12 +77,12 @@ if (!empty($pendingOffers)) {
                 </div>
                 <dl class="bank-offer-details">
                     <dt><?= Yii::t('app', 'Amount') ?></dt><dd class="text-gold">€<?= number_format((int) $featuredOffer->approved_amount, 0, ',', '.') ?></dd>
-                    <dt><?= Yii::t('app', 'Rate') ?></dt><dd><?= number_format($featuredOffer->nominal_annual_rate * 100, 2) ?>%</dd>
+                    <dt><?= Yii::t('app', 'Rate') ?></dt><dd><?= FormatHelper::dec($featuredOffer->nominal_annual_rate * 100, 2) ?>%</dd>
                     <dt><?= Yii::t('app', 'Weekly payment') ?></dt><dd class="text-warning">€<?= number_format((int) $featuredOffer->weekly_payment, 0, ',', '.') ?></dd>
                     <dt><?= Yii::t('app', 'Term') ?></dt><dd><?= $featuredOffer->term_weeks ?> <?= Yii::t('app', 'weeks') ?></dd>
                     <dt><?= Yii::t('app', 'Fee') ?></dt><dd>€<?= number_format((int) $featuredOffer->origination_fee, 0, ',', '.') ?></dd>
                     <dt><?= Yii::t('app', 'Net received') ?></dt><dd class="text-success">€<?= number_format((int) $featuredOffer->approved_amount - (int) $featuredOffer->origination_fee, 0, ',', '.') ?></dd>
-                    <dt><?= Yii::t('app', 'LTV') ?></dt><dd><?= number_format($featuredOffer->ltv * 100, 1) ?>%</dd>
+                    <dt><?= Yii::t('app', 'LTV') ?></dt><dd><?= FormatHelper::dec($featuredOffer->ltv * 100) ?>%</dd>
                     <dt><?= Yii::t('app', 'Collateral') ?></dt><dd><?= Html::encode($featuredOffer->collateral_label ?? '-') ?></dd>
                 </dl>
                 <div class="bank-offer-actions">
@@ -116,7 +117,7 @@ if (!empty($pendingOffers)) {
             <div class="gm-card text-center py-3 h-100">
                 <div class="small text-muted-gm"><?= Yii::t('app', 'DSCR') ?></div>
                 <?php if ($weeklyDebt > 0): ?>
-                    <div class="h3 text-<?= $dscrColor ?>"><?= number_format($dscr, 2) ?></div>
+                    <div class="h3 text-<?= $dscrColor ?>"><?= FormatHelper::dec($dscr, 2) ?></div>
                 <?php else: ?>
                     <?php /* Issue #86: with no debt to service the ratio means nothing, so no red alarm. */ ?>
                     <div class="h3 text-muted-gm">—</div>
@@ -195,7 +196,7 @@ if (!empty($pendingOffers)) {
                             </div>
                             <div class="col-md-3 text-end">
                                 <div class="text-gold fw-bold">€<?= number_format((int) $loan->weekly_payment, 0, ',', '.') ?>/<?= Yii::t('app', 'wk') ?></div>
-                                <div class="small text-muted-gm"><?= number_format($loan->nominal_annual_rate * 100, 1) ?>% <?= Yii::t('app', 'p.a.') ?></div>
+                                <div class="small text-muted-gm"><?= FormatHelper::dec($loan->nominal_annual_rate * 100) ?>% <?= Yii::t('app', 'p.a.') ?></div>
                                 <?php if ($col): ?>
                                     <div class="small text-muted-gm">🏠 <?= Html::encode($col->asset_label) ?></div>
                                 <?php endif ?>
@@ -245,12 +246,12 @@ if (!empty($pendingOffers)) {
                                     </div>
                                 </div>
                                 <table class="table table-sm table-borderless text-white small mb-3">
-                                    <tr><td class="text-muted-gm"><?= Yii::t('app', 'Rate') ?></td><td><?= number_format($offer->nominal_annual_rate * 100, 2) ?>%</td></tr>
+                                    <tr><td class="text-muted-gm"><?= Yii::t('app', 'Rate') ?></td><td><?= FormatHelper::dec($offer->nominal_annual_rate * 100, 2) ?>%</td></tr>
                                     <tr><td class="text-muted-gm"><?= Yii::t('app', 'Term') ?></td><td><?= $offer->term_weeks ?> <?= Yii::t('app', 'weeks') ?></td></tr>
                                     <tr><td class="text-muted-gm"><?= Yii::t('app', 'Weekly payment') ?></td><td class="text-warning">€<?= number_format((int) $offer->weekly_payment, 0, ',', '.') ?></td></tr>
                                     <tr><td class="text-muted-gm"><?= Yii::t('app', 'Fee') ?></td><td>€<?= number_format((int) $offer->origination_fee, 0, ',', '.') ?></td></tr>
                                     <tr><td class="text-muted-gm"><?= Yii::t('app', 'Net received') ?></td><td class="text-success">€<?= number_format((int) $offer->approved_amount - (int) $offer->origination_fee, 0, ',', '.') ?></td></tr>
-                                    <tr><td class="text-muted-gm"><?= Yii::t('app', 'LTV') ?></td><td><?= number_format($offer->ltv * 100, 1) ?>%</td></tr>
+                                    <tr><td class="text-muted-gm"><?= Yii::t('app', 'LTV') ?></td><td><?= FormatHelper::dec($offer->ltv * 100) ?>%</td></tr>
                                     <tr><td class="text-muted-gm"><?= Yii::t('app', 'Collateral') ?></td><td><?= Html::encode($offer->collateral_label ?? '-') ?></td></tr>
                                     <tr><td class="text-muted-gm"><?= Yii::t('app', 'Expires') ?></td><td><?= date('d/m/Y', (int) $offer->expires_at) ?></td></tr>
                                 </table>
