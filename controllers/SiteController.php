@@ -430,6 +430,55 @@ class SiteController extends Controller
     }
 
     /**
+     * Issue #102: the public pages search engines may index. Login, registration
+     * and password recovery stay out (they carry noindex), and so do club and
+     * manager profiles, which need a login.
+     *
+     * @return list<string> absolute URLs on the host of the current request
+     */
+    public static function sitemapUrls(): array
+    {
+        return [
+            \yii\helpers\Url::home(true),
+            \yii\helpers\Url::to(['/site/manual'], true),
+            \yii\helpers\Url::to(['/site/privacy'], true),
+        ];
+    }
+
+    /** Issue #102: XML sitemap of the public pages, served at /sitemap.xml. */
+    public function actionSitemap(): Response
+    {
+        $entries = '';
+        foreach (self::sitemapUrls() as $url) {
+            $entries .= '  <url><loc>' . htmlspecialchars($url, ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</loc></url>\n";
+        }
+        $response = Yii::$app->response;
+        $response->format = Response::FORMAT_RAW;
+        $response->headers->set('Content-Type', 'application/xml; charset=UTF-8');
+        $response->content = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+            . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n"
+            . $entries
+            . '</urlset>' . "\n";
+
+        return $response;
+    }
+
+    /**
+     * Issue #102: robots.txt with the absolute sitemap address. It replaces the
+     * static web/robots.txt so the same code works on every domain.
+     */
+    public function actionRobots(): Response
+    {
+        $response = Yii::$app->response;
+        $response->format = Response::FORMAT_RAW;
+        $response->headers->set('Content-Type', 'text/plain; charset=UTF-8');
+        $response->content = "User-agent: *\nDisallow:\n\nSitemap: "
+            . \yii\helpers\Url::to(['/site/sitemap'], true) . "\n";
+
+        return $response;
+    }
+
+    /**
      * SIP-0092: Public platform stats for landing page.
      */
     public function actionStats(): \yii\web\Response

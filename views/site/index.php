@@ -85,6 +85,28 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
 <?php elseif (Yii::$app->user->isGuest): ?>
     <?php
     $statsUrl = \yii\helpers\Url::to(['/site/stats']);
+    // Issue #102: description, canonical address and structured data of the public home page.
+    $homeUrl = \yii\helpers\Url::home(true);
+    $homeDescription = Yii::t('app', 'Free online football management game: take your club from Serie C to the top, train your players, trade on the market and follow every match live.');
+    $this->params['meta_description'] = $homeDescription;
+    $this->params['canonical_url'] = $homeUrl;
+    $this->params['json_ld'] = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            ['@type' => 'WebSite', 'name' => Yii::$app->name, 'url' => $homeUrl],
+            [
+                '@type' => 'VideoGame',
+                'name' => Yii::$app->name,
+                'url' => $homeUrl,
+                'description' => $homeDescription,
+                'genre' => 'Football management',
+                'gamePlatform' => 'Web browser',
+                'applicationCategory' => 'Game',
+                'inLanguage' => ['it', 'en'],
+                'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'EUR'],
+            ],
+        ],
+    ];
     ?>
     <!-- ── HERO ──────────────────────────────────────────────────────────── -->
     <section class="guest-hero" aria-labelledby="guest-hero-title">
