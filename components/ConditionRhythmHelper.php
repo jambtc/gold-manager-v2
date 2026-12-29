@@ -67,16 +67,40 @@ final class ConditionRhythmHelper
     }
 
     /**
-     * Apply a decay step without falling below FLOOR when starting above it. A player already
-     * below FLOOR (e.g. just injured, condition reset) is not raised by this clamp.
+     * The whole daily condition delta. Issue #123 (Sergio's decision): the floor holds for
+     * everyone, so below FLOOR a benched player climbs back slowly, at the bench rate, instead
+     * of decaying further. Injured players never reach this (the daily job skips them).
+     */
+    public static function dailyDelta(int $condition, int $recentMinutes, float $trainingDelta): float
+    {
+        $residual = $trainingDelta * self::trainingResidualWeight();
+        if ($recentMinutes < self::MIN_MINUTES && $condition < self::FLOOR) {
+            return self::benchDecayPerDay() + max(0.0, $residual);
+        }
+
+        return $residual + self::rhythmDelta($recentMinutes);
+    }
+
+    /** Apply a gain step: the bench climb stops at FLOOR, playing reaches CEILING. */
+    public static function applyGain(int $before, int $step, int $recentMinutes): int
+    {
+        $cap = ($recentMinutes < self::MIN_MINUTES && $before < self::FLOOR) ? self::FLOOR : self::CEILING;
+
+        return min($cap, $before + max(0, $step));
+    }
+
+    /**
+     * Apply a decay step: from FLOOR or above it stops at FLOOR; below FLOOR there is no further
+     * decay (issue #123: before, a player under the floor kept dropping to 0). The clamp never
+     * raises a value.
      */
     public static function clampDecay(int $before, int $after): int
     {
-        if ($before > self::FLOOR) {
-            $after = max(self::FLOOR, $after);
+        if ($before >= self::FLOOR) {
+            return max(self::FLOOR, $after);
         }
 
-        return max(0, $after);
+        return max(0, $before);
     }
 
     /**

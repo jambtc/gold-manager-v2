@@ -2517,7 +2517,7 @@ return [
     'The signing could not be completed because of a system error.' => 'The signing could not be completed because of a system error.',
     'Injured for {weeks} week(s): cannot be lined up.' => '',
     'Suspended for {matches} match(es): cannot be lined up.' => '',
-    'No match in the last {days} days: condition rises only by playing.' => '',
+    'No match in the last {days} days: condition climbs back to {floor}% by itself, faster by playing.' => '',
     'injured' => '',
     'contract ending this season' => '',
     'not playing' => '',
