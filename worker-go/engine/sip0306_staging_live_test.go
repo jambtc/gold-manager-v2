@@ -94,8 +94,8 @@ func TestApplyMidfieldDuelChallenge_PicksTheDefenderWhoCanReachTheBall(t *testin
 		t.Fatalf("challenger must stay inside its midfield band, got x=%.3f", mf.X)
 	}
 	got := math.Hypot((mf.X-0.47)*pitchLengthM, (mf.Y-0.5)*pitchWidthM)
-	if got >= 7 {
-		t.Fatalf("challenger should close in on the ball, got %.1fm", got)
+	if got > 2 || got == 0 {
+		t.Fatalf("challenger should meet the carrier on the ball, just short of it, got %.1fm", got)
 	}
 	if frame.Players[0].X != 0.47 {
 		t.Fatal("the ball carrier must never be moved")

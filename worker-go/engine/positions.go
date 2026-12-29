@@ -810,7 +810,11 @@ func applyMidfieldDuelChallenge(frame *MatchFrame, attackingSide string, home, a
 		defendingSlots = away
 	}
 
-	const pull = 0.7
+	// Taratura 2026-12-29 (#125, "the two players meet on the ball"): 0.7 still left 15 of 40
+	// challenges 7.3m away on a live match, because the midfield sits deep when the other side
+	// attacks. The challenger now runs all the way to the standoff, within its band; the run is
+	// animated at sprint speed by the spatial layer, never a cut.
+	const pull = 1.0
 	const standoff = 0.015 // stay just short of the ball, not perfectly on top of it
 	targetX := frame.BallX - standoff
 	if defendingSide == "away" {
