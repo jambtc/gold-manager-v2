@@ -231,15 +231,22 @@ test('save event: the shooter shoots once he has the ball, the keeper dives at t
 test('near miss: the shot goes wide of the goal', () => {
     const { players, d, run } = setup();
     const fw = players.find(p => p.id === 110);
-    fw.fx = 0.82; fw.fy = 0.5;
-    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.82, 0.5]), t); }
+    // close in and straight on, with the narrowest miss: the hardest case to keep outside the posts
+    fw.fx = 0.92; fw.fy = 0.5;
+    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.92, 0.5]), t); }
     run(0, 1500);
     d.liveEvent({ type: 'near_miss', team_side: 'home', attack_side: 'home' }, id => players.find(p => p.id === id));
-    for (let t = 1250; t <= 8000; t += 250) { d.pushFrame(frame(players, [0.82, 0.5]), t); }
-    let wide = 0;
-    run(1500, 6500, () => { if (d.bp.x > 50) { wide = Math.max(wide, Math.abs(d.bp.z)); } });
+    for (let t = 1250; t <= 8000; t += 250) { d.pushFrame(frame(players, [0.92, 0.5]), t); }
+    let atLine = null;
+    const random = Math.random;
+    Math.random = () => 0;
+    try {
+        run(1500, 6500, () => { if (atLine === null && d.bp.x > 52.5) { atLine = Math.abs(d.bp.z); } });
+    } finally {
+        Math.random = random;
+    }
     assert.ok(fw.plays.includes('Kick'), 'the shooter shoots: ' + fw.plays);
-    assert.ok(wide > 3.66, 'the ball passes outside the posts: ' + wide);
+    assert.ok(atLine !== null && atLine > 3.66, 'the ball crosses the goal line outside the posts: ' + atLine);
     assert.ok(!d.cele);
 });
 

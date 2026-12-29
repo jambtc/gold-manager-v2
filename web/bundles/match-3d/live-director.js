@@ -265,6 +265,12 @@
         var z = outcome === 'goal' ? side * (2.2 + Math.random() * 1.2) :
             outcome === 'save' ? (gk ? gk.pos.z : 0) + side * (1.4 + Math.random() * 0.9) : side * (4.6 + Math.random() * 2.5);
         var to = new T.Vector3(outcome === 'miss' ? d * (HL + 3) : goalX, 0.11, z);
+        if (outcome === 'miss') {
+            // z is where a miss crosses the goal line, outside the posts: aiming it 3 m past the
+            // line let a shot from the middle pass between the posts (#125, replayed matches)
+            var toLine = d * HL - from.x;
+            if (Math.abs(toLine) > 0.5) { to.z = from.z + (z - from.z) * (to.x - from.x) / toLine; }
+        }
         var dist = Math.hypot(to.x - from.x, to.z - from.z);
         var dur = clamp(dist / (sp.type === 'penalty_awarded' ? 26 : 22), 0.35, 2.2);
         var apex = sp.type === 'penalty_awarded' ? 0.4 + Math.random() * 0.6 : (sp.type === 'corner' ? 3.2 : 1.6 + Math.random() * 0.8);
