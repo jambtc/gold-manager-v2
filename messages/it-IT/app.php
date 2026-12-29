@@ -3865,4 +3865,9 @@ return [
     'not playing' => 'non gioca',
     'Low morale: wins and playing time raise it.' => 'Morale basso: lo alzano le vittorie e il tempo in campo.',
     'Low morale: {causes}.' => 'Morale basso: {causes}.',
+    'More defensive' => 'Più difensiva',
+    'More offensive' => 'Più offensiva',
+    'Lower effort' => 'Meno impegno',
+    'Raise effort' => 'Più impegno',
+    'Trained tactic' => 'Tattica allenata',
 ];

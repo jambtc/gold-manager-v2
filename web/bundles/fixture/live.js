@@ -43,48 +43,13 @@
         return url + separator + encodeURIComponent(key) + '=' + encodeURIComponent(String(value));
     }
 
-    const icons = {
-        pre_match: '🏟️',
-        goal: '⚽',
-        gk_save: '🧤',
-        near_miss: '💨',
-        substitution: '🔄',
-        tactic_change: '📋',
-        half_time: '🔔',
-        half_time_analysis: '📊',
-        full_time: '🏁',
-        full_time_analysis: '📋',
-        kickoff: '🎯',
-        goal_restart: '▶️',
-        second_half_start: '▶️',
-        extra_time_interval: '⏳',
-        extra_time_start: '⏱️',
-        extra_time_half_time: '🔔',
-        extra_time_second_half_start: '▶️',
-        penalty_shootout_wait: '⏳',
-        penalty_shootout_start: '🥅',
-        penalty_shootout_taker: '👤',
-        penalty_shootout_goal: '✅',
-        penalty_shootout_saved: '🧤',
-        penalty_shootout_miss: '❌',
-        penalty_shootout: '🥅',
-        yellow_card: '🟨',
-        red_card: '🟥',
-        injury: '🚑',
-        corner: '🚩',
-        freekick: '🎯',
-        penalty_awarded: '⚠️',
-        penalty_miss: '❌',
-        setpiece_setup: '🧍',
-        midfield_duel: '⚙️',
-        attack_attempt: '↗',
-        counter_attack: '⚡',
-        possession_control: '🔁',
-        long_shot: '🎯',
-        woodwork: '🥅',
-        post: '🥅',
-        crossbar: '🥅'
-    };
+    // Drawn icons shared with the replay (live-replay-common.js), never emoji.
+    function eventIcon(type) {
+        return EVENT_UI && EVENT_UI.eventIconHtml ? EVENT_UI.eventIconHtml(type) : '';
+    }
+
+    const ROSTER_PHASE_EVENTS = new Set(['kickoff', 'half_time', 'second_half_start', 'extra_time_start',
+        'extra_time_half_time', 'extra_time_second_half_start', 'full_time']);
 
     const SHOW_TYPES = new Set([
         'pre_match',
@@ -404,8 +369,7 @@
         var el = document.getElementById(id);
         if (!el) return;
         el.classList.toggle('is-active', !!isActive);
-        el.classList.toggle('btn-gold', !!isActive);
-        el.classList.toggle('btn-outline-gold', !isActive);
+        el.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     }
 
     function syncLiveButtons(style, marking, offside) {
@@ -551,11 +515,11 @@
 
     function lockMatchControls() {
         var ids = [
-            'sub-btn',
-            'live-style-slider',
+            'sub-confirm-btn',
+            'live-style-slider', 'live-style-down', 'live-style-up',
             'btn-mark-zone', 'btn-mark-man',
             'btn-offside-yes', 'btn-offside-no',
-            'live-effort-slider'
+            'live-effort-slider', 'live-effort-down', 'live-effort-up'
         ];
         ids.forEach(function (id) {
             var el = document.getElementById(id);
@@ -576,13 +540,10 @@
     function teamBadge(teamSide) {
         var isOurs = USER_SIDE && teamSide === USER_SIDE;
         var name = teamSide === 'home' ? HOME_NAME : AWAY_NAME;
-        var color = isOurs ? 'var(--gold)' : '#f87171';
-        var bg = isOurs ? 'rgba(245,158,11,.15)' : 'rgba(248,113,113,.12)';
-        var pfx = isOurs ? '🛡️ ' : '⚔️ ';
+        var icon = isOurs ? 'bi-shield-fill' : 'bi-crosshair';
 
-        return '<span style="font-size:.62rem;font-weight:700;background:' + bg + ';color:' + color +
-            ';padding:.08rem .35rem;border-radius:.25rem;white-space:nowrap">' +
-            escapeHtml(pfx + name) +
+        return '<span class="gm-live-team-tag' + (isOurs ? ' is-ours' : '') + '">' +
+            '<i class="bi ' + icon + '" aria-hidden="true"></i>' + escapeHtml(name) +
             '</span>';
     }
 
@@ -613,7 +574,7 @@
         var isAnalysis = ev.type === 'half_time_analysis' || ev.type === 'full_time_analysis';
         var minute = ev.type === 'pre_match' ? I18N.pre : (isKickoff ? '0' : ev.type === 'second_half_start' ? '45' : window.GMMatchClock.format(ev.minute, ev.added_minute));
         var talentIcon = EVENT_UI ? EVENT_UI.talentIconHtml(ev.type, ev.talent) : '';
-        var icon = suspenseMode ? '⏳' : (talentIcon || icons[ev.type] || '·');
+        var icon = suspenseMode ? eventIcon('suspense') : (talentIcon || eventIcon(ev.type));
 
         var labelColor = ev.type === 'goal'
             ? 'var(--gold)'
@@ -641,7 +602,7 @@
                         '</span>';
                 }
                 if (ev.scorer_name) {
-                    header += '<span style="font-size:.7rem;color:var(--gold);font-weight:600">&nbsp;⚽ ' +
+                    header += '<span style="font-size:.7rem;color:var(--gold);font-weight:600">&nbsp;' + eventIcon('goal') + ' ' +
                         escapeHtml(ev.scorer_name) + '</span>';
                 }
             }
@@ -649,7 +610,7 @@
             // Substitution: out → in
             if (ev.type === 'substitution' && (ev.out_name || ev.in_name)) {
                 header += '<span style="font-size:.7rem;color:var(--text-secondary)">&nbsp;' +
-                    escapeHtml(ev.out_name || '?') + ' ↗ ' +
+                    escapeHtml(ev.out_name || '?') + ' <i class="bi bi-arrow-right" aria-hidden="true"></i> ' +
                     escapeHtml(ev.in_name  || '?') + '</span>';
             }
 
@@ -956,13 +917,14 @@
             if (ev.team_side === USER_SIDE && window._refreshSubCounters) { window._refreshSubCounters(); }
         }
         if (ev.type === 'substitution_cancelled') {
-            var cancelledMsg = document.getElementById('sub-msg');
-            if (cancelledMsg && ev.team_side === USER_SIDE) {
-                cancelledMsg.textContent = I18N.substitutionCancelled;
-                cancelledMsg.style.color = 'var(--accent-red)'; cancelledMsg.style.display = 'block';
+            if (ev.team_side === USER_SIDE && window.GMLiveSubs) {
+                window.GMLiveSubs.message(I18N.substitutionCancelled, true);
             }
             return false;
         }
+        // The lineup strip follows the phases: substitutions open at kick-off and close at full time.
+        if (window.GMLiveSubs && ROSTER_PHASE_EVENTS.has(ev.type)) { window.GMLiveSubs.reload(); }
+        if (window.GMLiveShell && ev.type !== 'goal') { window.GMLiveShell.addMarker(ev); }
         if (ev.type === 'substitution' && Number(ev.sequence_version) === 1 && window.GMCombiPitch && ev.sub_in) {
             window.GMCombiPitch.applySubstitution(ev.team_side, ev.sub_out_id || ev.out, ev.sub_in);
         }
@@ -1034,6 +996,7 @@
 
             var revealGoal = function () {
                 revealInPlace(goalItem, ev);
+                if (window.GMLiveShell) { window.GMLiveShell.addMarker(ev); }
 
                 var hs = ev.home_score;
                 var as_ = ev.away_score;
@@ -1207,6 +1170,7 @@
             var duration = activePhase === 'extra_time' || currentMin > 90 ? 120 : 90;
             var pct = Math.min(100, currentMin / duration * 100);
             progressEl.style.width = pct + '%';
+            if (window.GMLiveShell) { window.GMLiveShell.setDuration(duration); }
         }
     }
 
@@ -1336,19 +1300,19 @@
                         var icon, text;
                         switch (e.type) {
                             case 'goal':
-                                icon = '⚽';
+                                icon = eventIcon('goal');
                                 text = escapeHtml(e.player_name) + (e.is_penalty ? ' <span style="font-size:.62rem;opacity:.7">(R)</span>' : '');
                                 break;
                             case 'substitution':
-                                icon = '🔄';
-                                text = escapeHtml(e.out_name) + ' ↔ ' + escapeHtml(e.in_name);
+                                icon = eventIcon('substitution');
+                                text = escapeHtml(e.out_name) + ' <i class="bi bi-arrow-right" aria-hidden="true"></i> ' + escapeHtml(e.in_name);
                                 break;
                             case 'yellow_card':
-                                icon = '🟨';
+                                icon = eventIcon('yellow_card');
                                 text = escapeHtml(e.player_name);
                                 break;
                             case 'red_card':
-                                icon = '🟥';
+                                icon = eventIcon('red_card');
                                 text = escapeHtml(e.player_name);
                                 break;
                             default:
@@ -1826,17 +1790,6 @@
     };
 
     function bindLiveUiActions() {
-        const root = document.querySelector('.fixture-live');
-        const header = document.querySelector('.navbar.fixed-top');
-        const updateNavigationOffset = function () {
-            if (root) root.style.setProperty('--live-navigation-offset',
-                ((header ? header.getBoundingClientRect().height : 0) + 12) + 'px');
-        };
-        updateNavigationOffset();
-        window.addEventListener('resize', updateNavigationOffset);
-        document.querySelectorAll('.live-bench-jump').forEach(function (link) {
-            link.addEventListener('click', updateNavigationOffset);
-        });
         var styleSlider = document.getElementById('live-style-slider');
         if (styleSlider) {
             var styleLblEl = document.getElementById('live-style-label');
@@ -1961,14 +1914,30 @@
     var csrf = String(cfg.csrfToken || '');
     var csrfName = String(cfg.csrfParam || '_csrf');
 
+    // SIP-0304 §3: substitutions inline in the lineup strip (on the pitch above, bench below),
+    // one click per row, confirmed in the strip: no modal. Several pairs go in one request.
     var selectedOut = null;
     var subPairs = [], subRoster = null, subSending = false, subRequestId = null, subLoadVersion = 0;
+    var SUB_PHASES = ['first_half', 'half_time', 'second_half', 'extra_time_wait',
+        'extra_time', 'extra_time_half_time', 'extra_time_second'];
+
+    function el(id) { return document.getElementById(id); }
+
+    function pct(value) {
+        var n = value != null && Number.isFinite(Number(value)) ? Number(value) : null;
+        return n === null ? null : Math.max(0, Math.min(100, Math.round(n)));
+    }
+
+    function meter(value, color) {
+        return '<span class="gm-live-meter is-mini"><span style="width:' + (value === null ? 0 : value) + '%;background:' + color + '"></span></span>';
+    }
 
     function playerCard(p, side) {
-        var freshColor = p.freshness >= 80 ? 'var(--accent-green)' : (p.freshness >= 55 ? 'var(--gold)' : 'var(--accent-red)');
-        var condition = p.condition != null && Number.isFinite(Number(p.condition)) ? Math.max(0, Math.min(100, Number(p.condition))) : null;
+        var freshness = pct(p.freshness);
+        var condition = pct(p.condition);
+        var freshColor = freshness >= 80 ? 'var(--accent-green)' : (freshness >= 55 ? 'var(--gold)' : 'var(--accent-red)');
         var conditionColor = condition === null ? 'var(--text-secondary)' : (condition >= 80 ? 'var(--accent-green)' : (condition >= 30 ? 'var(--gold)' : 'var(--accent-red)'));
-        var posColors = { GK: '#ea580c', DF: '#2563eb', MF: '#16a34a', FW: '#b91c1c' };
+        var posColors = { GK: '#fb923c', DF: '#60a5fa', MF: '#4ade80', FW: '#f87171' };
         var posColor = posColors[p.position] || '#94a3b8';
         var formVal = (p.form !== undefined && p.form !== null) ? p.form : '—';
         var injured = !!p.injured;
@@ -1978,59 +1947,72 @@
         var yellowLabel = I18N.yellowCard || 'Yellow card';
         var redLabel = I18N.redCard || 'Red card';
         var stateClass = redCarded ? ' is-red-carded' : (injured ? ' is-injured' : (yellowCarded ? ' is-yellow-carded' : ''));
-        return '<button type="button" class="sub-player-card' + stateClass + '" data-id="' + Number(p.id) + '" data-side="' + side + '" data-name="' + escapeHtml(p.name) + '" data-disabled="' + (redCarded || p.pending ? '1' : '0') + '" aria-pressed="false">'
-            + '<div class="sub-player-row">'
-            + '<span class="text-gold small">' + escapeHtml(p.number || '') + '</span>'
-            + '<span class="sub-pos-pill" style="background:' + posColor + '22;color:' + posColor + '">' + escapeHtml(p.position) + '</span>'
+        var freshText = String(I18N.freshnessShort || '') + ' ' + (freshness === null ? '—' : freshness + '%');
+        var conditionText = (I18N.conditionShort || 'Cond.') + ' ' + (condition === null ? '—' : condition + '%');
+        var formText = String(I18N.formShort || '') + ' ' + formVal;
+        var states = (injured ? injuryLabel : '') + (yellowCarded && !redCarded ? yellowLabel : '') + (redCarded ? redLabel : '');
+        var summary = [p.name, freshText, conditionText, formText, states].filter(Boolean).join(' · ');
+        return '<button type="button" class="sub-player-card gm-live-slot' + stateClass + '" data-id="' + Number(p.id) + '" data-side="' + side + '" data-name="' + escapeHtml(p.name) + '" data-disabled="' + (redCarded || p.pending ? '1' : '0') + '" aria-pressed="false" title="' + escapeHtml(summary) + '">'
+            + '<span class="gm-live-slot-top">'
+            + '<span class="sub-pos-pill" style="color:' + posColor + '">' + escapeHtml(p.position) + '</span>'
+            + (injured ? '<i class="bi bi-bandaid sub-player-injury" aria-hidden="true"></i>' : '')
+            + (yellowCarded && !redCarded ? '<span class="gm-ev-card gm-ev-card-yellow sub-player-booking" aria-hidden="true"></span>' : '')
+            + (redCarded ? '<span class="gm-ev-card gm-ev-card-red sub-player-booking" aria-hidden="true"></span>' : '')
+            + '<span class="sub-pair-number"></span>'
+            + '<span class="sub-player-skill">' + escapeHtml(p.natural_overall || '—') + '</span>'
+            + '</span>'
             + '<span class="sub-player-name">' + escapeHtml(p.name) + '</span>'
-            + (injured ? '<span class="sub-player-injury" title="' + escapeHtml(injuryLabel) + '">🚑</span>' : '')
-            + (yellowCarded && !redCarded ? '<span class="sub-player-booking" title="' + escapeHtml(yellowLabel) + '">🟨</span>' : '')
-            + (redCarded ? '<span class="sub-player-booking" title="' + escapeHtml(redLabel) + '">🟥</span>' : '')
-            + '<span class="sub-pair-number"></span><span class="sub-player-skill">' + escapeHtml(p.natural_overall || '—') + '</span>'
-            + '</div>'
-            + '<div class="sub-player-meta">'
-            + '<span class="sub-player-fresh" style="color:' + freshColor + '">' + escapeHtml(I18N.freshnessShort) + ' ' + escapeHtml(p.freshness) + '%</span>'
-            + '<span class="sub-player-condition" style="color:' + conditionColor + '" title="' + escapeHtml(I18N.conditionLabel || 'Condition') + '">' + escapeHtml(I18N.conditionShort || 'Cond.') + ' ' + (condition === null ? '—' : condition + '%') + '</span>'
-            + '<span class="sub-player-form">' + escapeHtml(I18N.formShort) + ' ' + escapeHtml(formVal) + '</span>'
-            + (injured ? '<span class="sub-player-injury-label">' + escapeHtml(injuryLabel) + '</span>' : '')
-            + (yellowCarded && !redCarded ? '<span class="sub-player-booking-label is-yellow">' + escapeHtml(yellowLabel) + '</span>' : '')
-            + (redCarded ? '<span class="sub-player-booking-label is-red">' + escapeHtml(redLabel) + '</span>' : '')
-            + '</div>'
+            + '<span class="gm-live-slot-bars" aria-hidden="true">' + meter(freshness, freshColor) + meter(condition, conditionColor) + '</span>'
+            + '<span class="visually-hidden">' + escapeHtml(p.number || '') + ' '
+            + '<span class="sub-player-fresh">' + escapeHtml(freshText) + '</span> '
+            + '<span class="sub-player-condition">' + escapeHtml(conditionText) + '</span> '
+            + '<span class="sub-player-form">' + escapeHtml(formText) + '</span>'
+            + (states ? ' <span class="sub-player-state">' + escapeHtml(states) + '</span>' : '')
+            + '</span>'
             + '</button>';
     }
 
     function subMessage(message, error) {
-        var node = document.getElementById('sub-modal-message');
+        var node = el('sub-message');
+        if (!node) { return; }
         node.textContent = message || '';
-        node.classList.toggle('text-danger', !!error);
+        node.classList.toggle('is-error', !!error && !!message);
+        node.classList.toggle('is-success', !error && !!message);
     }
 
     function subPairRow(pair, index, pending) {
         var label = String(I18N.removeSubPair || '').replace('{out}', pair.out.name).replace('{in}', pair.in.name);
-        return '<div class="sub-pair-row" data-pair-index="' + index + '">'
-            + '<span class="sub-pair-name">' + escapeHtml(pair.out.name) + '</span>'
-            + '<span class="sub-pair-connector"><i class="bi bi-arrow-left" aria-hidden="true"></i>'
-            + (pending ? '<i class="bi bi-clock" aria-hidden="true" title="' + escapeHtml(I18N.queuedSubs) + '"></i>'
-                : '<button type="button" class="btn btn-outline-secondary sub-remove-pair" data-pair-index="' + index
-                    + '" title="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '"' + (subSending ? ' disabled' : '')
-                    + '><i class="bi bi-x-lg" aria-hidden="true"></i></button>')
-            + '<i class="bi bi-arrow-right" aria-hidden="true"></i></span>'
-            + '<span class="sub-pair-name">' + escapeHtml(pair.in.name) + '</span></div>';
+        return '<li class="sub-pair-row" data-pair-index="' + index + '">'
+            + (pending ? '<i class="bi bi-clock" aria-hidden="true" title="' + escapeHtml(I18N.queuedSubs) + '"></i>' : '<span class="sub-pair-index">' + (index + 1) + '</span>')
+            + '<span class="sub-pair-name is-out">' + escapeHtml(pair.out.name) + '</span>'
+            + '<i class="bi bi-arrow-right" aria-hidden="true"></i>'
+            + '<span class="sub-pair-name is-in">' + escapeHtml(pair.in.name) + '</span>'
+            + (pending ? '' : '<button type="button" class="sub-remove-pair" data-pair-index="' + index
+                + '" title="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '"' + (subSending ? ' disabled' : '')
+                + '><i class="bi bi-x-lg" aria-hidden="true"></i></button>')
+            + '</li>';
     }
 
     function renderSubDraft() {
         var available = subRoster ? Number(subRoster.subs_remaining) : 0;
-        document.getElementById('sub-modal-counter').textContent = subRoster ?
-            String(I18N.substitutionsStatus || '').replace('{used}', subRoster.subs_used).replace('{max}', subRoster.max_subs)
-                .replace('{pending}', subRoster.subs_pending).replace('{prepared}', subPairs.length) : '';
-        document.getElementById('sub-selection-info').textContent = selectedOut ? I18N.selectIncoming : '';
-        document.getElementById('sub-pairs').innerHTML = subPairs.map(function (pair, index) { return subPairRow(pair, index, false); }).join('');
         var pending = subRoster ? subRoster.pending_substitutions || [] : [];
-        document.getElementById('sub-pending-pairs').innerHTML = pending.map(function (pair, index) {
+        var counter = el('subs-counter');
+        if (counter && subRoster) { counter.textContent = subRoster.subs_used + '/' + subRoster.max_subs; }
+        var strip = el('sub-strip');
+        if (strip) { strip.hidden = !(selectedOut || subPairs.length || pending.length || subSending); }
+        var lineup = el('live-bench');
+        if (lineup) { lineup.classList.toggle('is-choosing-in', !!selectedOut); }
+        var info = el('sub-selection-info');
+        if (info) {
+            info.textContent = selectedOut ? I18N.selectIncoming : (subRoster ?
+                String(I18N.substitutionsStatus || '').replace('{used}', subRoster.subs_used).replace('{max}', subRoster.max_subs)
+                    .replace('{pending}', subRoster.subs_pending).replace('{prepared}', subPairs.length) : '');
+        }
+        el('sub-pairs').innerHTML = subPairs.map(function (pair, index) { return subPairRow(pair, index, false); }).join('');
+        el('sub-pending-pairs').innerHTML = pending.map(function (pair, index) {
             return subPairRow({ out: { name: pair.out_name }, in: { name: pair.in_name } }, index, true);
         }).join('');
-        var phaseAllowed = subRoster && ['first_half', 'half_time', 'second_half', 'extra_time_wait',
-            'extra_time', 'extra_time_half_time', 'extra_time_second'].indexOf(subRoster.phase) !== -1;
+        var phaseAllowed = !!subRoster && SUB_PHASES.indexOf(subRoster.phase) !== -1;
         document.querySelectorAll('#starters-list .sub-player-card, #bench-list .sub-player-card').forEach(function (card) {
             var id = Number(card.getAttribute('data-id')), side = card.getAttribute('data-side');
             var paired = subPairs.findIndex(function (pair) { return pair.out.id === id || pair.in.id === id; });
@@ -2040,38 +2022,50 @@
             card.setAttribute('aria-pressed', selected ? 'true' : 'false');
             card.classList.toggle('is-selected', selected);
             card.classList.toggle('is-paired', paired >= 0);
+            card.classList.toggle('is-paired-out', paired >= 0 && side === 'out');
+            card.classList.toggle('is-paired-in', paired >= 0 && side === 'in');
             var badge = card.querySelector('.sub-pair-number');
             if (badge) { badge.textContent = paired >= 0 ? String(paired + 1) : ''; }
         });
-        var confirm = document.getElementById('sub-confirm-btn');
+        var confirm = el('sub-confirm-btn');
         confirm.disabled = subSending || !phaseAllowed || !subPairs.length || !!selectedOut || subPairs.length > available;
         confirm.textContent = subSending ? I18N.sending : String(I18N.confirmSubstitutions || '').replace('{count}', subPairs.length);
-        document.querySelectorAll('#subModal [data-bs-dismiss="modal"]').forEach(function (button) { button.disabled = subSending; });
+        var cancel = el('sub-cancel-btn');
+        if (cancel) { cancel.disabled = subSending || (!selectedOut && !subPairs.length); }
     }
 
-    window.openSubModal = function () {
-        if (subSending) { return; }
-        selectedOut = null; subPairs = []; subRoster = null; subRequestId = null;
+    function rosterRows(players, side, emptyLabel) {
+        return players.map(function (p) { return '<li>' + playerCard(p, side) + '</li>'; }).join('') ||
+            '<li class="gm-replay-lineup-empty">' + escapeHtml(emptyLabel) + '</li>';
+    }
+
+    // Loads (or reloads after a substitution or a phase change) both rows. A draft survives the
+    // reload while its players are still in the right row.
+    function loadRoster() {
+        if (!rosterUrl || !el('starters-list')) { return Promise.resolve(); }
         var version = ++subLoadVersion;
-        document.getElementById('starters-list').innerHTML = '<div class="text-muted-gm text-center py-3">' + escapeHtml(I18N.loading) + '</div>';
-        document.getElementById('bench-list').innerHTML = '';
-        subMessage('', false); renderSubDraft();
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('subModal')).show();
-        fetch(rosterUrl, { credentials: 'same-origin' })
+        return fetch(rosterUrl, { credentials: 'same-origin' })
             .then(function (r) { if (!r.ok) { throw new Error('Roster unavailable'); } return r.json(); })
             .then(function (data) {
                 if (version !== subLoadVersion) { return; }
                 if (!Array.isArray(data.starters) || !Array.isArray(data.bench)) { throw new Error('Invalid roster'); }
                 subRoster = data;
-                document.getElementById('starters-list').innerHTML = data.starters.map(function (p) { return playerCard(p, 'out'); }).join('') ||
-                    '<div class="text-muted-gm">' + escapeHtml(I18N.noStarters) + '</div>';
-                document.getElementById('bench-list').innerHTML = data.bench.map(function (p) { return playerCard(p, 'in'); }).join('') ||
-                    '<div class="text-muted-gm">' + escapeHtml(I18N.noAvailablePlayers) + '</div>';
+                var onPitch = {}, onBench = {};
+                data.starters.forEach(function (p) { onPitch[Number(p.id)] = true; });
+                data.bench.forEach(function (p) { onBench[Number(p.id)] = true; });
+                if (!subSending) {
+                    var before = subPairs.length;
+                    subPairs = subPairs.filter(function (pair) { return onPitch[pair.out.id] && onBench[pair.in.id]; });
+                    if (selectedOut && !onPitch[selectedOut.id]) { selectedOut = null; }
+                    if (subPairs.length !== before) { subRequestId = null; }
+                }
+                el('starters-list').innerHTML = rosterRows(data.starters, 'out', I18N.noStarters);
+                el('bench-list').innerHTML = rosterRows(data.bench, 'in', I18N.noAvailablePlayers);
                 renderSubDraft();
             }).catch(function () {
                 if (version === subLoadVersion) { subMessage(I18N.rosterLoadError, true); }
             });
-    };
+    }
 
     window.selectSubPlayer = function (card) {
         if (subSending || !subRoster || card.disabled || card.getAttribute('data-disabled') === '1') { return; }
@@ -2087,6 +2081,11 @@
     window.removeSubPair = function (index) {
         if (subSending || !Number.isInteger(index) || index < 0 || index >= subPairs.length) { return; }
         subPairs.splice(index, 1); subRequestId = null; subMessage('', false); renderSubDraft();
+    };
+
+    window.cancelSubDraft = function () {
+        if (subSending) { return; }
+        selectedOut = null; subPairs = []; subRequestId = null; subMessage('', false); renderSubDraft();
     };
 
     window.confirmSub = function () {
@@ -2105,61 +2104,44 @@
             .then(function (data) {
                 subSending = false;
                 if (!data.success) { subMessage(data.message || I18N.error, true); renderSubDraft(); return; }
-                var msg = document.getElementById('sub-msg');
-                msg.textContent = data.message || I18N.substitutionScheduled;
-                msg.style.display = 'block'; msg.style.color = 'var(--accent-green)';
-                document.getElementById('subs-counter').textContent = data.subs_used + '/' + data.max_subs;
-                document.getElementById('sub-btn').disabled = Number(data.subs_remaining) <= 0;
-                bootstrap.Modal.getInstance(document.getElementById('subModal')).hide();
+                selectedOut = null; subPairs = []; subRequestId = null;
+                subMessage(data.message || I18N.substitutionScheduled, false);
+                renderSubDraft();
+                loadRoster();
             }).catch(function () {
                 subSending = false; subMessage(I18N.substitutionRetry, true); renderSubDraft();
             });
     };
 
-    window._refreshSubCounters = function () {
-        fetch(rosterUrl, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (data) {
-            var counter = document.getElementById('subs-counter'), button = document.getElementById('sub-btn');
-            if (counter && data.subs_used != null && data.max_subs != null) { counter.textContent = data.subs_used + '/' + data.max_subs; }
-            if (button && data.subs_remaining != null) { button.disabled = Number(data.subs_remaining) <= 0; }
-        }).catch(function () {});
-    };
+    window.GMLiveSubs = { reload: loadRoster, message: subMessage };
+    window._refreshSubCounters = loadRoster;
+
     function bindSubstitutionUiActions() {
-        var modal = document.getElementById('subModal');
-        if (modal) {
-            modal.addEventListener('hide.bs.modal', function (event) { if (subSending) { event.preventDefault(); } });
-            modal.addEventListener('hidden.bs.modal', function () {
-                selectedOut = null; subPairs = []; subRoster = null; subRequestId = null; subLoadVersion++;
-            });
-        }
-        var pairs = document.getElementById('sub-pairs');
+        var pairs = el('sub-pairs');
         if (pairs) {
             pairs.addEventListener('click', function (event) {
                 var button = event.target.closest('.sub-remove-pair');
                 if (button) { window.removeSubPair(Number(button.getAttribute('data-pair-index'))); }
             });
         }
-        var subBtn = document.getElementById('sub-btn');
-        if (subBtn) {
-            subBtn.addEventListener('click', function () { window.openSubModal(); });
-        }
-
-        var confirmBtn = document.getElementById('sub-confirm-btn');
+        var confirmBtn = el('sub-confirm-btn');
         if (confirmBtn) {
             confirmBtn.addEventListener('click', function () { window.confirmSub(); });
         }
+        var cancelBtn = el('sub-cancel-btn');
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', function () { window.cancelSubDraft(); });
+        }
 
         ['starters-list', 'bench-list'].forEach(function (id) {
-            var container = document.getElementById(id);
+            var container = el(id);
             if (!container) {
                 return;
             }
             container.addEventListener('click', function (event) {
                 var target = event.target;
                 var card = target && target.closest ? target.closest('.sub-player-card') : null;
-                if (!card) {
-                    return;
-                }
-                if (card.getAttribute('data-disabled') === '1') {
+                if (!card || card.getAttribute('data-disabled') === '1') {
                     return;
                 }
                 window.selectSubPlayer(card);
@@ -2168,6 +2150,7 @@
     }
 
     bindSubstitutionUiActions();
+    loadRoster();
 }());
 
 /* SIP-0209 #9 + #10 — keep the screen awake and portrait-locked during a live match.

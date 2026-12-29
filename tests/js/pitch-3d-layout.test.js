@@ -12,20 +12,30 @@ test('mobile keeps camera controls above pitch and commentary before bench', () 
     const live = fs.readFileSync(path.join(root, 'web/bundles/fixture/live.css'), 'utf8');
     const replay = fs.readFileSync(path.join(root, 'web/bundles/fixture/replay.css'), 'utf8');
     assert.match(common, /@media \(max-width: 991\.98px\)[\s\S]*\.fixture-live #pitch-3d-controls\s*\{\s*order: -1/);
-    assert.match(live, /grid-template-areas: "pitch" "commentary" "bench" "events"/);
-    // SIP-0304 §3: on phones the replay stacks band, pitch, commentary, lineup, then the panel.
+    // SIP-0304 §3: on phones live and replay stack band, pitch, commentary, lineup, then the panel;
+    // spectators of the live have no lineup strip.
     assert.match(replay, /grid-template-areas: "band" "stage" "ticker" "lineup" "panel"/);
+    assert.match(live, /@media \(max-width: 1023\.98px\)[\s\S]*grid-template-areas: "band" "stage" "ticker" "panel"/);
 });
 
-test('live mobile bench trigger follows the field and return targets the canvas', () => {
+test('live page sits on the shared shell: band, stage, ticker, inline lineup strip, panel with tabs', () => {
     const view = fs.readFileSync(path.join(root, 'views/fixture/live.php'), 'utf8');
-    const css = fs.readFileSync(path.join(root, 'web/bundles/fixture/live.css'), 'utf8');
-    assert.ok(view.indexOf("$this->render('_formations_and_scorers'") < view.indexOf('live-mobile-bench-jump'));
-    assert.match(view, /href="#pitch-3d-canvas" class="live-bench-jump"/);
-    assert.doesNotMatch(view, /href="#tab-formazioni-panel"/);
-    assert.match(css, /\.fixture-live #pitch-3d-canvas\s*\{\s*scroll-margin-top: var\(--live-navigation-offset, 5rem\)/);
-    const live = fs.readFileSync(path.join(root, 'web/bundles/fixture/live.js'), 'utf8');
-    assert.match(live, /header\.getBoundingClientRect\(\)\.height : 0\) \+ 12/);
+    const asset = fs.readFileSync(path.join(root, 'assets/FixtureLiveAsset.php'), 'utf8');
+    assert.match(view, /class="fixture-live gm-replay-shell gm-live-shell/);
+    const order = ['gm-replay-band', 'gm-replay-stage', 'gm-replay-ticker', 'id="starters-list"', 'id="bench-list"', 'id="live-panel"'];
+    order.reduce((last, needle) => { const at = view.indexOf(needle); assert.ok(at > last, needle); return at; }, -1);
+    // Substitutions are confirmed in the strip: the modal is gone.
+    assert.doesNotMatch(view, /id="subModal"|data-bs-dismiss="modal"/);
+    assert.match(view, /id="sub-confirm-btn"/);
+    assert.match(view, /id="sub-cancel-btn"/);
+    // Today's live commands stay, as steppers driving the same ranges and two-way switches.
+    for (const id of ['live-style-slider', 'live-effort-slider', 'btn-mark-zone', 'btn-mark-man', 'btn-offside-yes', 'btn-offside-no']) {
+        assert.match(view, new RegExp('id="' + id + '"'), id);
+    }
+    assert.match(view, /data-step-target="live-style-slider"/);
+    assert.match(view, /data-step-target="live-effort-slider"/);
+    assert.ok(asset.indexOf('bundles/fixture/replay.css') < asset.indexOf('bundles/fixture/live.css'));
+    assert.ok(asset.indexOf('bundles/fixture/live.js') < asset.indexOf('bundles/fixture/live-shell.js'));
 });
 
 test('live and replay use the wide pitch without changing the shared default', () => {
@@ -36,7 +46,6 @@ test('live and replay use the wide pitch without changing the shared default', (
     const replayCss = fs.readFileSync(path.join(root, 'web/bundles/fixture/replay.css'), 'utf8');
     const formations = fs.readFileSync(path.join(root, 'views/fixture/_formations_and_scorers.php'), 'utf8');
     const pitch = fs.readFileSync(path.join(root, 'views/fixture/_pitch_grid_combined.php'), 'utf8');
-    assert.match(live, /'pitchMaxWidth' => 680/);
     // SIP-0304 §3: the manager replay uses the shared live/replay shell, panel on the right.
     assert.match(shell, /class="fixture-replay fixture-live gm-replay-shell"/);
     assert.match(replay, /\$this->render\('_replay_shell'/);

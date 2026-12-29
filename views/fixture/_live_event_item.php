@@ -6,7 +6,7 @@ declare(strict_types=1);
  * @var \app\models\MatchEvent $ev
  * @var \app\models\Fixture $fixture
  * @var string|null $homeSide
- * @var array<string,string> $iconMap
+ * @var callable(string): string $eventIcon  drawn icon markup for an event type (no emoji)
  */
 
 if (in_array($ev->type, ['substitution_batch_start', 'substitution_cancelled'], true)) {
@@ -22,12 +22,9 @@ $desc = \app\components\CommentaryTemplateService::harmonizeSuspenseDescription(
 );
 $talent = isset($detail['talent']) ? (string) $detail['talent'] : null;
 $talentIcon = \app\components\UiIconHelper::renderMatchEventIcon((string) $ev->type, $talent, 18);
-$icon = $talentIcon !== '' ? $talentIcon : ($iconMap[$ev->type] ?? '·');
+$icon = $talentIcon !== '' ? $talentIcon : $eventIcon((string) $ev->type);
 $isOurs = $homeSide !== null && $ev->team_side === $homeSide;
 $teamName = $ev->team_side === 'home' ? (string) $fixture->homeTeam->name : (string) $fixture->awayTeam->name;
-$badgeColor = $isOurs ? 'var(--gold)' : '#f87171';
-$badgeBg = $isOurs ? 'rgba(245,158,11,.15)' : 'rgba(248,113,113,.12)';
-$badgePfx = $isOurs ? '🛡️ ' : '⚔️ ';
 $labelColor = $ev->type === 'goal'
     ? 'var(--gold)'
     : ($ev->type === 'gk_save' ? 'var(--accent-blue)' : 'var(--text-primary)');
@@ -42,7 +39,7 @@ $minuteStr = $ev->type === 'pre_match' ? 'PRE' : ($isKickoff ? '0' : ($ev->type 
     <div style="flex:1;min-width:0" data-event-body="1">
         <div style="display:flex;align-items:center;gap:.2rem;flex-wrap:wrap;margin-bottom:.05rem">
             <?php if (!$isKickoff && !$isAnalysis): ?>
-                <span style="font-size:.62rem;font-weight:700;background:<?= $badgeBg ?>;color:<?= $badgeColor ?>;padding:.08rem .35rem;border-radius:.25rem;white-space:nowrap"><?= $badgePfx . \yii\helpers\Html::encode($teamName) ?></span>
+                <span class="gm-live-team-tag<?= $isOurs ? ' is-ours' : '' ?>"><i class="bi <?= $isOurs ? 'bi-shield-fill' : 'bi-crosshair' ?>" aria-hidden="true"></i><?= \yii\helpers\Html::encode($teamName) ?></span>
             <?php endif; ?>
             <span style="font-weight:700;font-size:.75rem;letter-spacing:.04em;color:<?= $labelColor ?>"><?= \yii\helpers\Html::encode($ev->type === 'goal_restart' ? Yii::t('app', 'PLAY RESTARTS') : strtoupper(str_replace('_', ' ', (string) $ev->type))) ?></span>
             <?php if ($talent): ?>
@@ -52,10 +49,10 @@ $minuteStr = $ev->type === 'pre_match' ? 'PRE' : ($isKickoff ? '0' : ($ev->type 
                 <span style="font-weight:700;color:var(--gold);font-size:.75rem"><?= \yii\helpers\Html::encode((string) $hs) ?>–<?= \yii\helpers\Html::encode((string) $as) ?></span>
             <?php endif; ?>
             <?php if ($ev->type === 'goal' && !empty($detail['scorer_name'])): ?>
-                <span style="font-size:.7rem;color:var(--gold);font-weight:600">⚽ <?= \yii\helpers\Html::encode((string) $detail['scorer_name']) ?><?php if (!empty($detail['assister_name'])): ?><span style="color:var(--text-secondary);font-weight:400"> (ass. <?= \yii\helpers\Html::encode((string) $detail['assister_name']) ?>)</span><?php endif; ?></span>
+                <span style="font-size:.7rem;color:var(--gold);font-weight:600"><?= $eventIcon('goal') ?> <?= \yii\helpers\Html::encode((string) $detail['scorer_name']) ?><?php if (!empty($detail['assister_name'])): ?><span style="color:var(--text-secondary);font-weight:400"> (ass. <?= \yii\helpers\Html::encode((string) $detail['assister_name']) ?>)</span><?php endif; ?></span>
             <?php endif; ?>
             <?php if ($ev->type === 'substitution' && (!empty($detail['out_name']) || !empty($detail['in_name']))): ?>
-                <span style="font-size:.7rem;color:var(--text-secondary)"><?= \yii\helpers\Html::encode((string) ($detail['out_name'] ?? '?')) ?> ↗ <?= \yii\helpers\Html::encode((string) ($detail['in_name'] ?? '?')) ?></span>
+                <span style="font-size:.7rem;color:var(--text-secondary)"><?= \yii\helpers\Html::encode((string) ($detail['out_name'] ?? '?')) ?> <i class="bi bi-arrow-right" aria-hidden="true"></i> <?= \yii\helpers\Html::encode((string) ($detail['in_name'] ?? '?')) ?></span>
             <?php endif; ?>
             <?php if (in_array($ev->type, ['yellow_card', 'red_card', 'injury'], true) && !empty($detail['player_name'])): ?>
                 <?php $pColor = $ev->type === 'yellow_card' ? '#fbbf24' : ($ev->type === 'red_card' ? '#f87171' : '#fca5a5'); ?>

@@ -242,6 +242,31 @@
         return Object.prototype.hasOwnProperty.call(TALENT_EVENT_CODES, String(type || ''));
     }
 
+    // Drawn icons for the commentary rows, shared by the live match and the replay (SIP-0304 §3:
+    // no emoji standing in for icons).
+    var EVENT_ICON_CLASSES = {
+        goal: 'bi-record-circle-fill gm-ev-goal', gk_save: 'bi-shield-check', near_miss: 'bi-wind',
+        substitution: 'bi-arrow-left-right gm-ev-sub', tactic_change: 'bi-clipboard',
+        half_time: 'bi-pause-circle', half_time_analysis: 'bi-bar-chart', full_time: 'bi-flag-fill',
+        full_time_analysis: 'bi-clipboard-data', kickoff: 'bi-play-circle', second_half_start: 'bi-play-circle',
+        goal_restart: 'bi-play-circle', pre_match: 'bi-info-circle',
+        extra_time_interval: 'bi-hourglass-split', extra_time_start: 'bi-stopwatch', extra_time_half_time: 'bi-pause-circle',
+        extra_time_second_half_start: 'bi-play-circle', penalty_shootout_wait: 'bi-hourglass-split',
+        penalty_shootout_start: 'bi-bullseye', penalty_shootout_taker: 'bi-person', penalty_shootout_goal: 'bi-check-circle',
+        penalty_shootout_saved: 'bi-shield-check', penalty_shootout_miss: 'bi-x-circle', penalty_shootout: 'bi-bullseye',
+        midfield_duel: 'bi-arrow-left-right', attack_attempt: 'bi-lightning', counter_attack: 'bi-lightning-charge',
+        possession_control: 'bi-arrow-repeat', long_shot: 'bi-bullseye', corner: 'bi-flag', freekick: 'bi-bullseye',
+        penalty_awarded: 'bi-exclamation-triangle', penalty_miss: 'bi-x-circle', setpiece_setup: 'bi-people',
+        woodwork: 'bi-slash-square', post: 'bi-slash-square', crossbar: 'bi-slash-square', injury: 'bi-bandaid',
+        suspense: 'bi-hourglass-split'
+    };
+    function eventIconHtml(type) {
+        if (type === 'yellow_card' || type === 'red_card') {
+            return '<span class="gm-ev-card gm-ev-card-' + (type === 'red_card' ? 'red' : 'yellow') + '" aria-hidden="true"></span>';
+        }
+        return '<i class="bi ' + (EVENT_ICON_CLASSES[type] || 'bi-dot') + ' gm-ev-icon" aria-hidden="true"></i>';
+    }
+
     w.GMFixtureFormationUi = { init: init };
     w.GMCombiPitch = {
         moveBall: moveCombiBall, applySubstitution: applySubstitution,
@@ -263,6 +288,7 @@
         },
         talentCode: talentCode,
         talentIconHtml: talentIconHtml,
+        eventIconHtml: eventIconHtml,
         isTalentEvent: isTalentEvent
     };
 }(window));

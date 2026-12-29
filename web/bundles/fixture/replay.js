@@ -13,25 +13,9 @@
     var EVENT_LABELS = cfg.eventLabels || {};
     var EVENT_UI = window.GMFixtureEventUi || null;
     var GOAL_CHANTS = Array.isArray(cfg.goalChants) ? cfg.goalChants : [];
-    // Drawn icons (Bootstrap Icons, card marks from site.css), never emoji.
-    var ICON_CLASSES = {
-        goal: 'bi-record-circle-fill gm-ev-goal', gk_save: 'bi-shield-check', near_miss: 'bi-wind',
-        substitution: 'bi-arrow-left-right gm-ev-sub', tactic_change: 'bi-clipboard',
-        half_time: 'bi-pause-circle', half_time_analysis: 'bi-bar-chart', full_time: 'bi-flag-fill',
-        full_time_analysis: 'bi-clipboard-data', kickoff: 'bi-play-circle', second_half_start: 'bi-play-circle',
-        goal_restart: 'bi-play-circle', pre_match: 'bi-info-circle',
-        extra_time_interval: 'bi-hourglass-split', extra_time_start: 'bi-stopwatch', extra_time_half_time: 'bi-pause-circle',
-        extra_time_second_half_start: 'bi-play-circle', penalty_shootout_wait: 'bi-hourglass-split',
-        penalty_shootout_start: 'bi-bullseye', penalty_shootout_taker: 'bi-person', penalty_shootout_goal: 'bi-check-circle',
-        penalty_shootout_saved: 'bi-shield-check', penalty_shootout_miss: 'bi-x-circle', penalty_shootout: 'bi-bullseye',
-        midfield_duel: 'bi-arrow-left-right', attack_attempt: 'bi-lightning', corner: 'bi-flag',
-        freekick: 'bi-bullseye', penalty_awarded: 'bi-exclamation-triangle', penalty_miss: 'bi-x-circle'
-    };
+    // Drawn icons (Bootstrap Icons, card marks from site.css), never emoji: live-replay-common.js.
     function eventIconHtml(type) {
-        if (type === 'yellow_card' || type === 'red_card') {
-            return '<span class="gm-ev-card gm-ev-card-' + (type === 'red_card' ? 'red' : 'yellow') + '" aria-hidden="true"></span>';
-        }
-        return '<i class="bi ' + (ICON_CLASSES[type] || 'bi-dot') + ' gm-ev-icon" aria-hidden="true"></i>';
+        return EVENT_UI && EVENT_UI.eventIconHtml ? EVENT_UI.eventIconHtml(type) : '';
     }
     function replayView() { return window.GMReplayView || null; }
     var SHOW_TYPES = new Set([
