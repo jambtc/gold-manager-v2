@@ -99,18 +99,18 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
         } elseif ($isGym) {
             // alloc=50→+1.0/d, alloc=100→+2.1/d, alloc=0→-1.0/d
             $gymDelta = $net >= 0 ? ($net / 95.0) * (19.0 / 9.0) : ($net / 5.0);
-            $projText  = ($gymDelta >= 0 ? '+' : '') . FormatHelper::dec($gymDelta) . '/d';
+            $projText  = ($gymDelta >= 0 ? '+' : '') . FormatHelper::dec($gymDelta) . '/' . Yii::t('app', 'd');
             $projColor = $gymDelta >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
         } elseif ($net > 0) {
             $sv = (int) ($currentValue ?? 50);
             $pm = $sv < 40 ? 1.35 : ($sv < 80 ? 1.0 : 0.45);
-            $projText = '+' . FormatHelper::dec($net / 95.0 * $pm, 2) . '/w';
+            $projText = '+' . FormatHelper::dec($net / 95.0 * $pm, 2) . '/' . Yii::t('app', 'wk');
             $projColor = 'var(--accent-green)';
         } elseif ($net === 0) {
             $projText = '=';
             $projColor = 'var(--text-secondary)';
         } else {
-            $projText = '-' . FormatHelper::dec(abs($net) / 5.0 * 0.5, 2) . '/w';
+            $projText = '-' . FormatHelper::dec(abs($net) / 5.0 * 0.5, 2) . '/' . Yii::t('app', 'wk');
             $projColor = 'var(--accent-red)';
         }
         if (!$isOrganization) {
@@ -161,7 +161,9 @@ $slider = function(string $name, int $val, string $label, string $desc, string $
 <div class="py-2 training-view"
      data-tab="<?= Html::encode((string) $tab) ?>"
      data-match-soon="<?= $matchSoon ? '1' : '0' ?>"
-     data-organization-maintenance-label="<?= Html::encode(Yii::t('app', 'Maintenance threshold: {points}', ['points' => '{points}'])) ?>">
+     data-organization-maintenance-label="<?= Html::encode(Yii::t('app', 'Maintenance threshold: {points}', ['points' => '{points}'])) ?>"
+     data-unit-day="<?= Html::encode(Yii::t('app', 'd')) ?>"
+     data-unit-week="<?= Html::encode(Yii::t('app', 'wk')) ?>">
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <h1 class="h3 fw-black mb-0"><?= Yii::t('app', 'Training') ?></h1>
         <?php if (!empty($staffBonus['tactical']) || !empty($staffBonus['physical'])): ?>
