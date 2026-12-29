@@ -85,6 +85,34 @@ test('runs are capped at a sprint; a big jump (restart) is a cut', () => {
     assert.ok(Math.abs(p.pos.x - 0.45 * 105) < 1, 'cut to the restart position');
 });
 
+// #125: the state tick carries the frame the tick ENDS on; mixed into the 4 Hz stream it threw
+// players up to most of the pitch ahead and back (a cut past 15 m).
+test('while the positions stream runs, a state tick frame is not a sample', () => {
+    const { players, d, run } = setup();
+    const p = players.find(x => x.id === 106);
+    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.5, 0.5]), t); }
+    run(0, 1100);
+    const startX = p.pos.x;
+    const tickTarget = players.map(x => Object.assign({}, x, { fx: x === p ? x.fx + 0.4 : x.fx }));
+    d.pushTickFrame(frame(tickTarget, [0.9, 0.5]), 1100);
+    assert.equal(d.buf.length, 5, 'the tick frame was not buffered');
+    let maxShift = 0;
+    for (let t = 1250; t <= 3000; t += 250) { d.pushFrame(frame(players, [0.5, 0.5]), t); }
+    run(1100, 1900, () => { maxShift = Math.max(maxShift, Math.abs(p.pos.x - startX)); });
+    assert.ok(maxShift < 0.5, 'no lurch toward the tick target: ' + maxShift);
+});
+
+test('a state tick frame drives the scene when there is no stream, and a restart always cuts', () => {
+    const { players, d } = setup();
+    d.pushTickFrame(frame(players, [0.5, 0.5]), 0);
+    assert.equal(d.buf.length, 1, 'older worker: the tick frame is the only source');
+    for (let t = 250; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.7, 0.5]), t); }
+    d.pushTickFrame(frame(players, [0.5, 0.5], { centre_restart: true }), 1100);
+    assert.equal(d.buf.length, 1, 'the restart replaces the buffer');
+    assert.equal(d.buf[0].frame.centre_restart, true);
+    assert.equal(d.snapBall, true);
+});
+
 test('a player missing from the stream leaves the pitch; a reconnect drops stale samples', () => {
     const { players, d, run } = setup();
     const sentOff = players.find(p => p.id === 205);
