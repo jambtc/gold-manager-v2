@@ -3859,7 +3859,7 @@ return [
     'Open player profile' => 'apri la scheda del giocatore',
     'Injured for {weeks} week(s): cannot be lined up.' => 'Infortunato per {weeks} settimana/e: non può essere schierato.',
     'Suspended for {matches} match(es): cannot be lined up.' => 'Squalificato per {matches} partita/e: non può essere schierato.',
-    'No match in the last {days} days: condition rises only by playing.' => 'Nessuna partita negli ultimi {days} giorni: la condizione sale solo giocando.',
+    'No match in the last {days} days: condition climbs back to {floor}% by itself, faster by playing.' => 'Nessuna partita negli ultimi {days} giorni: la condizione risale da sola fino al {floor}%, giocando sale di più.',
     'injured' => 'infortunato',
     'contract ending this season' => 'contratto in scadenza a fine stagione',
     'not playing' => 'non gioca',

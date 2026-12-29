@@ -46,8 +46,9 @@ final class PlayerStatusReason
             return null;
         }
 
-        return Yii::t('app', 'No match in the last {days} days: condition rises only by playing.', [
+        return Yii::t('app', 'No match in the last {days} days: condition climbs back to {floor}% by itself, faster by playing.', [
             'days' => ConditionRhythmHelper::RHYTHM_WINDOW_DAYS,
+            'floor' => ConditionRhythmHelper::FLOOR,
         ]);
     }
 
