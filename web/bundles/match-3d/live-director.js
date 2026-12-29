@@ -190,6 +190,9 @@
         }
         // during a celebration the ball stays where the goal put it, in the net
         if (sp && sp.flight) { this.flySetPiece(sp, dt); } else if (f && !this.cele) { this.moveBall(f, dt); }
+        // the set piece that waited for the shot to land (none after a goal: stageSetPiece skips it)
+        var ps = this.pendingSetPiece;
+        if (ps && !this.setPiece) { this.pendingSetPiece = null; this.stageSetPiece(ps.ev, ps.side); }
     };
 
     // The open-play shot: same flight as a staged kick, from wherever the ball is now. The live
@@ -236,6 +239,7 @@
             if (this.cele) { this.endCelebration(); }
             this.shootout = { keeperTeam: side === 'home' ? 'away' : 'home' };
             this.setPiece = null;
+            this.pendingSetPiece = null;
             this.bp.set(HL - 11, 0.11, 0);
             return true;
         }
@@ -364,7 +368,16 @@
         var side = sideOf(ev);
         var player = ev.player_id ? byId(ev.player_id) : null;
         if (this.shootoutEvent(ev, side, player)) { return; }
-        if (SET_PIECE[ev.type]) { this.stageSetPiece(ev, side); return; }
+        if (SET_PIECE[ev.type]) {
+            // the next tick's set piece comes after the open-play shot: a free kick awarded at
+            // 5.1 s cut a near miss in flight (#125, replayed match). The shot goes now if it has
+            // not yet (a slow device), and the set piece waits until the ball has landed.
+            if (this.openShot && !this.openShot.struck) { this.shootOpenPlay(this.openShot); }
+            var cur = this.setPiece;
+            if (cur && cur.type === 'open_play' && cur.flight) { this.pendingSetPiece = { ev: ev, side: side }; return; }
+            this.stageSetPiece(ev, side);
+            return;
+        }
         var sp = this.setPiece;
         // the static staged frame arrives with setpiece_setup: the taker is whoever is at the
         // ball now (a reconnect may also start here)

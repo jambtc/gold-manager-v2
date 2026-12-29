@@ -250,6 +250,43 @@ test('near miss: the shot goes wide of the goal', () => {
     assert.ok(!d.cele);
 });
 
+// The next tick's set piece arrives about 5.1 s after the shot event: it must not cut the shot.
+function shotThenFreekick(freekickAt) {
+    const { players, d, run } = setup();
+    const fw = players.find(p => p.id === 110);
+    fw.fx = 0.85; fw.fy = 0.5;
+    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.85, 0.5]), t); }
+    run(0, 1500);
+    d.liveEvent({ type: 'near_miss', team_side: 'home', attack_side: 'home' }, id => players.find(p => p.id === id));
+    for (let t = 1250; t <= 12000; t += 250) { d.pushFrame(frame(players, [0.85, 0.5]), t); }
+    let crossed = false, freekickWhileFlying = false, staged = false;
+    const watch = () => {
+        if (d.bp.x > 52.5) { crossed = true; }
+        if (d.setPiece && d.setPiece.type === 'freekick') { staged = true; if (!crossed) { freekickWhileFlying = true; } }
+    };
+    run(1500, freekickAt - 1500, watch);
+    d.liveEvent({ type: 'freekick', team_side: 'away', attack_side: 'away' }, id => players.find(p => p.id === id));
+    run(freekickAt, 4000, watch);
+    return { fw, crossed, freekickWhileFlying, staged };
+}
+
+test('a set piece from the next tick waits for the open-play shot to land', () => {
+    // the shot goes at about 6.45 s and flies for about 0.5 s: the free kick lands mid-flight
+    const r = shotThenFreekick(6600);
+    assert.ok(r.fw.plays.includes('Kick'), 'the shooter shoots: ' + r.fw.plays);
+    assert.ok(r.crossed, 'the shot reaches the goal line');
+    assert.ok(!r.freekickWhileFlying, 'the free kick is not staged while the ball is in the air');
+    assert.ok(r.staged, 'then the free kick is staged');
+});
+
+test('a set piece before the shot went (slow device): the shot goes first', () => {
+    const r = shotThenFreekick(4000);
+    assert.ok(r.fw.plays.includes('Kick'), 'the shooter shoots at once: ' + r.fw.plays);
+    assert.ok(r.crossed, 'the shot reaches the goal line');
+    assert.ok(!r.freekickWhileFlying, 'the free kick is not staged while the ball is in the air');
+    assert.ok(r.staged, 'then the free kick is staged');
+});
+
 // The engine sends one staged frame for a set piece and then the resolution: the scene
 // stages the kick between the two events.
 function penaltySetup(outcome) {
