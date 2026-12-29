@@ -86,7 +86,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
     $statsUrl = \yii\helpers\Url::to(['/site/stats']);
     // Issue #102: description, canonical address and structured data of the public home page.
     $homeUrl = \yii\helpers\Url::home(true);
-    $homeDescription = Yii::t('app', 'Free online football management game: build your club from Serie C, train your players, trade on the market and follow every match live.');
+    $homeDescription = Yii::t('app', 'Free online football management game: take your club from Serie C to the top, train your players, trade on the market and follow every match live.');
     $this->params['meta_description'] = $homeDescription;
     $this->params['canonical_url'] = $homeUrl;
     $this->params['json_ld'] = [

@@ -3870,7 +3870,7 @@ return [
     'Lower effort' => 'Meno impegno',
     'Raise effort' => 'Più impegno',
     'Trained tactic' => 'Tattica allenata',
-    'Free online football management game: build your club from Serie C, train your players, trade on the market and follow every match live.' => 'Gioco manageriale di calcio online e gratuito: porta il tuo club su dalla Serie C, allena i giocatori, fai mercato e segui ogni partita in diretta.',
+    'Free online football management game: take your club from Serie C to the top, train your players, trade on the market and follow every match live.' => 'Gioco manageriale di calcio online e gratuito: porta il tuo club dalla Serie C alla vetta, allena i giocatori, fai mercato e segui ogni partita in diretta.',
     'Gold Manager game manual: technical skills, player condition, talents and characters, explained one by one.' => 'Manuale di Gold Manager: abilità tecniche, condizione dei giocatori, talenti e caratteri, spiegati uno per uno.',
     'How Gold Manager handles account data, access logs and game data, and when inactive accounts are deleted.' => 'Come Gold Manager tratta i dati dell\'account, i registri di accesso e i dati di gioco, e quando cancella gli account inattivi.',
 ];

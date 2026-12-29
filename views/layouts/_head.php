@@ -24,7 +24,9 @@ if (!empty($this->params['meta_description'])) {
 
     // Issue #102: canonical address and the preview shown when the page is shared.
     $canonicalUrl = (string) ($this->params['canonical_url'] ?? Url::canonical());
-    $shareTitle = (string) $this->title === '' ? Yii::$app->name : $this->title . ' | ' . Yii::$app->name;
+    $shareTitle = in_array((string) $this->title, ['', Yii::$app->name], true)
+        ? Yii::$app->name
+        : $this->title . ' | ' . Yii::$app->name;
     $shareImage = Url::to('@web/img/og-card.png', true);
     $this->registerLinkTag(['rel' => 'canonical', 'href' => $canonicalUrl], 'canonical');
     $this->registerMetaTag(['property' => 'og:type', 'content' => 'website'], 'og:type');
