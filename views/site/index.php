@@ -28,6 +28,7 @@ $seasonEnded = !empty($seasonStatus['ended']);
 
 use app\assets\DashboardAsset;
 use app\components\FixtureViewHelper;
+use app\components\FormatHelper;
 use app\models\Fixture;
 use app\models\Team;
 use yii\helpers\Html;
@@ -356,7 +357,7 @@ $crest = function (?\app\models\Team $club, int $width = 30, int $height = 34): 
                 [Yii::t('app', 'Team Strength'), $avgSkill,                      'bi-lightning',  ['/formation/view'], ''],
                 // Issue #73: the same label is used on Economy, but there it's split player/staff.
                 [Yii::t('app', 'Wages/week'), $eur($wageBill),                   'bi-cash-stack', ['/economy/index'], Yii::t('app', 'Players + staff')],
-                [Yii::t('app', 'Stadium cap.'), $stadium ? number_format($stadium->capacity) : '—', 'bi-building', ['/stadium/view'], ''],
+                [Yii::t('app', 'Stadium cap.'), $stadium ? FormatHelper::int($stadium->capacity) : '—', 'bi-building', ['/stadium/view'], ''],
             ] as [$label, $val, $icon, $url, $pillTitle]
         ): ?>
             <a href="<?= \yii\helpers\Url::to($url) ?>" class="dash-pill"<?= $pillTitle !== '' ? ' title="' . Html::encode($pillTitle) . '"' : '' ?>>

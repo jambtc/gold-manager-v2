@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 use app\assets\StaffViewAsset;
 use app\models\Staff;
+use app\components\FormatHelper;
 use app\components\UiIconHelper;
 use yii\helpers\Html;
 
@@ -114,7 +115,7 @@ $orderedRoles = [
                     </div>
                     <div class="act">
                         <?= Html::beginForm(['/staff/renew', 'id' => $member->id], 'post', ['class' => 'd-inline-flex gap-1 align-items-center']) ?>
-                            <?= Html::hiddenInput('seasons', 2) ?>
+                            <?= Html::hiddenInput('seasons', '2') ?>
                             <?= Html::submitButton('<i class="bi bi-arrow-repeat"></i> ' . Yii::t('app', 'Renew'), ['class' => 'btn btn-gold btn-sm text-nowrap', 'encode' => false]) ?>
                         <?= Html::endForm() ?>
                         <a class="btn btn-outline-secondary btn-sm js-staff-goto-card" href="#staff-card-<?= Html::encode((string) $member->role) ?>" data-card="staff-card-<?= Html::encode((string) $member->role) ?>"><?= Yii::t('app', 'Details') ?></a>
@@ -249,7 +250,7 @@ $orderedRoles = [
                                     <div class="d-flex gap-1 align-items-center">
                                         <!-- SIP-0252: rinnovo contratto staff (in stile giocatori). -->
                                         <?= Html::beginForm(['/staff/renew', 'id' => $member->id], 'post', ['class' => 'd-inline-flex gap-1 align-items-center']) ?>
-                                            <?= Html::dropDownList('seasons', 2, [1 => '1', 2 => '2', 3 => '3'], ['class' => 'form-select form-select-sm', 'style' => 'width:auto', 'title' => Yii::t('app', 'Seasons')]) ?>
+                                            <?= Html::dropDownList('seasons', '2', [1 => '1', 2 => '2', 3 => '3'], ['class' => 'form-select form-select-sm', 'style' => 'width:auto', 'title' => Yii::t('app', 'Seasons')]) ?>
                                             <?= Html::submitButton('<i class="bi bi-arrow-repeat"></i> ' . Yii::t('app', 'Renew'), ['class' => 'btn btn-outline-gold btn-sm text-nowrap', 'encode' => false]) ?>
                                         <?= Html::endForm() ?>
                                         <?= Html::beginForm(['/staff/fire', 'id' => $member->id], 'post', ['class' => 'd-inline']) ?>
@@ -314,7 +315,7 @@ $orderedRoles = [
                                     <td class="text-center"><?= (int) $cand->ability ?></td>
                                     <td class="text-center"><?= (int) $cand->experience ?></td>
                                     <td class="text-center"><?= (int) $cand->motivation ?></td>
-                                    <td class="text-center text-gold fw-bold"><?= number_format($cand->getEfficiencyPreview(), 1) ?></td>
+                                    <td class="text-center text-gold fw-bold"><?= FormatHelper::dec($cand->getEfficiencyPreview()) ?></td>
                                     <td class="text-center"><?= $tierBadge((int) round($cand->getEfficiencyPreview())) ?></td>
                                     <td class="text-center"><?= (int) $cand->contract_length ?></td>
                                     <td>

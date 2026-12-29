@@ -7,6 +7,7 @@ declare(strict_types=1);
 /** @var yii\data\Pagination $pagination */
 /** @var array{q:string,position:string,youth:string} $filters */
 
+use app\components\FormatHelper;
 use app\components\UiIconHelper;
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -23,7 +24,7 @@ $back = Url::to(['/player/index', 'q' => $filters['q'], 'position' => $filters['
 <div class="ad-head">
     <div>
         <h1><i class="bi bi-person-badge" aria-hidden="true"></i><?= Html::encode(Yii::t('app', 'Players')) ?></h1>
-        <p><?= Html::encode(Yii::t('app', '{count} players found', ['count' => (int) $pagination->totalCount])) ?></p>
+        <p><?= Html::encode(Yii::t('app', '{count} players found', ['count' => FormatHelper::int((int) $pagination->totalCount)])) ?></p>
     </div>
 </div>
 

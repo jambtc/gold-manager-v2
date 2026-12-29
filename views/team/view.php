@@ -16,6 +16,7 @@ use app\assets\TeamViewAsset;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use app\components\CharacterTraitHelper;
+use app\components\FormatHelper;
 use app\components\PlayerAttributeHelper;
 use app\components\UiIconHelper;
 
@@ -54,7 +55,7 @@ foreach ($players as $_p) {
             }
             $avgOvr = count($players) > 0 ? ($sumOvr / count($players)) : 0;
             ?>
-            <p class="squad-head-sub"><?= count($players) ?> <?= Yii::t('app', 'Players') ?> • <?= Yii::t('app', 'Squad Avg OVR') ?>: <?= number_format($avgOvr, 1) ?></p>
+            <p class="squad-head-sub"><?= count($players) ?> <?= Yii::t('app', 'Players') ?> • <?= Yii::t('app', 'Squad Avg OVR') ?>: <?= FormatHelper::dec($avgOvr) ?></p>
         </div>
     </div>
 

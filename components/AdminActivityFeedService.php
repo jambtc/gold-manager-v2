@@ -244,7 +244,7 @@ final class AdminActivityFeedService
                 'source' => 'team_transaction',
                 'title' => Yii::t('app', '{label}: {amount}', [
                     'label' => Yii::t('app', (string) $meta['label']),
-                    'amount' => Yii::$app->formatter->asCurrency($amount, 'EUR'),
+                    'amount' => FormatHelper::eur($amount),
                 ]),
                 'details' => $row['description'],
                 'team_id' => $row['team_id'],

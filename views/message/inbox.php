@@ -14,9 +14,9 @@ $this->title = Yii::t('app', 'Messages');
 <div class="messages-inbox">
     <div class="d-flex align-items-center justify-content-between mb-4">
         <h1 class="h3 fw-black mb-0"><i class="bi bi-envelope text-gold me-2"></i><?= Yii::t('app', 'Messages') ?></h1>
-        <ul class="nav nav-pills">
-            <li class="nav-item"><span class="nav-link active bg-gold text-dark"><?= Yii::t('app', 'Inbox') ?></span></li>
-            <li class="nav-item"><?= Html::a(Yii::t('app', 'Sent'), ['/message/sent'], ['class' => 'nav-link text-muted-gm']) ?></li>
+        <ul class="nav nav-tabs">
+            <li class="nav-item"><span class="nav-link active" aria-current="page"><?= Yii::t('app', 'Inbox') ?></span></li>
+            <li class="nav-item"><?= Html::a(Yii::t('app', 'Sent'), ['/message/sent'], ['class' => 'nav-link']) ?></li>
         </ul>
     </div>
 

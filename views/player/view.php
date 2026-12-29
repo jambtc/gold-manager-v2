@@ -27,6 +27,7 @@ use app\assets\PlayerViewAsset;
 use yii\helpers\Html;
 use yii\helpers\Json;
 use app\components\CharacterTraitHelper;
+use app\components\FormatHelper;
 use app\components\PhysicalHelper;
 use app\components\PlayerAttributeHelper;
 use app\components\UiIconHelper;
@@ -451,13 +452,13 @@ $trainingLogs = Yii::$app->db->createCommand(
                     <?php if ($avgRating > 0): ?>
                         <li>
                             <span class="text-muted-gm"><?= Yii::t('app', 'Avg rating') ?></span>
-                            <span class="fw-bold" style="color:<?= $ratColor($avgRating) ?>"><?= number_format($avgRating, 1) ?></span>
+                            <span class="fw-bold" style="color:<?= $ratColor($avgRating) ?>"><?= FormatHelper::dec($avgRating) ?></span>
                         </li>
                     <?php endif; ?>
                     <?php if ($lastRating !== null): ?>
                         <li>
                             <span class="text-muted-gm"><?= Yii::t('app', 'Last match rating') ?></span>
-                            <span class="fw-bold" style="color:<?= $ratColor($lastRating) ?>"><?= number_format($lastRating, 1) ?></span>
+                            <span class="fw-bold" style="color:<?= $ratColor($lastRating) ?>"><?= FormatHelper::dec($lastRating) ?></span>
                         </li>
                     <?php endif; ?>
                 </ul>
@@ -475,7 +476,7 @@ $trainingLogs = Yii::$app->db->createCommand(
                     <?php endif; ?>
                     <?php $careerAvg = (float)($careerStats['avg_rating'] ?? 0); ?>
                     <?php if ($careerAvg > 0): ?>
-                        <li><span class="text-muted-gm"><?= Yii::t('app', 'Avg rating') ?></span> <span class="fw-bold"><?= number_format($careerAvg, 1) ?></span></li>
+                        <li><span class="text-muted-gm"><?= Yii::t('app', 'Avg rating') ?></span> <span class="fw-bold"><?= FormatHelper::dec($careerAvg) ?></span></li>
                     <?php endif; ?>
                 </ul>
             </div>

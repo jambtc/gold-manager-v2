@@ -2,9 +2,10 @@
 /** @var yii\web\View $this */
 /** @var app\models\Team $team */
 /** @var app\models\Player[] $youths */
-/** @var bool $showActions SIP-0231: false hides promote/release actions (admin read-only reuse). */
+/** @var bool|null $showActions SIP-0231: false hides promote/release actions (admin read-only reuse). */
 
 use app\assets\AcademyRosterAsset;
+use app\components\FormatHelper;
 use app\components\UiIconHelper;
 use app\components\YouthAcademyService;
 use app\models\Contract;
@@ -221,7 +222,7 @@ $totalCols = $showActions ? 13 : 12;
                                     <?php if ($talents): ?>
                                         <div class="d-flex flex-wrap gap-1 align-items-center">
                                             <?php foreach ($talents as $tal): ?>
-                                                <?= UiIconHelper::renderTalentIcon((string) ($tal['code'] ?? ''), (string) ($tal['label'] ?? ''), (int) ($tal['level'] ?? 1), 13) ?>
+                                                <?= UiIconHelper::renderTalentIcon($tal['code'], $tal['label'], $tal['level'], 13) ?>
                                             <?php endforeach; ?>
                                         </div>
                                     <?php else: ?>
@@ -235,7 +236,7 @@ $totalCols = $showActions ? 13 : 12;
                                     </div>
                                     <div class="text-center" style="font-size:.68rem;color:var(--text-secondary)"><?= $pct ?>%</div>
                                 </td>
-                                <td class="text-center" style="font-size:.78rem"><?= number_format((float) $player->growth_rate, 2) ?></td>
+                                <td class="text-center" style="font-size:.78rem"><?= FormatHelper::dec((float) $player->growth_rate, 2) ?></td>
                                 <td class="text-center" style="font-size:.78rem"><?= (int) $player->form ?>%</td>
                                 <td class="text-center" style="font-size:.78rem"><?= (int) $player->freshness ?>%</td>
                                 <td class="text-center" style="font-size:.78rem"><?= (int) $player->condition ?>%</td>

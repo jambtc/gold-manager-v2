@@ -139,7 +139,7 @@ $legRound = $currentRound <= $midRound ? $currentRound : ($currentRound - $midRo
                                         <?php elseif ($fixture->status === Fixture::STATUS_FINISHED): ?>
                                             <span class="am-status finished"><?= Yii::t('app', 'FINISHED') ?></span>
                                         <?php else: ?>
-                                            <span class="am-status scheduled"><?= Yii::t('app', 'progress abbreviation') ?></span>
+                                            <span class="am-status scheduled"><?= Yii::t('app', 'To play') ?></span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end">

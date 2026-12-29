@@ -99,16 +99,16 @@ final class NotificationServiceLanguageTest extends Unit
 
         NotificationService::transferOffer($userId, 'Rossi', 'Beta FC', 1250000);
         $this->assertSame([
-            'Offer for Rossi: €1,250,000',
+            'Offer for Rossi: €1.250.000',
             'From Beta FC',
-            '💰 <b>Offer received</b> for Rossi from Beta FC: €1,250,000',
+            '💰 <b>Offer received</b> for Rossi from Beta FC: €1.250.000',
         ], $this->latest($userId));
 
         NotificationService::transferCompleted($userId, 'Rossi', 'sold', 900000);
-        $this->assertSame(['Sold: Rossi — €900,000', '', '💸 <b>Sold</b> Rossi for €900,000'], $this->latest($userId));
+        $this->assertSame(['Sold: Rossi — €900.000', '', '💸 <b>Sold</b> Rossi for €900.000'], $this->latest($userId));
 
         NotificationService::transferCompleted($userId, 'Bianchi', 'bought', 500000);
-        $this->assertSame(['Bought: Bianchi — €500,000', '', '🤝 <b>Bought</b> Bianchi for €500,000'], $this->latest($userId));
+        $this->assertSame(['Bought: Bianchi — €500.000', '', '🤝 <b>Bought</b> Bianchi for €500.000'], $this->latest($userId));
 
         NotificationService::friendlyChallenge($userId, 'Gamma');
         $this->assertSame([
@@ -142,9 +142,9 @@ final class NotificationServiceLanguageTest extends Unit
 
         NotificationService::transferOffer($userId, 'Rossi', 'Beta FC', 1250000);
         $this->assertSame([
-            'Offerta per Rossi: €1,250,000',
+            'Offerta per Rossi: €1.250.000',
             'Da Beta FC',
-            '💰 <b>Offerta ricevuta</b> per Rossi da Beta FC: €1,250,000',
+            '💰 <b>Offerta ricevuta</b> per Rossi da Beta FC: €1.250.000',
         ], $this->latest($userId));
 
         $this->assertSame($consoleLanguage, Yii::$app->language, 'The application language must be restored.');

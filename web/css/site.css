@@ -95,6 +95,35 @@ body::before {
     color: var(--gold) !important;
 }
 
+/* Issue #88: Bootstrap's folder tabs paint the active tab white, which breaks the
+   dark theme. Every tab strip gets the gold underline already used by the
+   Statistics and Friendlies pages. */
+.nav-tabs {
+    gap: .3rem;
+    border-bottom: 1px solid var(--border);
+}
+.nav-tabs .nav-link {
+    margin-bottom: -1px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    font-weight: 600;
+}
+.nav-tabs .nav-link:hover {
+    border-bottom-color: var(--border);
+}
+.nav-tabs .nav-link.active,
+.nav-tabs .nav-item.show .nav-link {
+    background: transparent;
+    border-bottom-color: var(--gold);
+}
+
+/* Used by badges (bank, formation) but never defined: the dark text sat on no background. */
+.bg-gold {
+    background-color: var(--gold) !important;
+}
+
 /* Typography */
 h1, h2, h3, h4 {
     font-weight: 700;

@@ -212,7 +212,7 @@ final class NotificationService
 
     public static function transferOffer(int $userId, string $playerName, string $teamName, int $amount): void
     {
-        $fmt = number_format($amount);
+        $fmt = FormatHelper::int($amount);
         UserLanguage::run($userId, static function () use ($userId, $playerName, $teamName, $fmt): void {
             $params = ['name' => $playerName, 'team' => $teamName, 'amount' => $fmt];
             self::notify($userId, NewsItem::CAT_TRANSFER, '💰',
@@ -225,7 +225,7 @@ final class NotificationService
 
     public static function transferCompleted(int $userId, string $playerName, string $direction, int $amount, string $linkUrl = ''): void
     {
-        $fmt = number_format($amount);
+        $fmt = FormatHelper::int($amount);
         $icon = $direction === 'sold' ? '💸' : '🤝';
         UserLanguage::run($userId, static function () use ($userId, $playerName, $direction, $fmt, $icon, $linkUrl): void {
             $params = ['name' => $playerName, 'amount' => $fmt];
