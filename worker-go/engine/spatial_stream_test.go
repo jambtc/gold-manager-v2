@@ -176,6 +176,29 @@ func TestInitialSnapshotReturnsCurrentPositionsFrame(t *testing.T) {
 	}
 }
 
+// #125: a kick-off restart is a cut; the animated stream must start from it, not keep walking the
+// players toward the previous tick's goal frame.
+func TestResetSpatialCutsStraightToTheRestartFrame(t *testing.T) {
+	e := &MatchEngine{}
+	e.updateSpatialTarget(7, sampleFrame(40, 0.1, 0.5, 0.9, 0.5, 0.5, 0.5))
+	e.updateSpatialTarget(7, sampleFrame(40, 0.1, 0.5, 0.95, 0.5, 0.97, 0.5)) // goal frame: still chasing it
+	restart := sampleFrame(41, 0.05, 0.5, 0.6, 0.5, 0.5, 0.5)
+	restart.CentreRestart = true
+	e.resetSpatial(7, restart)
+	v, ok := e.spatial.Load(7)
+	if !ok {
+		t.Fatal("spatial state missing after reset")
+	}
+	state := v.(*SpatialState)
+	if !state.Settled() {
+		t.Fatal("after a restart there must be nothing left to chase")
+	}
+	f := state.Frame()
+	if f.BallX != 0.5 || f.Minute != 41 || f.Players[2].X != 0.6 {
+		t.Fatalf("want the restart frame itself, got ball %v minute %v away keeper x %v", f.BallX, f.Minute, f.Players[2].X)
+	}
+}
+
 func TestInitialSnapshotIndependentPerFixture(t *testing.T) {
 	e := &MatchEngine{}
 	e.updateSpatialTarget(42, sampleFrame(10, 0.2, 0.3, 0.7, 0.6, 0.5, 0.5))

@@ -12,6 +12,7 @@
     var MAX_EXTRA_MS = 250;      // never extrapolate further than this past the newest sample
     var MAX_SAMPLES = 12;
     var GONE_MS = 1500;          // a player missing from the stream this long has left the pitch
+    var STREAM_FRESH_MS = 1500;  // positions SSE this recent: the state tick's frame is not a sample
     // Set pieces: the engine sends one staged frame and then the resolution, nothing in
     // between, so the scene stages the kick itself from the events.
     // Engine timeline (5 s ticks): the award, then setpiece_setup with the static staged frame,
@@ -46,13 +47,30 @@
     LiveDirector.prototype = Object.create(R.prototype);
     LiveDirector.prototype.constructor = LiveDirector;
 
-    // One streamed frame (positions SSE or the frame carried by a state tick).
+    // One frame of the positions SSE (about 4 per second).
     LiveDirector.prototype.pushFrame = function (frame, now) {
-        if (!frame || !Array.isArray(frame.players)) { return; }
+        if (!this.addSample(frame, now)) { return; }
+        this.lastStreamAt = now;
+    };
+
+    // The frame carried by a state tick (every 5 s) is where the tick ENDS, which the positions
+    // stream then walks to: mixed into the same buffer it threw players up to most of the pitch
+    // ahead for a quarter of a second, and past 15 m that is a cut there and back (#125). It only
+    // counts while the stream is silent (an older worker), or when it is a kick-off restart, which
+    // is a cut by design.
+    LiveDirector.prototype.pushTickFrame = function (frame, now) {
+        var streaming = this.lastStreamAt !== undefined && now - this.lastStreamAt < STREAM_FRESH_MS;
+        if (streaming && !(frame && frame.centre_restart === true)) { return; }
+        this.addSample(frame, now);
+    };
+
+    LiveDirector.prototype.addSample = function (frame, now) {
+        if (!frame || !Array.isArray(frame.players)) { return false; }
         this.endsSwapped = frame.ends_swapped === true;
         if (frame.centre_restart === true) { this.buf = []; this.snapBall = true; }
         this.buf.push({ t: now, frame: frame });
         if (this.buf.length > MAX_SAMPLES) { this.buf.splice(0, this.buf.length - MAX_SAMPLES); }
+        return true;
     };
 
     // A reconnect must never interpolate across the gap: drop what was buffered before it.

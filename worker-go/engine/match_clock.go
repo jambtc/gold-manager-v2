@@ -214,6 +214,7 @@ func (e *MatchEngine) runGoalRestart(state *models.MatchState) error {
 	frame := e.positionFrame(state.FixtureID, state.CurrentMinute, side, "goal_restart", "c", state.HomeFormationID, state.AwayFormationID, "", false, false)
 	frame.BallX, frame.BallY = 0.5, 0.5
 	frame.CentreRestart = true
+	e.resetSpatial(state.FixtureID, frame)
 	e.broadcast(state.FixtureID, streamPayload{"type": "state", "minute": state.CurrentMinute, "added_minute": state.AddedMinute, "phase": state.Phase, "home_score": state.HomeScore, "away_score": state.AwayScore, "attack_side": side, "attack_lane": "c", "ball_position": 50, "positions": frame})
 	e.processMatchCommands(state.FixtureID, state.CurrentMinute)
 	return nil

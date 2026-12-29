@@ -109,6 +109,8 @@ type SpatialState struct {
 	queue      []MatchFrame
 	queueHoldS float64
 	queueWaitS float64
+	// queueAgeS: seconds since the current staged frame became the target (#125).
+	queueAgeS float64
 	// ballPath (SIP-0306 tactic staging): ball-only waypoints still to visit before the ball
 	// heads for the current target's own ball position (its last element). Independent of the
 	// players, who chase their targets meanwhile -- the team moves while the ball is passed.
@@ -128,6 +130,17 @@ const ballPathBudget = 0.45
 // slower animation cadence (where the eased ball approaches but never lands exactly) cannot stall
 // the route.
 const ballWaypointReach = 0.01
+
+// queueReach / queuePlayersMaxWaitS (#125): when a staged sequence moves on to its next frame.
+// The eased approach inside arrivalRadius only lands EXACTLY on a target after many steps (a
+// goalkeeper needs ~12s to close the last 3cm to 1e-9), so waiting for Settled() held a goal's
+// assist frame for 4-5s and the shot played after the kick-off restart. Now the ball must reach
+// its waypoint (it is the hand-off being shown), the players only need to be within ~1m, and they
+// stop holding the sequence back after queuePlayersMaxWaitS whatever their distance.
+const (
+	queueReach           = 0.01
+	queuePlayersMaxWaitS = 1.5
+)
 
 // NewSpatialState builds a spatial layer already AT the given frame: a brand-new match (or a
 // viewer reconnecting, SIP-0306 section 4) must not animate a flight from (0,0) to the current
@@ -209,6 +222,7 @@ func (s *SpatialState) SetTargetSequence(frames []MatchFrame, holdSeconds float6
 	s.queue = append([]MatchFrame(nil), frames[1:]...)
 	s.queueHoldS = holdSeconds
 	s.queueWaitS = 0
+	s.queueAgeS = 0
 }
 
 // SetBallPath routes the ball through path (absolute frame coordinates) before it reaches the
@@ -259,15 +273,36 @@ func (s *SpatialState) Step(dt float64) {
 		s.ballPath = s.ballPath[1:]
 		s.ball.TargetX, s.ball.TargetY = next.X, next.Y
 	}
-	if len(s.queue) > 0 && s.Settled() {
-		s.queueWaitS += dt
-		if s.queueWaitS >= s.queueHoldS {
-			next := s.queue[0]
-			s.queue = s.queue[1:]
-			s.queueWaitS = 0
-			s.SetTarget(next)
+	if len(s.queue) > 0 {
+		s.queueAgeS += dt
+		if s.readyForNextStagedFrame() {
+			s.queueWaitS += dt
+			if s.queueWaitS >= s.queueHoldS {
+				next, rest := s.queue[0], s.queue[1:]
+				s.SetTarget(next) // clears the queue: put the remaining frames back
+				s.queue = rest
+				s.queueWaitS = 0
+				s.queueAgeS = 0
+			}
 		}
 	}
+}
+
+// readyForNextStagedFrame (#125): the ball has finished its route and is on its waypoint, and the
+// players are close to theirs or have had queuePlayersMaxWaitS to get there.
+func (s *SpatialState) readyForNextStagedFrame() bool {
+	if len(s.ballPath) > 0 || math.Hypot(s.ball.TargetX-s.ball.X, s.ball.TargetY-s.ball.Y) > queueReach {
+		return false
+	}
+	if s.queueAgeS >= queuePlayersMaxWaitS {
+		return true
+	}
+	for _, p := range s.players {
+		if math.Hypot(p.TargetX-p.X, p.TargetY-p.Y) > queueReach {
+			return false
+		}
+	}
+	return true
 }
 
 // Frame renders the CURRENT interpolated positions in the same MatchFrame shape SynthesizeFrame

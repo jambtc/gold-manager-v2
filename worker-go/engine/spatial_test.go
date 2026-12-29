@@ -270,12 +270,12 @@ func TestSetTargetSequenceChasesWaypointsInOrder(t *testing.T) {
 	waypointB := sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.9, 0.5) // ball on to the shooter
 	s.SetTargetSequence([]MatchFrame{waypointA, waypointB}, 0)
 
-	// Ball must pass through (settle on) waypointA before ever reaching waypointB's depth.
+	// Ball must pass through waypointA (within queueReach, #125) before ever reaching waypointB's depth.
 	sawWaypointA := false
 	for step := 0; step < 400; step++ {
 		s.Step(0.25)
 		f := s.Frame()
-		if approxEqual(f.BallX, 0.5, 1e-6) {
+		if approxEqual(f.BallX, 0.5, queueReach) {
 			sawWaypointA = true
 		}
 		if approxEqual(f.BallX, 0.9, 1e-6) {
@@ -311,6 +311,50 @@ func TestSetTargetSequenceHoldDelaysAdvanceUntilElapsed(t *testing.T) {
 	}
 	if !approxEqual(s.Frame().BallX, 0.9, 1e-6) {
 		t.Fatal("never advanced to the queued waypoint after the hold elapsed")
+	}
+}
+
+// #125: the eased approach makes an exact settle take many seconds (a goalkeeper ~12s for the last
+// 3cm); the hand-off must not wait for it, or the goal's shot plays after the kick-off restart.
+func TestSetTargetSequenceAdvancesWithoutWaitingForAnExactSettle(t *testing.T) {
+	s := NewSpatialState(sampleFrame(10, 0.1, 0.5, 0.9, 0.5, 0.49, 0.5))
+	waypointA := sampleFrame(11, 0.12, 0.5, 0.9, 0.5, 0.5, 0.5) // keeper 2cm off: inside arrivalRadius
+	waypointB := sampleFrame(11, 0.12, 0.5, 0.9, 0.5, 0.9, 0.5)
+	s.SetTargetSequence([]MatchFrame{waypointA, waypointB}, 0)
+	for step := 0; step < 16; step++ { // 4 seconds
+		s.Step(0.25)
+	}
+	if got := s.Frame().BallX; !approxEqual(got, 0.9, 0.02) {
+		t.Fatalf("ball should be at the shooter within 4s, got x=%v", got)
+	}
+}
+
+func TestSetTargetSequencePlayersStopHoldingItBackAfterMaxWait(t *testing.T) {
+	s := NewSpatialState(sampleFrame(10, 0.1, 0.5, 0.5, 0.5, 0.5, 0.5))
+	// away players must cover 0.4 (~4.7s at sprint speed); the ball is already on its waypoint
+	waypointA := sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.5, 0.5)
+	waypointB := sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.9, 0.5)
+	s.SetTargetSequence([]MatchFrame{waypointA, waypointB}, 0)
+	for step := 0; step < 10; step++ { // 2.5 seconds
+		s.Step(0.25)
+	}
+	if got := s.Frame().BallX; got < 0.6 {
+		t.Fatalf("after %vs the ball should be heading for the shooter, got x=%v", queuePlayersMaxWaitS, got)
+	}
+}
+
+func TestSetTargetSequenceKeepsLaterFramesQueued(t *testing.T) {
+	s := NewSpatialState(sampleFrame(10, 0.1, 0.5, 0.9, 0.5, 0.49, 0.5))
+	s.SetTargetSequence([]MatchFrame{
+		sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.5, 0.5),
+		sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.7, 0.5),
+		sampleFrame(11, 0.1, 0.5, 0.9, 0.5, 0.9, 0.5),
+	}, 0)
+	for step := 0; step < 80; step++ {
+		s.Step(0.25)
+	}
+	if got := s.Frame().BallX; !approxEqual(got, 0.9, 0.01) {
+		t.Fatalf("the third staged frame was dropped: ball stopped at x=%v", got)
 	}
 }
 

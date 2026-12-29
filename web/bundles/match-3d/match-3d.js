@@ -347,7 +347,10 @@
     }
 
     function onTick(bp, lane, side, positions) {
-        if (positions && Array.isArray(positions.players)) { feedPositions(positions); }
+        if (director && director.live && positions && Array.isArray(positions.players)) {
+            director.pushTickFrame(positions, Date.now());
+            startLoop();
+        }
     }
 
     // Lineups changed. Before kick-off (live) or before the first event (replay) the XIs are

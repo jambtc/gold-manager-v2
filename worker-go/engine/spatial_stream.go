@@ -34,6 +34,14 @@ func (e *MatchEngine) updateSpatialTarget(fixtureID int, frame MatchFrame) {
 	e.spatial.Store(fixtureID, NewSpatialState(frame))
 }
 
+// resetSpatial (#125) cuts fixtureID's spatial layer straight to frame, with nothing left to
+// chase: a restart from the centre spot is a cut, not a run. Without it the animation driver kept
+// streaming the players' walk toward the goal frame for the whole next tick, right after the
+// client had already jumped to the kick-off (MatchFrame.CentreRestart on the "state" message).
+func (e *MatchEngine) resetSpatial(fixtureID int, frame MatchFrame) {
+	e.spatial.Store(fixtureID, NewSpatialState(frame))
+}
+
 // updateSpatialTargetSequence is updateSpatialTarget's staged-hand-off sibling (SIP-0306 Phase 4
 // bugfix, 2026-12-20): frames[0] becomes the immediate chase target, the rest are queued to be
 // chased afterward, in order, once the animation loop's own Step calls settle on each one -- used
