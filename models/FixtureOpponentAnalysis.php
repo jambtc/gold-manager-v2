@@ -21,9 +21,9 @@ use yii\db\ActiveRecord;
  * @property int $created_at
  * @property int $updated_at
  *
- * @property Fixture $fixture
- * @property Team $team
- * @property User $user
+ * @property Fixture|null $fixture
+ * @property Team|null $team
+ * @property User|null $user
  */
 class FixtureOpponentAnalysis extends ActiveRecord
 {

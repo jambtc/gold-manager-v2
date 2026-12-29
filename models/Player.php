@@ -51,6 +51,7 @@ use yii\db\ActiveRecord;
  * @property int $updated_at
  *
  * @property Team|null $team
+ * @property Contract|null $activeContract active contract, if any (getActiveContract)
  */
 class Player extends ActiveRecord
 {

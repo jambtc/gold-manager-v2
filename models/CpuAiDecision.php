@@ -23,7 +23,7 @@ use yii\db\ActiveRecord;
  * @property int|null    $next_apply_at
  * @property int         $created_at
  *
- * @property Team $team
+ * @property Team|null $team
  */
 class CpuAiDecision extends ActiveRecord
 {

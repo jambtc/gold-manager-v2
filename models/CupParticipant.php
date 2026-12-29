@@ -16,7 +16,7 @@ use yii\db\ActiveRecord;
  * @property int|null $eliminated_round
  * @property int $created_at
  *
- * @property Team $team
+ * @property Team|null $team
  */
 final class CupParticipant extends ActiveRecord
 {

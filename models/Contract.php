@@ -19,7 +19,7 @@ use yii\db\ActiveRecord;
  * @property string $status         active|expired|terminated|transferred
  *
  * @property Player|null $player
- * @property Team   $team
+ * @property Team|null   $team
  */
 class Contract extends ActiveRecord
 {

@@ -30,7 +30,7 @@ use yii\db\ActiveRecord;
  * @property int $updated_at
  *
  * @property Competition|null $competition
- * @property Team $team
+ * @property Team|null $team
  */
 class Standing extends ActiveRecord
 {

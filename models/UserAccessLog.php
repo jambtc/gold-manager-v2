@@ -21,7 +21,7 @@ use yii\db\ActiveRecord;
  * @property int|null $deleted_at
  * @property int $created_at
  *
- * @property User $user
+ * @property User|null $user
  */
 class UserAccessLog extends ActiveRecord
 {

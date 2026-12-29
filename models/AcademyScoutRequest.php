@@ -21,8 +21,8 @@ use yii\db\ActiveRecord;
  * @property int $created_at
  * @property int $updated_at
  *
- * @property Team $team
- * @property User $user
+ * @property Team|null $team
+ * @property User|null $user
  */
 final class AcademyScoutRequest extends ActiveRecord
 {

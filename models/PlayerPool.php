@@ -15,7 +15,7 @@ use yii\db\ActiveRecord;
  * @property int $expires_at
  * @property int $is_flash  SIP-0104: 1 = flash opportunity (short-window)
  *
- * @property Player $player
+ * @property Player|null $player
  */
 class PlayerPool extends ActiveRecord
 {

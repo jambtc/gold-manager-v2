@@ -29,7 +29,7 @@ use yii\db\ActiveRecord;
  * @property int    $created_at
  * @property int    $updated_at
  *
- * @property Bank   $bank
+ * @property Bank|null   $bank
  * @property Team|null $team
  * @property BankLoanCollateral[] $collaterals
  * @property BankLoanInstallment[] $installments

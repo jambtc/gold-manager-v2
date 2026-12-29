@@ -17,7 +17,7 @@ use yii\db\ActiveRecord;
  * @property string $description
  * @property int    $created_at
  *
- * @property Team $team
+ * @property Team|null $team
  */
 class TeamTransaction extends ActiveRecord
 {

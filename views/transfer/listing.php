@@ -123,7 +123,7 @@ $statusMap = [
                         $offerStatus = $statusMap[$offer->status] ?? $statusMap[TransferOffer::STATUS_WITHDRAWN];
                         $offerIsPending = $offer->status === TransferOffer::STATUS_PENDING
                             && (int) $offer->expires_at > time();
-                        $buyerName = $buyer?->name ?? Yii::t('app', 'Unknown club');
+                        $buyerName = $buyer->name ?? Yii::t('app', 'Unknown club');
                         $left = (string) ($buyer?->color_left ?: '#f59e0b');
                         $right = (string) ($buyer?->color_right ?: '#dc2626');
                         $letter = strtoupper(substr($buyerName, 0, 1));

@@ -12,7 +12,7 @@ use yii\db\ActiveRecord;
  * @property int $zone
  * @property int|null $player_id
  *
- * @property Formation $formation
+ * @property Formation|null $formation
  * @property Player|null $player
  */
 class FormationSlot extends ActiveRecord

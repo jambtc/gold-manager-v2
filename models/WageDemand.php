@@ -22,9 +22,9 @@ use yii\db\ActiveRecord;
  * @property int $created_at
  * @property int $updated_at
  *
- * @property Player $player
- * @property Team $team
- * @property Competition $competition
+ * @property Player|null $player
+ * @property Team|null $team
+ * @property Competition|null $competition
  */
 class WageDemand extends ActiveRecord
 {
