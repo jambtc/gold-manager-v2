@@ -8,8 +8,9 @@
     --gm-replay-gold-tint: rgba(245, 158, 11, .1);
     --gm-replay-gold-line: rgba(245, 158, 11, .32);
     --gm-replay-ease: cubic-bezier(.16, 1, .3, 1);
-    /* Everything stacked around the canvas on desktop: navbar, band, ticker, lineup and gaps. */
-    --gm-replay-chrome: 23rem;
+    /* Height kept free around the canvas on desktop: navbar, band, one-line ticker and gaps.
+       The lineup sits below the fold so the pitch gets most of the screen (issue #125). */
+    --gm-replay-chrome: 15rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 20rem;
     grid-template-areas:

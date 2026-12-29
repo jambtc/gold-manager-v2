@@ -1,11 +1,8 @@
 /* SIP-0304 §3: what the live page adds on top of the shared live/replay shell (replay.css):
  * the inline substitution strip, the Tactic tab and the live-only marks. */
 
-/* The manager's strip has two rows (on the pitch, bench): the canvas leaves room for both, so the
- * bench stays on screen while choosing who comes on. */
-.gm-live-shell.is-manager {
-    --gm-replay-chrome: 29rem;
-}
+/* Issue #125: the pitch takes most of the screen for managers too; the two-row lineup strip
+ * (on the pitch, bench) sits below the fold, a scroll away, like the replay lineup. */
 
 /* Spectators and admins have no lineup strip: the stage closes up to the commentary. */
 .gm-live-shell.is-spectator {
