@@ -10,6 +10,8 @@ use yii\helpers\Html;
 SiteInfoPageAsset::register($this);
 
 $this->title = Yii::t('app', 'Privacy Policy');
+$this->params['meta_description'] = Yii::t('app', 'How Gold Manager handles account data, access logs and game data, and when inactive accounts are deleted.');
+$this->params['canonical_url'] = \yii\helpers\Url::to(['/site/privacy'], true);
 $this->params['breadcrumbs'][] = $this->title;
 
 $contactEmail = (string) (Yii::$app->params['adminEmail'] ?? '');

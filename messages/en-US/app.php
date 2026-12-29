@@ -2528,4 +2528,7 @@ return [
     'Lower effort' => '',
     'Raise effort' => '',
     'Trained tactic' => '',
+    'Free online football management game: build your club from Serie C, train your players, trade on the market and follow every match live.' => '',
+    'Gold Manager game manual: technical skills, player condition, talents and characters, explained one by one.' => '',
+    'How Gold Manager handles account data, access logs and game data, and when inactive accounts are deleted.' => '',
 ];

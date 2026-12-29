@@ -12,6 +12,8 @@ use yii\helpers\Html;
 SiteInfoPageAsset::register($this);
 
 $this->title = Yii::t('app', 'Game manual');
+$this->params['meta_description'] = Yii::t('app', 'Gold Manager game manual: technical skills, player condition, talents and characters, explained one by one.');
+$this->params['canonical_url'] = \yii\helpers\Url::to(['/site/manual'], true);
 
 // ── Skills (8 technical attributes) ──────────────────────────────────────────
 $skills = [
