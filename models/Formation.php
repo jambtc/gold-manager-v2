@@ -27,7 +27,7 @@ use yii\db\ActiveRecord;
  * @property int $is_snapshot
  * @property int $updated_at
  *
- * @property Team $team
+ * @property Team|null $team
  * @property FormationSlot[] $slots
  * @property Player|null $captainPlayer
  * @property Player|null $penaltyPlayer

@@ -21,7 +21,7 @@ use yii\db\ActiveRecord;
  * @property string $left_reason
  * @property int $created_at
  *
- * @property Team $team
+ * @property Team|null $team
  */
 class StaffHistory extends ActiveRecord
 {

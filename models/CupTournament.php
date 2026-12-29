@@ -22,7 +22,7 @@ use yii\db\ActiveRecord;
  * @property int $created_at
  * @property int $updated_at
  *
- * @property Competition $competition
+ * @property Competition|null $competition
  * @property CupParticipant[] $participants
  * @property CupTie[] $ties
  * @property Team|null $winnerTeam

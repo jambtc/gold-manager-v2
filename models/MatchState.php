@@ -42,7 +42,7 @@ use yii\db\ActiveRecord;
  * @property string|null $away_strength_profile
  * @property string|null $kit_snapshot Raw home/away crest pairs and kit resolver version
  *
- * @property Fixture     $fixture
+ * @property Fixture|null     $fixture
  * @property Formation|null $homeFormation
  * @property Formation|null $awayFormation
  */

@@ -30,7 +30,7 @@ use yii\db\ActiveRecord;
  * @property string|null $trait
  * @property int $created_at
  * @property int $updated_at
- * @property Team $team
+ * @property Team|null $team
  */
 class Staff extends ActiveRecord
 {

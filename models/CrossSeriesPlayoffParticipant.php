@@ -19,8 +19,8 @@ use yii\db\ActiveRecord;
  * @property int $regular_goals_for
  * @property int $created_at
  *
- * @property Team        $team
- * @property Competition $sourceCompetition
+ * @property Team|null        $team
+ * @property Competition|null $sourceCompetition
  */
 class CrossSeriesPlayoffParticipant extends ActiveRecord
 {

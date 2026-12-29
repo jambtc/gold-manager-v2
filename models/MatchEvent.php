@@ -19,7 +19,7 @@ use yii\db\ActiveRecord;
  * @property string|null $detail
  * @property int         $created_at
  *
- * @property Fixture     $fixture
+ * @property Fixture|null     $fixture
  * @property Player|null $player
  */
 class MatchEvent extends ActiveRecord

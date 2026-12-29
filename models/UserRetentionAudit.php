@@ -18,7 +18,7 @@ use yii\db\ActiveRecord;
  * @property string|null $metadata_json
  * @property int $created_at
  *
- * @property User $user
+ * @property User|null $user
  */
 class UserRetentionAudit extends ActiveRecord
 {

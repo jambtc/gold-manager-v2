@@ -30,7 +30,7 @@ use yii\db\ActiveRecord;
  * @property int    $created_at
  * @property int    $updated_at
  *
- * @property Bank $bank
+ * @property Bank|null $bank
  */
 class BankLoanOffer extends ActiveRecord
 {

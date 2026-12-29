@@ -24,7 +24,7 @@ use yii\db\ActiveRecord;
  * @property int $generated_at
  * @property int $expires_at
  *
- * @property Team $team
+ * @property Team|null $team
  */
 class StaffMarket extends ActiveRecord
 {

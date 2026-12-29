@@ -22,8 +22,8 @@ use yii\db\ActiveRecord;
  * @property string|null $request_source
  *
  * @property Transfer|null $transfer
- * @property Team $fromTeam
- * @property Team $toTeam
+ * @property Team|null $fromTeam
+ * @property Team|null $toTeam
  * @property Player|null $player
  */
 class TransferOffer extends ActiveRecord
