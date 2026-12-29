@@ -61,7 +61,7 @@ final class PlayerStatusReasonTest extends Unit
     {
         $low = $this->player(['condition' => 0]);
         $this->assertSame(
-            'No match in the last 7 days: condition rises only by playing.',
+            'No match in the last 7 days: condition climbs back to 40% by itself, faster by playing.',
             PlayerStatusReason::condition($low, 0)
         );
         $this->assertNull(PlayerStatusReason::condition($low, ConditionRhythmHelper::MIN_MINUTES));

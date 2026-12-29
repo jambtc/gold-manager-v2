@@ -1058,8 +1058,12 @@ class EconomyController extends Controller
                     $assistantSkillMod,
                     $dailyScale
                 );
-                $condDelta = $condTraining * \app\components\ConditionRhythmHelper::trainingResidualWeight()
-                    + \app\components\ConditionRhythmHelper::rhythmDelta((int) ($recentMinutes[$pid] ?? 0));
+                // Issue #123: below the floor a benched player climbs back to it.
+                $condDelta = \app\components\ConditionRhythmHelper::dailyDelta(
+                    (int) $player->condition,
+                    (int) ($recentMinutes[$pid] ?? 0),
+                    $condTraining
+                );
 
                 $xpAccum[$pid]['xp_form'] = (float) ($xpAccum[$pid]['xp_form'] ?? 0.0) + $formDelta;
                 $xpAccum[$pid]['xp_cond'] = (float) ($xpAccum[$pid]['xp_cond'] ?? 0.0) + $condDelta;
@@ -1080,13 +1084,18 @@ class EconomyController extends Controller
                 $condAcc = (float) $xpAccum[$pid]['xp_cond'];
                 if ($condAcc >= 1.0) {
                     $apply = (int) floor($condAcc);
-                    // SIP-0232: the full ceiling is reached only by playing.
-                    $player->condition = min(\app\components\ConditionRhythmHelper::CEILING, (int) $player->condition + $apply);
+                    // SIP-0232: the full ceiling is reached only by playing; issue #123: the bench
+                    // climb from under the floor stops at the floor.
+                    $player->condition = \app\components\ConditionRhythmHelper::applyGain(
+                        (int) $player->condition,
+                        $apply,
+                        (int) ($recentMinutes[$pid] ?? 0)
+                    );
                     $xpAccum[$pid]['xp_cond'] -= $apply;
                     $changed = true;
                 } elseif ($condAcc <= -1.0) {
                     $apply = (int) floor(abs($condAcc));
-                    // SIP-0232: bench decay does not fall below the floor from above it.
+                    // SIP-0232 + issue #123: bench decay never takes condition under the floor.
                     $player->condition = \app\components\ConditionRhythmHelper::clampDecay(
                         (int) $player->condition,
                         (int) $player->condition - $apply
