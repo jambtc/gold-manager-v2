@@ -83,6 +83,27 @@ func TestOutfieldPlayerInGoalMakesRoomForTheKeeper(t *testing.T) {
 	}
 }
 
+// Fewer than eleven with an outfield player in goal (legacy data: the save refuses it today):
+// the keeper enters and the outfield player stays in the XI, in the first free midfield cell.
+func TestOutfieldPlayerInGoalStaysOnThePitchWhenTheXIIsShort(t *testing.T) {
+	slots := append(tenOutfield()[:9], outfield(64, 160, 75, 30))
+	ops := planKeeper(slots, []keeperSlot{keeper(0, 2, 70)})
+	want := []keeperOp{
+		{Kind: "move", PlayerID: 160, ToZone: 1032},
+		{Kind: "insert", PlayerID: 2, ToZone: 64},
+	}
+	if !reflect.DeepEqual(ops, want) {
+		t.Fatalf("got %v want %v", ops, want)
+	}
+}
+
+func TestFreeOutfieldZoneSkipsTakenCellsInEveryEncoding(t *testing.T) {
+	xi := []keeperSlot{outfield(1032, 1, 50, 1), outfield(31, 2, 50, 1)}
+	if z, ok := freeOutfieldZone(xi); !ok || z != 1033 {
+		t.Fatalf("centre and centre-left taken, want 1033 got %d %v", z, ok)
+	}
+}
+
 // No keeper anywhere: the outfield player with the best skill_po goes in goal.
 func TestNoKeeperAvailableTheBestSaverGoesInGoal(t *testing.T) {
 	slots := tenOutfield()

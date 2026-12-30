@@ -128,8 +128,13 @@ func planKeeper(slots []keeperSlot, reserves []keeperSlot) []keeperOp {
 				ops = append(ops, keeperOp{Kind: "delete", Zone: weakest.Zone})
 			}
 		} else if inGoal != nil {
-			// fewer than eleven but an outfield player in goal: he has no free zone to go to
-			ops = append(ops, keeperOp{Kind: "delete", Zone: inGoal.Zone})
+			// fewer than eleven and an outfield player in goal: he stays in the XI, in the first
+			// free cell from the centre of midfield outwards
+			if free, ok := freeOutfieldZone(xi); ok {
+				ops = append(ops, keeperOp{Kind: "move", PlayerID: inGoal.PlayerID, ToZone: free})
+			} else {
+				ops = append(ops, keeperOp{Kind: "delete", Zone: inGoal.Zone})
+			}
 		}
 		if onBench(bench, best.PlayerID) {
 			ops = append(ops, keeperOp{Kind: "move", PlayerID: best.PlayerID, ToZone: keeperZone})
@@ -165,6 +170,30 @@ func swapIntoGoal(p keeperSlot, inGoal *keeperSlot, keeperZone int) []keeperOp {
 		{Kind: "move", PlayerID: p.PlayerID, ToZone: keeperZone},
 		{Kind: "move", PlayerID: inGoal.PlayerID, ToZone: p.Zone},
 	}
+}
+
+// freeOutfieldZone returns the first display cell (stored as 1001..1063) no player of the XI
+// occupies, searching the midfield rows first and the central columns first. Display rows run
+// from attack (1) to defence (9), seven columns per row, as in FormationAutoHelper.
+func freeOutfieldZone(xi []keeperSlot) (int, bool) {
+	taken := map[int]bool{}
+	for _, s := range xi {
+		switch {
+		case s.Zone >= 1001 && s.Zone <= 1063:
+			taken[s.Zone-1000] = true
+		case s.Zone >= 1 && s.Zone <= 63:
+			taken[s.Zone] = true
+		}
+	}
+	for _, row := range []int{5, 6, 4, 7, 3, 8, 2, 9, 1} {
+		for _, col := range []int{4, 3, 5, 2, 6, 1, 7} {
+			cell := (row-1)*7 + col
+			if !taken[cell] {
+				return 1000 + cell, true
+			}
+		}
+	}
+	return 0, false
 }
 
 func weakestOutfield(xi []keeperSlot) keeperSlot {
