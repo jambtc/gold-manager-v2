@@ -143,27 +143,148 @@ test('the ball leaving a player is played: pass, or a shot near goal', () => {
 
 test('goal event: score from the event, scorer celebrates, play resumes after', () => {
     const { players, d, run } = setup();
+    const scorer = players.find(p => p.id === 110);
+    scorer.fx = 0.9; scorer.fy = 0.5;
     for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.9, 0.5]), t); }
     run(0, 1200);
     d.liveEvent({ type: 'goal', team_side: 'home', player_id: 110, home_score: 1, away_score: 0 },
         id => players.find(p => p.id === id));
     assert.deepEqual({ home: d.score.home, away: d.score.away }, { home: 1, away: 0 });
-    assert.ok(d.cele && d.cele.scorer.id === 110);
-    for (let t = 1250; t <= 10000; t += 250) { d.pushFrame(frame(players, [0.5, 0.5], { centre_restart: t === 9000 }), t); }
-    run(1200, 8500);
+    for (let t = 1250; t <= 8000; t += 250) { d.pushFrame(frame(players, [0.9, 0.5]), t); }
+    run(1200, 6800);
+    assert.ok(d.cele && d.cele.scorer.id === 110, 'scorer celebrates once the shot is in');
+    for (let t = 8250; t <= 17000; t += 250) { d.pushFrame(frame(players, [0.5, 0.5], { centre_restart: t === 14000 }), t); }
+    run(8000, 9000);
     assert.equal(d.cele, null, 'celebration over');
 });
 
-test('save event: the defending keeper dives toward the ball side', () => {
+// #125: the goal event arrives as the move starts; celebrating at once froze the scene on the
+// build-up and the goal itself was never seen.
+test('open-play goal: the move plays out, the scorer shoots, the celebration starts in the net', () => {
     const { players, d, run } = setup();
-    const gk = players.find(p => p.id === 200);
+    const scorer = players.find(p => p.id === 110);
+    scorer.fx = 0.6; scorer.fy = 0.5;
+    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.5, 0.5]), t); }
+    run(0, 1200);
+    d.liveEvent({ type: 'goal', team_side: 'home', player_id: 110, home_score: 1, away_score: 0 },
+        id => players.find(p => p.id === id));
+    // the stream walks the scorer and the ball into the box over about 4 s
+    let celebratingEarly = false;
+    for (let i = 1; i <= 16; i++) {
+        scorer.fx = 0.6 + 0.3 * i / 16;
+        d.pushFrame(frame(players, [scorer.fx, 0.5]), 1000 + i * 250);
+    }
+    run(1200, 3600, () => { if (d.cele) { celebratingEarly = true; } });
+    assert.ok(!celebratingEarly, 'no celebration during the build-up');
+    assert.ok(scorer.pos.x > 30, 'the scorer has run into the box: ' + scorer.pos.x);
+    let maxX = -Infinity;
+    for (let t = 5250; t <= 10000; t += 250) { d.pushFrame(frame(players, [0.9, 0.5]), t); }
+    run(4800, 4000, () => { maxX = Math.max(maxX, d.bp.x); });
+    assert.ok(scorer.plays.includes('Kick'), 'the scorer shoots: ' + scorer.plays);
+    assert.ok(maxX > 52.5, 'the ball crosses the goal line: ' + maxX);
+    assert.ok(d.cele && d.cele.scorer.id === 110, 'the scorer celebrates');
+    assert.ok(d.bp.x > 52.5, 'the ball stays in the net during the celebration: ' + d.bp.x);
+});
+
+test('open-play goal: a kick-off restart before the shot does not cut the goal', () => {
+    const { players, d, run } = setup();
+    const scorer = players.find(p => p.id === 110);
+    scorer.fx = 0.8; scorer.fy = 0.5;
+    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.6, 0.5]), t); }
+    run(0, 1200);
+    d.liveEvent({ type: 'goal', team_side: 'home', player_id: 110, home_score: 1, away_score: 0 },
+        id => players.find(p => p.id === id));
+    const before = scorer.pos.x;
+    // restart right away: the stream jumps to the kick-off positions
+    const kickoff = players.map(p => Object.assign({}, p, { fx: p.team === 'home' ? 0.45 : 0.55 }));
+    d.pushFrame(frame(kickoff, [0.5, 0.5], { centre_restart: true }), 1250);
+    for (let t = 1500; t <= 4000; t += 250) { d.pushFrame(frame(kickoff, [0.5, 0.5]), t); }
+    let maxX = -Infinity;
+    run(1200, 1000, () => { maxX = Math.max(maxX, d.bp.x); });
+    assert.ok(Math.abs(scorer.pos.x - before) < 1, 'players hold instead of cutting to the kick-off: ' + scorer.pos.x);
+    assert.ok(!d.cele, 'no celebration before the ball is in');
+    run(2200, 3000, () => { maxX = Math.max(maxX, d.bp.x); });
+    assert.ok(maxX > 52.5, 'the shot still reaches the net: ' + maxX);
+    assert.ok(d.cele, 'then the celebration');
+});
+
+test('save event: the shooter shoots once he has the ball, the keeper dives at the shot', () => {
+    const { players, d, run } = setup();
+    const gk = players.find(p => p.id === 200), fw = players.find(p => p.id === 110);
     gk.fx = 0.99; gk.fy = 0.5;
-    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.97, 0.56]), t); }
+    fw.fx = 0.85; fw.fy = 0.56;
+    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.85, 0.56]), t); }
     run(0, 1500);
     d.liveEvent({ type: 'gk_save', team_side: 'home', attack_side: 'home' }, id => players.find(p => p.id === id));
-    run(1500, 300);
+    for (let t = 1250; t <= 8000; t += 250) { d.pushFrame(frame(players, [0.85, 0.56]), t); }
+    run(1500, 2000);
+    assert.ok(!gk.plays.includes('Dive'), 'no dive before the shot: ' + gk.plays);
+    let maxX = -Infinity;
+    run(3500, 4000, () => { maxX = Math.max(maxX, d.bp.x); });
+    assert.ok(fw.plays.includes('Kick'), 'the shooter shoots: ' + fw.plays);
     assert.ok(gk.plays.includes('Dive'), 'keeper dives: ' + gk.plays);
     assert.equal(gk.yawLock, -Math.PI / 2, 'away keeper faces the field (-x)');
+    assert.ok(maxX > 48, 'the ball reaches the keeper: ' + maxX);
+    assert.ok(!d.cele, 'a save is not celebrated');
+});
+
+test('near miss: the shot goes wide of the goal', () => {
+    const { players, d, run } = setup();
+    const fw = players.find(p => p.id === 110);
+    // close in and straight on, with the narrowest miss: the hardest case to keep outside the posts
+    fw.fx = 0.92; fw.fy = 0.5;
+    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.92, 0.5]), t); }
+    run(0, 1500);
+    d.liveEvent({ type: 'near_miss', team_side: 'home', attack_side: 'home' }, id => players.find(p => p.id === id));
+    for (let t = 1250; t <= 8000; t += 250) { d.pushFrame(frame(players, [0.92, 0.5]), t); }
+    let atLine = null;
+    const random = Math.random;
+    Math.random = () => 0;
+    try {
+        run(1500, 6500, () => { if (atLine === null && d.bp.x > 52.5) { atLine = Math.abs(d.bp.z); } });
+    } finally {
+        Math.random = random;
+    }
+    assert.ok(fw.plays.includes('Kick'), 'the shooter shoots: ' + fw.plays);
+    assert.ok(atLine !== null && atLine > 3.66, 'the ball crosses the goal line outside the posts: ' + atLine);
+    assert.ok(!d.cele);
+});
+
+// The next tick's set piece arrives about 5.1 s after the shot event: it must not cut the shot.
+function shotThenFreekick(freekickAt) {
+    const { players, d, run } = setup();
+    const fw = players.find(p => p.id === 110);
+    fw.fx = 0.85; fw.fy = 0.5;
+    for (let t = 0; t <= 1000; t += 250) { d.pushFrame(frame(players, [0.85, 0.5]), t); }
+    run(0, 1500);
+    d.liveEvent({ type: 'near_miss', team_side: 'home', attack_side: 'home' }, id => players.find(p => p.id === id));
+    for (let t = 1250; t <= 12000; t += 250) { d.pushFrame(frame(players, [0.85, 0.5]), t); }
+    let crossed = false, freekickWhileFlying = false, staged = false;
+    const watch = () => {
+        if (d.bp.x > 52.5) { crossed = true; }
+        if (d.setPiece && d.setPiece.type === 'freekick') { staged = true; if (!crossed) { freekickWhileFlying = true; } }
+    };
+    run(1500, freekickAt - 1500, watch);
+    d.liveEvent({ type: 'freekick', team_side: 'away', attack_side: 'away' }, id => players.find(p => p.id === id));
+    run(freekickAt, 4000, watch);
+    return { fw, crossed, freekickWhileFlying, staged };
+}
+
+test('a set piece from the next tick waits for the open-play shot to land', () => {
+    // the shot goes at about 6.45 s and flies for about 0.5 s: the free kick lands mid-flight
+    const r = shotThenFreekick(6600);
+    assert.ok(r.fw.plays.includes('Kick'), 'the shooter shoots: ' + r.fw.plays);
+    assert.ok(r.crossed, 'the shot reaches the goal line');
+    assert.ok(!r.freekickWhileFlying, 'the free kick is not staged while the ball is in the air');
+    assert.ok(r.staged, 'then the free kick is staged');
+});
+
+test('a set piece before the shot went (slow device): the shot goes first', () => {
+    const r = shotThenFreekick(4000);
+    assert.ok(r.fw.plays.includes('Kick'), 'the shooter shoots at once: ' + r.fw.plays);
+    assert.ok(r.crossed, 'the shot reaches the goal line');
+    assert.ok(!r.freekickWhileFlying, 'the free kick is not staged while the ball is in the air');
+    assert.ok(r.staged, 'then the free kick is staged');
 });
 
 // The engine sends one staged frame for a set piece and then the resolution: the scene

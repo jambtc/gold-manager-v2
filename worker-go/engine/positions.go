@@ -485,7 +485,9 @@ func setPieceBallDepth(side, kind string) float64 {
 	case "penalty_awarded":
 		depth = 1 - 11.0/105.0 // Law 14: penalty spot, 11m from the goal line
 	case "corner":
-		depth = 0.97 // the corner flag, right at the byline
+		// Measured live 2026-12-29: 0.97 left the ball 3m inside the pitch. The corner arc is
+		// 1m wide, so the ball sits half a metre off the byline.
+		depth = 1 - 0.5/105.0
 	}
 	if side == "away" {
 		return clampFloat(1-depth, 0, 1)
@@ -503,10 +505,21 @@ func anchorPlayerToBall(frame *MatchFrame, side string, playerID int) {
 	}
 	for i := range frame.Players {
 		if frame.Players[i].ID == playerID && frame.Players[i].Side == side {
-			frame.Players[i].X, frame.Players[i].Y = frame.BallX, frame.BallY
+			frame.Players[i].X, frame.Players[i].Y = frame.BallX, teamWidth(side, frame.BallY)
 			return
 		}
 	}
+}
+
+// teamWidth converts between the ball's absolute width and a side's own, team-relative player
+// width (the away side's is mirrored, as in anchorBallToPlayer); it is its own inverse. Measured
+// live 2026-12-29 (#125): staging that compared an away player's width with the ball's or with
+// a home player's sent the away player to the opposite flank -- man markers 35m from their man.
+func teamWidth(side string, y float64) float64 {
+	if side == "away" {
+		return 1 - y
+	}
+	return y
 }
 
 // applyFreekickWall lines up to 3 of the defending side's own back-line players between the ball
@@ -536,7 +549,7 @@ func applyFreekickWall(frame *MatchFrame, defendingSide string, defendingSlots [
 		for i := range frame.Players {
 			if frame.Players[i].ID == slot.PlayerID && frame.Players[i].Side == defendingSide {
 				frame.Players[i].X = wallX
-				frame.Players[i].Y = clampFloat(frame.BallY+offsets[placed], 0.02, 0.98)
+				frame.Players[i].Y = clampFloat(teamWidth(defendingSide, frame.BallY)+offsets[placed], 0.02, 0.98)
 				placed++
 				break
 			}
@@ -551,16 +564,32 @@ func applyFreekickWall(frame *MatchFrame, defendingSide string, defendingSlots [
 // lineup slots (the same ones passed to SynthesizeFrame).
 func applyCornerScrum(frame *MatchFrame, attackingSide string, attackingSlots, defendingSlots []SlotPos) {
 	const scrumSize = 4
+	// Measured live 2026-12-29: the old 0.16 put the defenders 16.8m out, on the edge of the
+	// penalty area, and the attackers outside it. Defenders now stand just past the goal-area
+	// line (5.5m), attackers around the penalty spot: both groups inside the box.
+	const defendDepth = 6.3 / 105.0
+	const attackDepth = 10.5 / 105.0
 	defendingSide := oppositeSide(attackingSide)
-	goalX := 0.16
+	goalX := defendDepth
 	if defendingSide == "away" {
-		goalX = 1 - 0.16
+		goalX = 1 - defendDepth
 	}
 	// Attackers crowd just ahead of the defenders (further from the defended goal), not on top
 	// of them, so the two groups read as separate rows instead of one overlapping blob.
-	attackX := goalX + 0.05
+	attackX := attackDepth
 	if defendingSide == "away" {
-		attackX = goalX - 0.05
+		attackX = 1 - attackDepth
+	}
+	// The defending goalkeeper waits on the goal line, not at its usual roaming depth.
+	for i := range frame.Players {
+		if frame.Players[i].Side == defendingSide && frame.Players[i].GK {
+			frame.Players[i].X = 0.02
+			if defendingSide == "away" {
+				frame.Players[i].X = 0.98
+			}
+			frame.Players[i].Y = 0.5
+			break
+		}
 	}
 	offsets := [scrumSize]float64{-0.10, -0.03, 0.03, 0.10}
 
@@ -600,6 +629,9 @@ func (e *MatchEngine) setPieceFrame(fixtureID, minute int, side, kind string, ta
 	ballDepth := setPieceBallDepth(side, kind)
 	frame := SynthesizeFrame(minute, side, ballDepth, "c", home, away, "")
 	frame.EndsSwapped = e.endsSwapped(fixtureID)
+	if kind == "corner" {
+		frame.BallY = cornerFlagY(fixtureID, minute)
+	}
 	switch kind {
 	case "freekick":
 		defendingSide := oppositeSide(side)
@@ -619,6 +651,18 @@ func (e *MatchEngine) setPieceFrame(fixtureID, minute int, side, kind string, ta
 	}
 	anchorPlayerToBall(&frame, side, takerID)
 	return frame
+}
+
+// cornerFlagY puts a corner on one of the two flags instead of the middle of the byline
+// (measured live 2026-12-29: the ball sat in front of the goal). The engine does not track the
+// flank, so the flag is picked from fixture and minute: stable for the whole two-tick sequence,
+// and both flags show up over a match.
+func cornerFlagY(fixtureID, minute int) float64 {
+	const flagY = 0.7 / 68.0 // inside the 1m corner arc
+	if (fixtureID+minute)%2 == 0 {
+		return flagY
+	}
+	return 1 - flagY
 }
 
 // applyPenaltyClearArea (bugfix 2026-12-20, reported live): penalty_awarded had no case at all
@@ -756,15 +800,18 @@ func applyManMarking(frame *MatchFrame, side string, slots []SlotPos, markings m
 			continue // marked opponent not on the pitch this frame (subbed off, sent off, ...)
 		}
 		low, high := lineBounds(lineForZone(zoneFor(frame.Players[i].ID)), side)
-		frame.Players[i].X = clampFloat(frame.Players[i].X+pullX*(frame.Players[markedIdx].X-frame.Players[i].X), low, high)
-		frame.Players[i].Y = clampFloat(frame.Players[i].Y+pullY*(frame.Players[markedIdx].Y-frame.Players[i].Y), 0.02, 0.98)
+		marked := frame.Players[markedIdx]
+		// the marked opponent's width in the marker's own team-relative terms
+		targetY := teamWidth(side, teamWidth(marked.Side, marked.Y))
+		frame.Players[i].X = clampFloat(frame.Players[i].X+pullX*(marked.X-frame.Players[i].X), low, high)
+		frame.Players[i].Y = clampFloat(frame.Players[i].Y+pullY*(targetY-frame.Players[i].Y), 0.02, 0.98)
 	}
 }
 
 // ── Midfield duel challenge (SIP-0306 Phase 4, part 4) ──────────────────────────
 
 // applyMidfieldDuelChallenge stages a midfield_duel tick as a real contested battle instead of
-// the attacking player standing alone: it pulls the defending side's nearest outfield player
+// the attacking player standing alone: it pulls the defending outfield player who can get closest
 // toward the exact spot anchorBallToPlayer already placed the ball at (the attacking player's own
 // feet), stopping just short so the two bodies read as distinct rather than perfectly
 // overlapping. Bounded like applyManMarking above -- the challenger is clamped inside their own
@@ -777,39 +824,47 @@ func applyMidfieldDuelChallenge(frame *MatchFrame, attackingSide string, home, a
 		defendingSlots = away
 	}
 
-	nearest := -1
-	var nearestDist float64
-	for i := range frame.Players {
-		p := frame.Players[i]
-		if p.Side != defendingSide || p.GK {
-			continue
-		}
-		dx, dy := p.X-frame.BallX, p.Y-frame.BallY
-		dist := dx*dx + dy*dy
-		if nearest < 0 || dist < nearestDist {
-			nearest, nearestDist = i, dist
-		}
-	}
-	if nearest < 0 {
-		return
-	}
-
-	zone := 0
-	for _, s := range defendingSlots {
-		if s.PlayerID == frame.Players[nearest].ID {
-			zone = s.Zone
-			break
-		}
-	}
-	const pull = 0.7
+	// Taratura 2026-12-29 (#125, "the two players meet on the ball"): 0.7 still left 15 of 40
+	// challenges 7.3m away on a live match, because the midfield sits deep when the other side
+	// attacks. The challenger now runs all the way to the standoff, within its band; the run is
+	// animated at sprint speed by the spatial layer, never a cut.
+	const pull = 1.0
 	const standoff = 0.015 // stay just short of the ball, not perfectly on top of it
 	targetX := frame.BallX - standoff
 	if defendingSide == "away" {
 		targetX = frame.BallX + standoff
 	}
-	low, high := lineBounds(lineForZone(zone), defendingSide)
-	frame.Players[nearest].X = clampFloat(frame.Players[nearest].X+pull*(targetX-frame.Players[nearest].X), low, high)
-	frame.Players[nearest].Y = clampFloat(frame.Players[nearest].Y+pull*(frame.BallY-frame.Players[nearest].Y), 0.02, 0.98)
+	zoneOf := func(id int) int {
+		for _, s := range defendingSlots {
+			if s.PlayerID == id {
+				return s.Zone
+			}
+		}
+		return 0
+	}
+	// Measured live 2026-12-29: the nearest defender was often a forward whose band stops short of
+	// the ball, so the "challenge" ended 7.3m away. The challenger is now whoever gets closest to
+	// the ball after the same bounded pull, usually a midfielder whose band contains it.
+	ballY := teamWidth(defendingSide, frame.BallY) // the ball's width in the challenger's own terms
+	best := -1
+	var bestDist, bestX, bestY float64
+	for i := range frame.Players {
+		p := frame.Players[i]
+		if p.Side != defendingSide || p.GK {
+			continue
+		}
+		low, high := lineBounds(lineForZone(zoneOf(p.ID)), defendingSide)
+		x := clampFloat(p.X+pull*(targetX-p.X), low, high)
+		y := clampFloat(p.Y+pull*(ballY-p.Y), 0.02, 0.98)
+		dx, dy := x-frame.BallX, y-ballY
+		if dist := dx*dx + dy*dy; best < 0 || dist < bestDist {
+			best, bestDist, bestX, bestY = i, dist, x, y
+		}
+	}
+	if best < 0 {
+		return
+	}
+	frame.Players[best].X, frame.Players[best].Y = bestX, bestY
 }
 
 // ── Talent breakthrough (SIP-0306 Phase 4, part 5) ────────────────────────────
