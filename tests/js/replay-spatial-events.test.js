@@ -35,11 +35,18 @@ function loadReplayHooks(configOverrides) {
     assert.ok(source.includes(hook), 'hook point for test exposure not found — replay.js structure changed');
     const patched = source.replace(
         hook,
-        '    window.__replayTestHooks = { replayAttackLane: replayAttackLane, moveReplayBall: moveReplayBall, tick: tick };\n' + hook
+        '    window.__replayTestHooks = { replayAttackLane: replayAttackLane, moveReplayBall: moveReplayBall, tick: tick, showTypes: SHOW_TYPES };\n' + hook
     );
     vm.runInNewContext(patched, sandbox);
     return { hooks: windowStub.__replayTestHooks, calls, highlighted };
 }
+
+test('the replay commentary shows offsides and set-piece setups, as the live one does (#138)', () => {
+    const { hooks } = loadReplayHooks();
+    for (const type of ['setpiece_setup', 'offside', 'offside_trap_success', 'offside_trap_fail', 'freekick']) {
+        assert.ok(hooks.showTypes.has(type), type + ' must reach the replay commentary');
+    }
+});
 
 test('replayAttackLane prefers a persisted attack_lane paired with a valid attack_side', () => {
     const { hooks } = loadReplayHooks();

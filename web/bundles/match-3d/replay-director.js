@@ -44,8 +44,8 @@
         });
         this.bp.set(0, 0.11, 0); this.bv.set(0, 0, 0);
         var kicker = this.mates(team).filter(function (p) { return p.role === 'FW'; })
-            .sort(function (a, b) { return Math.abs(a.base.z) - Math.abs(b.base.z); })[0] || this.mates(team)[10];
-        kicker.setPosition(-this.dir(team) * 0.6, 0);
+            .sort(function (a, b) { return Math.abs(a.base.z) - Math.abs(b.base.z); })[0] || this.anyMate(team);
+        if (kicker) { kicker.setPosition(-this.dir(team) * 0.6, 0); }
         this.carrier = kicker; this.team = team; this.flight = null; this.pending = null;
         this.timer = rnd(0.8, 1.4);
     };
@@ -78,7 +78,9 @@
     // Goal celebration in match time (no wall-clock timers): the scorer peels away toward
     // the corner flag, team-mates chase him and join in, the other side trudges back.
     ReplayDirector.prototype.celebrate = function (team) {
-        var scorer = this.lastShooter && this.lastShooter.team === team ? this.lastShooter : this.mates(team)[10];
+        var scorer = this.lastShooter && this.lastShooter.team === team ? this.lastShooter :
+            (this.mates(team).filter(function (p) { return p.role === 'FW'; })[0] || this.anyMate(team));
+        if (!scorer) { return; }
         var d = this.dir(team);
         this.cele = { team: team, scorer: scorer, t: 0, corner: new T.Vector3(d * (HL - 4), 0, (scorer.pos.z >= 0 ? 1 : -1) * (HW - 6)) };
     };

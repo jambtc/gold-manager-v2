@@ -417,6 +417,84 @@ final class FixtureViewHelper
     }
 
     /**
+     * The starters a finished fixture's saved lineup no longer holds, each with a free display zone
+     * of the formation's module. Old snapshots lost players after the match (#138: 4 of 11 left in
+     * some replays), while player_stat still records who played: whoever played and did not come
+     * on as a substitute started. Display only: nothing is written back.
+     *
+     * @param int[] $presentIds kickoff player ids already placed
+     * @param int[] $occupiedZones display zones already taken
+     * @return list<array{zone: int, player: Player}>
+     */
+    public static function missingKickoffStarters(int $fixtureId, int $teamId, string $side, ?Formation $formation, array $presentIds, array $occupiedZones): array
+    {
+        $need = 11 - count($presentIds);
+        if ($need <= 0) {
+            return [];
+        }
+        $cameOn = array_map('intval', array_keys(self::kickoffSubstitutionMap($fixtureId, $side)));
+        $playedIds = array_map('intval', (new \yii\db\Query())
+            ->select('player_id')
+            ->from('{{%player_stat}}')
+            ->where(['fixture_id' => $fixtureId, 'team_id' => $teamId])
+            ->andWhere(['>', 'minutes_played', 0])
+            ->orderBy(['minutes_played' => SORT_DESC, 'player_id' => SORT_ASC])
+            ->column());
+        $missingIds = array_values(array_diff($playedIds, $cameOn, array_map('intval', $presentIds)));
+        if ($missingIds === []) {
+            return [];
+        }
+        $players = Player::find()->where(['id' => $missingIds])->indexBy('id')->all();
+
+        $free = [];
+        foreach (FormationAutoHelper::moduleLayout(self::kickoffModule($formation, $teamId)) as $slot) {
+            if (!in_array((int) $slot['zone'], array_map('intval', $occupiedZones), true)) {
+                $free[] = ['zone' => (int) $slot['zone'], 'role' => $slot['role'] === 'WG' ? 'FW' : (string) $slot['role']];
+            }
+        }
+
+        $out = [];
+        foreach ($missingIds as $id) {
+            $player = $players[$id] ?? null;
+            if (!$player || (int) $player->is_youth === 1 || $free === [] || count($out) >= $need) {
+                continue;
+            }
+            $position = (string) $player->position;
+            $pick = null;
+            foreach ($free as $i => $slot) {
+                if ($slot['role'] === $position) { $pick = $i; break; }
+            }
+            if ($pick === null) {
+                // no slot of his role left: any outfield slot (a keeper only goes in goal)
+                foreach ($free as $i => $slot) {
+                    if ($position !== 'GK' && $slot['role'] !== 'GK') { $pick = $i; break; }
+                }
+            }
+            if ($pick === null) {
+                continue;
+            }
+            $out[] = ['zone' => $free[$pick]['zone'], 'player' => $player];
+            array_splice($free, $pick, 1);
+        }
+        return $out;
+    }
+
+    private static function kickoffModule(?Formation $formation, int $teamId): string
+    {
+        if ($formation && (int) ($formation->custom_module_id ?? 0) > 0) {
+            try {
+                return FormationAutoHelper::resolveModule('custom:' . (int) $formation->custom_module_id, $teamId)['key'];
+            } catch (\Throwable) {
+                // a deleted custom module: fall back to the name below
+            }
+        }
+        if ($formation && preg_match('/(\d-\d-\d(?:-\d)?)/', (string) $formation->name, $m)) {
+            return FormationAutoHelper::normalizeModule($m[1]);
+        }
+        return FormationAutoHelper::normalizeModule('4-4-2');
+    }
+
+    /**
      * Map each CURRENT on-pitch player id to the player who started the match in that same slot,
      * for a finished fixture. formation_slot is mutated in place when a substitution is processed
      * (worker-go/engine/match.go's processMatchCommands), so it holds no history — this walks
@@ -502,6 +580,22 @@ final class FixtureViewHelper
                 'age'       => (int)$player->age,
                 'form'      => (int)$player->form,
             ];
+        }
+        if ($kickoffFixtureId && $kickoffSide) {
+            $presentIds = array_column($result, 'player_id');
+            foreach (self::missingKickoffStarters($kickoffFixtureId, $teamId, $kickoffSide, $formation, $presentIds, array_keys($result)) as $row) {
+                $player = $row['player'];
+                $result[$row['zone']] = [
+                    'player_id' => (int) $player->id,
+                    'name'      => $player->name,
+                    'number'    => (int) $player->number,
+                    'position'  => (string) $player->position,
+                    'ovr'       => $player->getNaturalOverall(),
+                    'condition' => (int) $player->condition,
+                    'age'       => (int) $player->age,
+                    'form'      => (int) $player->form,
+                ];
+            }
         }
         return $result;
     }

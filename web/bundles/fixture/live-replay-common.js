@@ -257,6 +257,7 @@
         midfield_duel: 'bi-arrow-left-right', attack_attempt: 'bi-lightning', counter_attack: 'bi-lightning-charge',
         possession_control: 'bi-arrow-repeat', long_shot: 'bi-bullseye', corner: 'bi-flag', freekick: 'bi-bullseye',
         penalty_awarded: 'bi-exclamation-triangle', penalty_miss: 'bi-x-circle', setpiece_setup: 'bi-people',
+        offside: 'bi-flag', offside_trap_success: 'bi-flag', offside_trap_fail: 'bi-flag',
         woodwork: 'bi-slash-square', post: 'bi-slash-square', crossbar: 'bi-slash-square', injury: 'bi-bandaid',
         suspense: 'bi-hourglass-split'
     };
