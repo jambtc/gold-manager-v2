@@ -36,19 +36,38 @@ body::before {
         radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.05) 0px, transparent 50%);
 }
 
-/* Horizontally scrollable tables: fade the edge that still hides columns (class set by
-   layout/app.js), so a cut-off table reads as "scroll for more" on phones (issue #36). */
-.table-responsive.gm-more-right {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+/* Horizontally scrollable tables: fade the edge that still hides columns (classes set by
+   layout/app.js on the .gm-scroll-edge wrapper), so a cut-off table reads as "scroll for
+   more" on phones (issue #36). The fade is a layer drawn over the edge, not a CSS mask
+   (some Chromium GPUs paint masked content black, issue #137). */
+.gm-scroll-edge {
+    position: relative;
+    min-width: 0;
+    max-width: 100%;
 }
-.table-responsive.gm-more-left {
-    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
-    mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+.gm-scroll-edge::before,
+.gm-scroll-edge::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+    width: 36px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease-out;
 }
-.table-responsive.gm-more-left.gm-more-right {
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+.gm-scroll-edge::before {
+    left: 0;
+    background: linear-gradient(to right, rgba(15, 23, 42, .95), rgba(15, 23, 42, 0));
+}
+.gm-scroll-edge::after {
+    right: 0;
+    background: linear-gradient(to left, rgba(15, 23, 42, .95), rgba(15, 23, 42, 0));
+}
+.gm-scroll-edge.gm-more-left::before,
+.gm-scroll-edge.gm-more-right::after {
+    opacity: 1;
 }
 
 /* Glassmorphism Cards */
