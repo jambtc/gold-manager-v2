@@ -289,6 +289,8 @@
             group.appendChild(b);
         });
         host.appendChild(group);
+        // #146: full-screen button next to the cameras (bundles/match-3d/fullscreen.js)
+        if (w.GMMatchFullscreen) { w.GMMatchFullscreen.mount(host); }
     }
 
     function activate() {

@@ -22,6 +22,7 @@ class FixtureLiveAsset extends FixtureLiveReplayAsset
         'bundles/fixture/live-shell.js',
         // SIP-0320 phase 2: animated 3D scene driven by the Go positions, in place of the
         // SIP-0281 pitch.
+        'bundles/match-3d/fullscreen.js',
         'bundles/match-3d/match-3d.js',
     ];
 }
