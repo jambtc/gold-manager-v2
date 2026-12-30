@@ -50,7 +50,10 @@ foreach ($slotSets as $side => $slots) {
              data-camera-label="<?= Html::encode(Yii::t('app', 'Camera')) ?>"
              data-cam-tv="<?= Html::encode(Yii::t('app', 'TV')) ?>"
              data-cam-tactical="<?= Html::encode(Yii::t('app', 'Tactical')) ?>"
-             data-cam-goal="<?= Html::encode(Yii::t('app', 'Behind the goal')) ?>"></div>
+             data-cam-goal="<?= Html::encode(Yii::t('app', 'Behind the goal')) ?>"
+             data-fs-enter="<?= Html::encode(Yii::t('app', 'Full screen')) ?>"
+             data-fs-exit="<?= Html::encode(Yii::t('app', 'Exit full screen')) ?>"
+             data-fs-feed="<?= Html::encode(Yii::t('app', 'Latest commentary')) ?>"></div>
     </div>
     <details id="pitch-lineups" open hidden>
         <summary><?= Html::encode(Yii::t('app', 'Lineups')) ?></summary>

@@ -51,3 +51,278 @@
     outline: 2px solid var(--gold);
     outline-offset: 2px;
 }
+
+/* Issue #146: full-screen match view (bundles/match-3d/fullscreen.js). The pitch fills
+ * the screen; the score bug (top left), the cameras (top right), the latest commentary
+ * and, in the replay, the controls (bottom) sit over it on solid dark panels: no
+ * backdrop blur, so the scene never turns into a black box (#137). */
+.match3d-fs {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+}
+.match3d-fs .bi {
+    font-size: .95em;
+}
+
+.gm-fs-bug,
+.gm-fs-feed {
+    display: none;
+}
+
+html.gm-match-fs-open,
+html.gm-match-fs-open body {
+    overflow: hidden;
+}
+
+.gm-replay-stage.is-fullscreen {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border: 0;
+    border-radius: 0;
+    background: #0a1420;
+}
+/* iPhone and refused requests: the stage covers the window instead */
+.gm-replay-stage.is-fs-fallback {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    height: 100vh;
+    height: 100dvh;
+}
+
+.gm-replay-stage.is-fullscreen #match-pitch,
+.gm-replay-stage.is-fullscreen #pitch-3d-wrap {
+    position: static;
+    grid-row: 1;
+}
+.gm-replay-stage.is-fullscreen #pitch-3d-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+}
+
+.gm-replay-stage.is-fullscreen #pitch-3d-controls {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + .75rem);
+    right: calc(env(safe-area-inset-right) + .75rem);
+    z-index: 3;
+    margin: 0;
+}
+.gm-replay-stage.is-fullscreen .match3d-cam:not(.btn-gold) {
+    background: rgba(8, 14, 24, .86);
+}
+
+.gm-replay-stage.is-fullscreen .gm-replay-timeline {
+    position: relative;
+    inset: auto;
+    z-index: 3;
+    grid-row: 3;
+    margin: 0 .75rem .75rem;
+    border: 1px solid rgba(148, 163, 184, .22);
+    border-radius: .65rem;
+    background: rgba(8, 14, 24, .9);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.gm-replay-stage.is-fullscreen .gm-fs-bug {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + .75rem);
+    left: calc(env(safe-area-inset-left) + .75rem);
+    z-index: 3;
+    display: flex;
+    align-items: stretch;
+    max-width: calc(100% - 1.5rem);
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, .22);
+    border-radius: .5rem;
+    background: rgba(8, 14, 24, .9);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+    color: #f8fafc;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+.gm-fs-rows {
+    display: grid;
+    gap: .1rem;
+    padding: .35rem .55rem;
+    min-width: 0;
+}
+.gm-fs-team {
+    display: grid;
+    grid-template-columns: .9rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    font-size: .9rem;
+    line-height: 1.35;
+}
+.gm-fs-kit {
+    width: .9rem;
+    height: .6rem;
+    border-radius: 2px;
+    background: #64748b;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
+}
+.gm-fs-name {
+    max-width: 15rem;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.gm-fs-abbr {
+    display: none;
+    font-weight: 700;
+    letter-spacing: .06em;
+}
+.gm-fs-goals {
+    min-width: 1ch;
+    padding-left: .35rem;
+    color: var(--gold);
+    font-weight: 800;
+    text-align: right;
+}
+.gm-fs-clock {
+    display: flex;
+    align-items: center;
+    padding: 0 .6rem;
+    background: rgba(255, 255, 255, .08);
+    border-left: 1px solid rgba(148, 163, 184, .22);
+    font-size: .9rem;
+    font-weight: 700;
+}
+.gm-fs-clock:empty {
+    display: none;
+}
+
+.gm-replay-stage.is-fullscreen .gm-fs-feed {
+    z-index: 3;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+    width: min(34rem, calc(100% - 1.5rem));
+    margin: 0 .75rem .5rem;
+    pointer-events: none;
+}
+.gm-replay-stage.is-fullscreen .gm-fs-feed[hidden] {
+    display: none;
+}
+.gm-fs-feed .event-item.gm-fs-line {
+    gap: .5rem;
+    padding: .35rem .6rem;
+    border: 1px solid rgba(148, 163, 184, .18);
+    border-radius: .5rem;
+    background: rgba(8, 14, 24, .86);
+    color: #f8fafc;
+    font-size: .8rem;
+    line-height: 1.35;
+    animation: none;
+    opacity: .78;
+}
+.gm-fs-feed .gm-fs-line [data-event-body],
+.gm-fs-feed .gm-fs-line > div:last-child {
+    min-width: 0;
+}
+.gm-fs-feed .event-item.gm-fs-line:last-child {
+    opacity: 1;
+}
+.gm-fs-feed .event-item.gm-fs-line.is-new {
+    animation: gmFsLineIn .32s cubic-bezier(.16, 1, .3, 1) both;
+}
+.gm-fs-feed .event-time {
+    min-width: 2.2rem;
+}
+.gm-fs-feed .report-event-icon {
+    flex: 0 0 auto;
+    width: 1.1rem;
+    min-width: 0;
+    margin: 0;
+}
+/* one line each: label and the first line of the description, the full text stays
+ * in the commentary under the pitch */
+.gm-fs-feed .event-description {
+    display: block;
+    overflow: hidden;
+    margin-top: .05rem !important;
+    font-size: .8rem !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.gm-fs-feed .event-suspense,
+.gm-fs-feed .restart-taker {
+    display: none !important;
+}
+@keyframes gmFsLineIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Phone: compact TV bug with three-letter tags, two commentary lines, icon-only toggle */
+@media (max-width: 640px) {
+    .gm-fs-name {
+        display: none;
+    }
+    .gm-fs-abbr {
+        display: inline;
+    }
+    .gm-fs-team {
+        gap: .4rem;
+        font-size: .82rem;
+    }
+    .gm-fs-clock {
+        font-size: .82rem;
+    }
+    .match3d-fs .match3d-fs-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+    .gm-replay-stage.is-fullscreen #pitch-3d-controls {
+        top: calc(env(safe-area-inset-top) + 4.4rem);
+        right: auto;
+        left: calc(env(safe-area-inset-left) + .75rem);
+    }
+    .gm-fs-feed .event-item.gm-fs-line:not(:nth-last-child(-n+2)) {
+        display: none;
+    }
+}
+
+/* Phone held sideways: little height, so two short lines only */
+@media (max-height: 500px) {
+    .gm-replay-stage.is-fullscreen .match3d-fs .match3d-fs-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+    .gm-fs-feed .event-item.gm-fs-line:not(:nth-last-child(-n+2)) {
+        display: none;
+    }
+    .gm-fs-feed .event-description {
+        display: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gm-fs-feed .event-item.gm-fs-line.is-new {
+        animation: none;
+    }
+}

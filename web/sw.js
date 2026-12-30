@@ -1,5 +1,5 @@
 /* Gold Manager Service Worker — SIP-0136 */
-const APP_VERSION = '2026.12.30-5';
+const APP_VERSION = '2026.12.30-12';
 const CACHE_STATIC  = 'gm-static-' + APP_VERSION;
 const OFFLINE_URL   = '/offline.html';
 
