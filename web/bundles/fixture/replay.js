@@ -26,7 +26,9 @@
         'extra_time_interval', 'extra_time_start', 'extra_time_half_time', 'extra_time_second_half_start', 'penalty_shootout_wait',
         'penalty_shootout_start', 'penalty_shootout_taker', 'penalty_shootout_goal', 'penalty_shootout_saved', 'penalty_shootout_miss', 'penalty_shootout',
         'yellow_card', 'red_card',
-        'midfield_duel', 'attack_attempt', 'corner', 'freekick', 'penalty_awarded', 'penalty_miss'
+        'midfield_duel', 'attack_attempt', 'corner', 'freekick', 'penalty_awarded', 'penalty_miss',
+        // the live commentary shows them too (#138: in the Highlights, missing from the replay)
+        'setpiece_setup', 'offside', 'offside_trap_success', 'offside_trap_fail'
     ]);
     var phaseLabels = {
         first_half: I18N.phaseFirstHalf, half_time: I18N.phaseHalfTime,
