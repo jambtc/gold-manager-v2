@@ -40,6 +40,11 @@
     Director.prototype.mates = function (team) { return this.players.filter(function (p) { return p.team === team; }); };
     // Someone of the team to take the ball: an outfield player when there is one. A saved lineup can
     // be short (#138: old fixtures with 4 players left), so never assume an eleventh man.
+    // The keeper of a team, or null: a side can play without one (#147).
+    Director.prototype.keeperOf = function (team) {
+        return this.mates(team).filter(function (p) { return p.role === 'GK'; })[0] || null;
+    };
+
     Director.prototype.anyMate = function (team) {
         var mates = this.mates(team);
         return mates.filter(function (p) { return p.role !== 'GK'; })[0] || mates[0] || null;
@@ -132,8 +137,9 @@
     Director.prototype.keeperReact = function () {
         var f = this.flight;
         var defTeam = f.shooter === 'home' ? 'away' : 'home';
-        var gk = this.mates(defTeam).filter(function (p) { return p.role === 'GK'; })[0];
+        var gk = this.keeperOf(defTeam);
         f.keeper = gk;
+        if (!gk) { return; }
         var vx = this.bv.x;
         if (Math.abs(vx) < 0.5) { return; }
         var t = (gk.pos.x - this.bp.x) / vx;
@@ -302,13 +308,15 @@
                 } else {
                     this.hooks.event && this.hooks.event(onTarget ? 'save' : 'miss');
                     this.flight = null;
-                    var gk = this.mates(f.shooter === 'home' ? 'away' : 'home').filter(function (p) { return p.role === 'GK'; })[0];
+                    var defTeam = f.shooter === 'home' ? 'away' : 'home';
+                    // the ball goes back into play from the keeper, or from a defender without one
+                    var gk = this.keeperOf(defTeam) || this.anyMate(defTeam);
+                    if (!gk) { this.kickoff(defTeam); return; }
                     gk.setPosition(gk.pos.x, gk.pos.z);
-                    // the ball goes back into play from the keeper
                     this.bp.set(gk.pos.x, 0.11, gk.pos.z);
                     this.bv.set(0, 0, 0);
                     this.carrier = gk; this.team = gk.team; this.timer = rnd(1.5, 2.5);
-                    if (onTarget) { gk.play('OverhandThrow', { full: true }); }
+                    if (onTarget && gk.role === 'GK') { gk.play('OverhandThrow', { full: true }); }
                 }
             }
             return;

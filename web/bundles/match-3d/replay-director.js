@@ -144,10 +144,10 @@
 
     ReplayDirector.prototype.shoot = function (c, kind) {
         var d = this.dir(c.team);
-        var gk = this.mates(c.team === 'home' ? 'away' : 'home').filter(function (p) { return p.role === 'GK'; })[0];
+        var gk = this.keeperOf(c.team === 'home' ? 'away' : 'home');
         var side = Math.random() < 0.5 ? -1 : 1, z;
         if (kind === 'goal') { z = side * rnd(2.0, 3.2); }
-        else if (kind === 'save') { z = clamp(gk.pos.z + side * rnd(1.4, 2.4), -3.2, 3.2); }
+        else if (kind === 'save') { z = clamp((gk ? gk.pos.z : 0) + side * rnd(1.4, 2.4), -3.2, 3.2); }
         else { z = side * rnd(4.4, 7.5); }
         this.forced = kind;
         if (this.hooks.event) { this.hooks.event('shot', c, { kind: kind, dist: Math.hypot(d * HL - c.pos.x, c.pos.z) }); }
@@ -211,10 +211,13 @@
         var f = this.flight;
         if (f && f.kind === 'shot' && f.t > 3.2) {
             // a shot that dies before the line: the keeper gathers it
-            var keeper = this.mates(f.shooter === 'home' ? 'away' : 'home').filter(function (p) { return p.role === 'GK'; })[0];
+            // (a teammate stands in when the side plays without a keeper, #147)
+            var defTeam = f.shooter === 'home' ? 'away' : 'home';
+            var keeper = this.keeperOf(defTeam) || this.anyMate(defTeam);
             this.forced = null;
             this.flight = null;
             this.hooks.event && this.hooks.event('miss');
+            if (!keeper) { this.kickoff(defTeam); return; }
             this.bp.set(keeper.pos.x, 0.11, keeper.pos.z); this.bv.set(0, 0, 0);
             this.carrier = keeper; this.team = keeper.team; this.timer = rnd(1.2, 2);
             return;

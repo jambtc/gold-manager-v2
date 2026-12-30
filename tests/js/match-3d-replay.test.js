@@ -139,6 +139,22 @@ test('a short lineup with no forward still plays the whole replay', () => {
     assert.deepEqual({ home: d.score.home, away: d.score.away }, { home: 2, away: 2 });
 });
 
+// #147: a side that played without a keeper (it happens in real matches) broke the scene at
+// the first shot on its goal: the keeper's reaction read the position of nobody.
+test('a side without a keeper still plays the whole replay, saves and misses included', () => {
+    const ctx = loadScene();
+    for (const side of ['home', 'away']) {
+        const noKeeper = lineups();
+        noKeeper[side].players = noKeeper[side].players.filter(p => p.position !== 'GK');
+        for (let run = 0; run < 3; run++) {
+            const { d, t, script } = play(ctx, match(), noKeeper);
+            assert.equal(script[side].players.filter(p => p.role === 'GK').length, 0);
+            assert.ok(d.finished, side + ': full time closes the scene (ran ' + t + ' s)');
+            assert.deepEqual({ home: d.score.home, away: d.score.away }, { home: 2, away: 2 });
+        }
+    }
+});
+
 test('a page running ahead never stalls the scene', () => {
     const ctx = loadScene();
     const script = ctx.GMReplayAdapter.build({ formations: lineups(), events: [] });
