@@ -251,8 +251,8 @@ html.gm-match-fs-open body {
     min-width: 0;
     margin: 0;
 }
-/* one line each: label and the first line of the description, the full text stays
- * in the commentary under the pitch */
+/* one line each: label, then the description on a single line. A longer one scrolls left
+ * like a TV ticker (fullscreen.js); with reduced motion it ends in an ellipsis instead. */
 .gm-fs-feed .event-description {
     display: block;
     overflow: hidden;
@@ -260,6 +260,14 @@ html.gm-match-fs-open body {
     font-size: .8rem !important;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+.gm-fs-feed .event-description.is-long {
+    text-overflow: clip;
+}
+.gm-fs-feed .event-description.is-long .gm-fs-run {
+    display: inline-block;
+    padding-right: .6rem;
+    will-change: transform;
 }
 .gm-fs-feed .event-suspense,
 .gm-fs-feed .restart-taker {
@@ -303,7 +311,7 @@ html.gm-match-fs-open body {
     }
 }
 
-/* Phone held sideways: little height, so two short lines only */
+/* Phone held sideways: little height, so two lines only and an icon-only toggle */
 @media (max-height: 500px) {
     .gm-replay-stage.is-fullscreen .match3d-fs .match3d-fs-label {
         position: absolute;
@@ -315,9 +323,6 @@ html.gm-match-fs-open body {
     }
     .gm-fs-feed .event-item.gm-fs-line:not(:nth-last-child(-n+2)) {
         display: none;
-    }
-    .gm-fs-feed .event-description {
-        display: none !important;
     }
 }
 

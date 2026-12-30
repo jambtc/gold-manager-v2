@@ -98,10 +98,54 @@
         bug.querySelector('.gm-fs-clock').textContent = minute;
     }
 
-    // The newest lines sit first in #event-log: copy them, newest at the bottom.
+    // A description longer than its line scrolls left like a TV ticker: it waits so the start
+    // can be read, moves slowly, rests at the end, then starts again. Short ones stay still.
+    var TICKER = { wait: 2500, speed: 32, rest: 2000 }; // ms, px per second, ms
+
+    function reduceMotion() {
+        return !!(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function wrapTicker(line) {
+        var desc = line.querySelector('.event-description');
+        if (!desc) { return; }
+        var run = d.createElement('span');
+        run.className = 'gm-fs-run';
+        while (desc.firstChild) { run.appendChild(desc.firstChild); }
+        desc.appendChild(run);
+        desc.title = run.textContent.trim();
+    }
+
+    function startTickers(feed) {
+        feed.querySelectorAll('.gm-fs-run').forEach(function (run) {
+            if (run.gmTicker) { run.gmTicker.cancel(); run.gmTicker = null; }
+            var box = run.parentNode;
+            box.classList.remove('is-long');
+            if (reduceMotion() || typeof run.animate !== 'function') { return; }
+            box.classList.add('is-long');
+            var over = box.scrollWidth - box.clientWidth;
+            if (over <= 4) { box.classList.remove('is-long'); return; }
+            var move = over / TICKER.speed * 1000, total = TICKER.wait + move + TICKER.rest;
+            var end = 'translateX(-' + over + 'px)';
+            run.gmTicker = run.animate([
+                { transform: 'translateX(0)', offset: 0 },
+                { transform: 'translateX(0)', offset: TICKER.wait / total },
+                { transform: end, offset: (TICKER.wait + move) / total },
+                { transform: end, offset: 1 }
+            ], { duration: total, iterations: Infinity, easing: 'linear' });
+        });
+    }
+
+    // The newest lines sit first in #event-log: copy them, newest at the bottom. The copy is
+    // redrawn only when the lines change (a new one, or a description filled in later), so a
+    // minute tick never restarts a ticker; a new line restarts them all from the start.
     function syncFeed(feed) {
         var log = d.getElementById('event-log');
         var items = log ? Array.prototype.slice.call(log.querySelectorAll(':scope > .event-item'), 0, LINES) : [];
+        // replay lines carry no event id: their text tells them apart
+        var sig = items.map(function (it) { return (it.getAttribute('data-event-id') || '') + ':' + it.textContent; }).join('|');
+        if (sig === feed.getAttribute('data-sig')) { return; }
+        feed.setAttribute('data-sig', sig);
         var newest = items.length ? (items[0].getAttribute('data-event-id') || items[0].textContent) : '';
         var fresh = newest !== '' && newest !== feed.getAttribute('data-newest');
         feed.setAttribute('data-newest', newest);
@@ -117,9 +161,11 @@
             copy.classList.add('gm-fs-line');
             // only a line that just arrived slides in; a minute tick redraws without motion
             if (fresh && i === all.length - 1) { copy.classList.add('is-new'); }
+            wrapTicker(copy);
             feed.appendChild(copy);
         });
         feed.hidden = items.length === 0;
+        startTickers(feed);
     }
 
     function nativeElement() {
@@ -169,7 +215,7 @@
             icon.className = 'bi ' + (on ? 'bi-fullscreen-exit' : 'bi-fullscreen');
             label.textContent = on ? labelOff : labelOn;
             btn.title = on ? labelOff : labelOn;
-            if (on) { sync(); } else { feed.textContent = ''; feed.removeAttribute('data-newest'); }
+            if (on) { sync(); } else { feed.textContent = ''; feed.removeAttribute('data-newest'); feed.removeAttribute('data-sig'); }
         }
 
         function fallback() {
@@ -205,6 +251,8 @@
         btn.addEventListener('click', function () { if (isOn()) { leave(); } else { enter(); } });
         d.addEventListener('fullscreenchange', onChange);
         d.addEventListener('webkitfullscreenchange', onChange);
+        // a turned phone or a resized window changes the line width: measure the tickers again
+        w.addEventListener('resize', function () { if (isOn()) { startTickers(feed); } });
         d.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && stage.classList.contains('is-fs-fallback')) { leave(); }
         });

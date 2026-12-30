@@ -54,6 +54,20 @@ test('the overlays use solid panels, never a backdrop blur (#137)', () => {
     assert.match(block, /\.is-fs-fallback\s*\{[^}]*position:\s*fixed/);
 });
 
+test('a long commentary line scrolls like a ticker, short ones stay still', () => {
+    const src = read('web/bundles/match-3d/fullscreen.js');
+    // waits before moving, slow, rests at the end, then starts again
+    assert.match(src, /TICKER = \{ wait: 2500, speed: 32, rest: 2000 \}/);
+    assert.match(src, /if \(over <= 4\) \{ box\.classList\.remove\('is-long'\); return; \}/);
+    assert.match(src, /iterations: Infinity/);
+    // a minute tick does not redraw the lines (and restart the tickers); new lines do
+    assert.match(src, /if \(sig === feed\.getAttribute\('data-sig'\)\) \{ return; \}/);
+    // reduced motion: no ticker, the line ends in an ellipsis
+    assert.match(src, /reduceMotion\(\) \|\| typeof run\.animate !== 'function'/);
+    const css = read('web/bundles/match-3d/match-3d.css');
+    assert.match(css, /\.event-description\.is-long \.gm-fs-run \{[^}]*inline-block/);
+});
+
 test('the module writes only text, never markup from the page labels', () => {
     const src = read('web/bundles/match-3d/fullscreen.js');
     assert.doesNotMatch(src, /innerHTML/);
