@@ -71,6 +71,10 @@ func TestSnapshotFormationCopiesRowAndSlots(t *testing.T) {
 	mock.ExpectExec(`(?s)INSERT INTO formation_slot.*injury_weeks.*suspended_matches`).
 		WithArgs(901, source).
 		WillReturnResult(sqlmock.NewResult(0, 11))
+	// #151: the copy is checked for a keeper in the same transaction; one is in goal here.
+	mock.ExpectQuery(`(?s)SELECT fs\.zone.*FROM formation_slot fs`).WithArgs(901).
+		WillReturnRows(sqlmock.NewRows([]string{"zone", "player_id", "position", "general_skill", "skill_po"}).
+			AddRow(64, 1, "GK", 60, 70).AddRow(1002, 2, "DF", 60, 10))
 	mock.ExpectCommit()
 
 	got, err := e.snapshotFormationForFixture(5283, &source)
