@@ -123,10 +123,22 @@
 
     // Scroll hint for wide tables (issue #36): mark which edges still hide columns so the
     // CSS can fade them. A ResizeObserver also catches tables inside tabs shown later.
+    // The marks go on a wrapper that does not scroll, which draws the fade over the edge
+    // (no mask-image on the table: issue #137).
+    function edgeWrap(el) {
+        var parent = el.parentElement;
+        if (parent && parent.classList.contains('gm-scroll-edge')) { return parent; }
+        var wrap = document.createElement('div');
+        wrap.className = 'gm-scroll-edge';
+        el.parentNode.insertBefore(wrap, el);
+        wrap.appendChild(el);
+        return wrap;
+    }
     function updateScrollHint(el) {
         var max = el.scrollWidth - el.clientWidth;
-        el.classList.toggle('gm-more-right', max > 2 && el.scrollLeft < max - 2);
-        el.classList.toggle('gm-more-left', max > 2 && el.scrollLeft > 2);
+        var wrap = edgeWrap(el);
+        wrap.classList.toggle('gm-more-right', max > 2 && el.scrollLeft < max - 2);
+        wrap.classList.toggle('gm-more-left', max > 2 && el.scrollLeft > 2);
     }
     document.querySelectorAll('.table-responsive').forEach(function (el) {
         updateScrollHint(el);

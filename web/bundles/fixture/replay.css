@@ -336,18 +336,31 @@
     border: 1px solid var(--gm-replay-line);
     border-radius: .75rem;
 }
+/* Collapsed commentary: the last line fades out under a layer drawn over it, not a
+ * mask-image (some Chromium GPUs paint masked content black, issue #137). */
 .gm-replay-ticker .event-log {
+    position: relative;
     max-height: 3.6rem;
     overflow: hidden;
-    -webkit-mask-image: linear-gradient(#000 70%, transparent);
-    mask-image: linear-gradient(#000 70%, transparent);
     transition: max-height .35s var(--gm-replay-ease);
+}
+.gm-replay-ticker .event-log::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    height: 1.1rem;
+    background: linear-gradient(rgba(26, 36, 54, 0), rgb(26, 36, 54));
+    pointer-events: none;
 }
 .gm-replay-ticker.is-expanded .event-log {
     max-height: 16rem;
     overflow-y: auto;
-    -webkit-mask-image: none;
-    mask-image: none;
+}
+.gm-replay-ticker.is-expanded .event-log::after {
+    display: none;
 }
 .gm-replay-ticker .event-item {
     gap: .6rem;

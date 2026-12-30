@@ -42,7 +42,8 @@ final class MobileLayoutTest extends Unit
     public function testWideTablesGetAScrollHint(): void
     {
         $this->assertStringContainsString('gm-more-right', $this->read('web/bundles/layout/app.js'));
-        $this->assertStringContainsString('.table-responsive.gm-more-right', $this->read('web/css/site.css'));
+        // issue #137: the fade is drawn on a wrapper over the edge, never as a mask-image
+        $this->assertStringContainsString('.gm-scroll-edge.gm-more-right::after', $this->read('web/css/site.css'));
     }
 
     public function testStandingsPinPositionAndTeamSideBySide(): void
