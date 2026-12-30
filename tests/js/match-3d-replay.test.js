@@ -75,8 +75,8 @@ function match() {
 
 // Same handshake as replay.js: the page hands over the next event only when the scene is not
 // in the middle of an attack (isPresentationBusy).
-function play(ctx, events) {
-    const script = ctx.GMReplayAdapter.build({ formations: lineups(), events: [] });
+function play(ctx, events, formations) {
+    const script = ctx.GMReplayAdapter.build({ formations: formations || lineups(), events: [] });
     const players = ['home', 'away'].flatMap(t => script[t].players.map(sp => stand(ctx, sp, t)));
     const shots = [];
     const ball = new ctx.THREE.Object3D();
@@ -125,6 +125,18 @@ test('substitute takes over the body of the player going off', () => {
     const { players } = play(ctx, match());
     assert.ok(players.some(p => p.id === 150 && p.number === 19 && p.team === 'home'));
     assert.ok(!players.some(p => p.id === 109));
+});
+
+// #138: old fixtures whose saved lineup lost players (4 left, no forward) froze the replay: the
+// kick-off and the celebration took the eleventh player, who was not there.
+test('a short lineup with no forward still plays the whole replay', () => {
+    const ctx = loadScene();
+    const short = lineups();
+    short.home.players = short.home.players.filter(p => ['GK', 'DF'].includes(p.position)).slice(0, 3)
+        .concat(short.home.players.filter(p => p.position === 'MF').slice(0, 1));
+    const { d, t } = play(ctx, match(), short);
+    assert.ok(d.finished, 'full time closes the scene (ran ' + t + ' s)');
+    assert.deepEqual({ home: d.score.home, away: d.score.away }, { home: 2, away: 2 });
 });
 
 test('a page running ahead never stalls the scene', () => {

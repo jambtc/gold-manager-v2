@@ -38,6 +38,12 @@
 
     Director.prototype.dir = function (team) { return team === 'home' ? 1 : -1; };
     Director.prototype.mates = function (team) { return this.players.filter(function (p) { return p.team === team; }); };
+    // Someone of the team to take the ball: an outfield player when there is one. A saved lineup can
+    // be short (#138: old fixtures with 4 players left), so never assume an eleventh man.
+    Director.prototype.anyMate = function (team) {
+        var mates = this.mates(team);
+        return mates.filter(function (p) { return p.role !== 'GK'; })[0] || mates[0] || null;
+    };
 
     Director.prototype.kickoff = function (team) {
         var self = this;
@@ -49,8 +55,8 @@
             p.vel.set(0, 0, 0);
         });
         this.bp.set(0, 0.11, 0); this.bv.set(0, 0, 0);
-        var fw = this.mates(team).filter(function (p) { return p.slot === 9; })[0];
-        fw.setPosition(-this.dir(team) * 0.6, 0);
+        var fw = this.mates(team).filter(function (p) { return p.slot === 9; })[0] || this.anyMate(team);
+        if (fw) { fw.setPosition(-this.dir(team) * 0.6, 0); }
         this.carrier = fw; this.team = team; this.flight = null; this.pending = null;
         this.timer = rnd(0.8, 1.6);
     };

@@ -41,6 +41,10 @@ use yii\db\ActiveRecord;
  * @property string|null $home_strength_profile JSON StrengthProfile v2 frozen at kickoff
  * @property string|null $away_strength_profile
  * @property string|null $kit_snapshot Raw home/away crest pairs and kit resolver version
+ * @property int         $home_freshness_spent
+ * @property int         $away_freshness_spent
+ * @property int|null    $home_avg_freshness Average freshness of the XI frozen at the end of the match
+ * @property int|null    $away_avg_freshness
  *
  * @property Fixture|null     $fixture
  * @property Formation|null $homeFormation

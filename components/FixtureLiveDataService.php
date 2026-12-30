@@ -206,6 +206,29 @@ final class FixtureLiveDataService
                 }
             }
 
+            // A finished match whose saved lineup lost starters (#138): complete the kickoff XI
+            // from who actually played, so the replay does not start with 4 players.
+            if ($isFinished) {
+                $missing = FixtureViewHelper::missingKickoffStarters(
+                    (int) $fixture->id, (int) $team->id, $side, $formation,
+                    array_column($players, 'player_id'), array_column($players, 'zone')
+                );
+                foreach ($missing as $row) {
+                    $p = $row['player'];
+                    $players[] = [
+                        'zone'       => $row['zone'],
+                        'player_id'  => (int) $p->id,
+                        'name'       => $p->name,
+                        'number'     => (int) $p->number,
+                        'position'   => $p->position,
+                        'subbed_off' => in_array((int) $p->id, $subbedOff[$side], true),
+                        'red_carded' => in_array((int) $p->id, $redCarded[$side], true),
+                        'is_captain' => (int) $p->id === $captainId,
+                        'injured'    => (int) $p->injury_weeks > 0,
+                    ];
+                }
+            }
+
             // Inject incoming players from committed substitution events.
             // Legacy Go events may leave the outgoing player in its slot. Version 1 updates
             // the slot atomically; playerIds prevents this compatibility path duplicating it.
