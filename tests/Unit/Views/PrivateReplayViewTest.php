@@ -88,7 +88,10 @@ final class PrivateReplayViewTest extends \Codeception\Test\Unit
         $view = $this->shell();
         $this->assertStringContainsString('<span id="home-score">0</span>:<span id="away-score">0</span>', $view);
         $this->assertStringContainsString('<span id="match-minute">0</span>', $view);
-        foreach (['stat-home-goals', 'stat-away-goals', 'stat-saves', 'stat-near'] as $id) {
+        // #139: saves and shots off target are per side, like goals.
+        $this->assertStringNotContainsString('id="stat-saves"', $view);
+        $this->assertStringNotContainsString('id="stat-near"', $view);
+        foreach (['stat-home-goals', 'stat-away-goals', 'stat-home-saves', 'stat-away-saves', 'stat-home-near', 'stat-away-near'] as $id) {
             $this->assertMatchesRegularExpression('/id="' . $id . '" class="[^"]*">0<\/span>/', $view, $id);
         }
         $this->assertStringContainsString('<span id="stat-minute" class="text-muted-gm">—</span>', $view);

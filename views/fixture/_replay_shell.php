@@ -174,6 +174,16 @@ $rivalry = $rivalry ?? null;
                             <td><span id="stat-home-goals" class="gm-replay-stat">0</span></td>
                             <td><span id="stat-away-goals" class="gm-replay-stat">0</span></td>
                         </tr>
+                        <tr>
+                            <th scope="row"><?= Yii::t('app', 'Saves') ?></th>
+                            <td><span id="stat-home-saves" class="gm-replay-stat">0</span></td>
+                            <td><span id="stat-away-saves" class="gm-replay-stat">0</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><?= Yii::t('app', 'Shots off target') ?></th>
+                            <td><span id="stat-home-near" class="gm-replay-stat">0</span></td>
+                            <td><span id="stat-away-near" class="gm-replay-stat">0</span></td>
+                        </tr>
                     </tbody>
                     <tbody>
                         <tr>
@@ -189,8 +199,6 @@ $rivalry = $rivalry ?? null;
                     </tbody>
                 </table>
                 <dl class="gm-replay-totals">
-                    <div><dt><?= Yii::t('app', 'Saves') ?></dt><dd><span id="stat-saves" class="gm-replay-stat">0</span></dd></div>
-                    <div><dt><?= Yii::t('app', 'Shots off target') ?></dt><dd><span id="stat-near" class="gm-replay-stat">0</span></dd></div>
                     <div><dt><?= Yii::t('app', 'Minute') ?></dt><dd><span id="stat-minute" class="text-muted-gm">—</span></dd></div>
                 </dl>
                 <?php $reportLink = Html::a('<i class="bi ' . Html::encode($panelLink['icon']) . '" aria-hidden="true"></i>' . Html::encode($panelLink['label']), $panelLink['url'], ['class' => 'btn btn-outline-gold w-100 gm-replay-report', 'encode' => false]); ?>
