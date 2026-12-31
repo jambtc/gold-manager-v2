@@ -1747,6 +1747,7 @@ return [
     'Talents progress only if related allocation' => 'I talenti progrediscono solo con allocazione correlata',
     'Talents: daily progress only if related allocation' => 'Talenti: progresso giornaliero solo se allocazione correlata',
     'Tap a player, then tap a slot to place them.' => 'Tocca un giocatore, poi tocca una casella per posizionarlo.',
+    'No goalkeeper in goal: at kick-off, the player with the best saving skill will go in goal.' => 'Nessun portiere in porta: al calcio d\'inizio ci andrà il giocatore con la parata migliore.',
     'Target roles up to 3' => 'Ruoli obiettivo (max 3)',
     'Team' => 'Squadra',
     'Team "{name}" has been returned to CPU control.' => 'La squadra "{name}" è tornata sotto il controllo della CPU.',

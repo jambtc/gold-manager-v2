@@ -229,7 +229,9 @@ final class FormationPresetService
             $slot->populateRelation('player', $players[(int) $slot->player_id] ?? null);
             $slots[] = $slot;
         }
-        return FormationStrengthHelper::calculate($formation, $slots);
+        // Issue #151: loading a lineup can leave the goal empty; Tactics updates its notice live.
+        return FormationStrengthHelper::calculate($formation, $slots)
+            + ['keeper' => FormationStrengthHelper::hasKeeperInGoal($slots)];
     }
     /** InnoDB repeatable-read must not re-read old AR snapshots after acquiring locks. */
     private function lockedPlayers(array $ids): array
