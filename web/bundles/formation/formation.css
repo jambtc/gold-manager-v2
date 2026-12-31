@@ -13,6 +13,10 @@
     color: #fecaca;
 }
 
+/* Issue #151: the no-keeper notice is a sentence, not a label: the icon stays beside the text. */
+.gm-lineup-warn.gm-lineup-warn-long { flex-wrap: nowrap; align-items: flex-start; }
+.gm-lineup-warn-long .bi { flex: none; margin-top: .15em; }
+
 .formation-scene { width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 6px; }
 .formation-scene canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
 .formation-scene canvas.formation-dragging { cursor: grabbing; }

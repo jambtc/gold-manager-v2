@@ -77,6 +77,9 @@ $strengthNoStaff = FormationStrengthHelper::calculate($formation, $slots, false)
 $deptAvg = $strength['dept'];
 $overall = (int) $strength['overall'];
 $startersCount = (int) $strength['starters'];
+// Issue #151: nobody in goal is allowed (the drag swaps go through an empty goal), but the
+// manager is told who plays there at kick-off. The engine applies the rule; this only warns.
+$showNoKeeperWarning = $startersCount > 0 && !FormationStrengthHelper::hasKeeperInGoal($slots);
 $quadrantData = $strength['quadrant'];
 $quadrantDelta = [];
 foreach (QuadrantHelper::ALL as $q) {
@@ -405,6 +408,11 @@ if ($opponentFlash) {
                 <div class="gm-lineup-warn mb-3" id="lineup-warn"<?= $startersCount < 11 ? '' : ' hidden' ?>>
                     <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                     <span id="lineup-warn-text"><?= Html::encode(Yii::t('app', 'Incomplete lineup: {n}/11 selected', ['n' => $startersCount])) ?></span>
+                </div>
+                <!-- Issue #151: a notice, never a block: the goal can be emptied while swapping players. -->
+                <div class="gm-lineup-warn gm-lineup-warn-long mb-3" id="no-keeper-warn"<?= $showNoKeeperWarning ? '' : ' hidden' ?>>
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                    <span><?= Html::encode(Yii::t('app', 'No goalkeeper in goal: at kick-off, the player with the best saving skill will go in goal.')) ?></span>
                 </div>
                 <!-- Team strength calculator -->
                 <div>

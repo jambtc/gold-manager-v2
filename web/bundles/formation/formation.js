@@ -645,6 +645,11 @@ window.applyStrength = function(st) {
             }
         }
     }
+    // Issue #151: no keeper in goal is a notice, not a block; it follows the lineup live.
+    if (st.keeper !== undefined) {
+        var keeperWarn = document.getElementById('no-keeper-warn');
+        if (keeperWarn) keeperWarn.hidden = !!st.keeper || st.starters === 0;
+    }
     ['GK', 'DF', 'MF', 'FW'].forEach(function(dept) {
         var value = st.dept ? st.dept[dept] : undefined;
         if (value === undefined) return;

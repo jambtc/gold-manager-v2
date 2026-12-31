@@ -384,11 +384,11 @@ final class FormationStrengthHelper
     public static function expectedRoleForZone(int $zone): string
     {
         $coords = PitchZoneHelper::coords($zone);
-        if (($coords['is_gk'] ?? false) === true) {
+        if ($coords['is_gk']) {
             return 'GK';
         }
 
-        $row = (int) ($coords['row'] ?? 6);
+        $row = $coords['row'];
         if ($row >= 2 && $row <= 4) {
             return 'DF';
         }
@@ -402,6 +402,26 @@ final class FormationStrengthHelper
     public static function isAvailable(Player $player): bool
     {
         return (int) ($player->injury_weeks ?? 0) <= 0 && (int) ($player->suspended_matches ?? 0) <= 0;
+    }
+
+    /**
+     * Issue #151: whether a goalkeeper stands in the goal zone (10 or 64). Without one the engine
+     * puts the best saver in goal at kick-off; Tactics only warns about it.
+     *
+     * @param FormationSlot[] $slots with the player relation
+     */
+    public static function hasKeeperInGoal(array $slots): bool
+    {
+        foreach ($slots as $slot) {
+            if (!PitchZoneHelper::isGoalkeeperZone((int) $slot->zone)) {
+                continue;
+            }
+            $player = $slot->player;
+            if ($player !== null && strtoupper((string) $player->position) === 'GK') {
+                return true;
+            }
+        }
+        return false;
     }
 
 

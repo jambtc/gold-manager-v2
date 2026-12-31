@@ -1500,6 +1500,7 @@ return [
     'Talents only. Character traits are separate modifiers and do not belong in this map.' => '',
     'Talents progress only if related allocation' => '',
     'Tap a player, then tap a slot to place them.' => '',
+    'No goalkeeper in goal: at kick-off, the player with the best saving skill will go in goal.' => '',
     'Target roles up to 3' => '',
     'Team' => '',
     'Team "{name}" has been returned to CPU control.' => '',

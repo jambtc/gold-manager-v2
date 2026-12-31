@@ -2711,6 +2711,11 @@ func (e *MatchEngine) snapshotFormationForFixture(fixtureID int, sourceFormID *i
 		tx.Rollback()
 		return nil, err
 	}
+	// #151: leaving out an injured or suspended keeper must not leave the side without one
+	if err = ensureKeeperTx(tx, fixtureID, newID, teamID); err != nil {
+		tx.Rollback()
+		return nil, err
+	}
 	if err = tx.Commit(); err != nil {
 		return nil, err
 	}
