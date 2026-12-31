@@ -363,10 +363,13 @@ $awayStrengthTitle = \app\components\FormationStrengthHelper::strengthTitle($awa
                             </div>
                             <div style="flex:1">
                                 <div class="text-white fw-semibold small" style="text-transform:uppercase;letter-spacing:.04em">
-                                    <?= Html::encode(str_replace('_', ' ', $event->type)) ?>
+                                    <?= Html::encode(FixtureViewHelper::eventLabel((string) $event->type)) ?>
+                                    <?php $creditedSide = FixtureViewHelper::creditedSide((string) $event->type, $event->team_side); ?>
+                                    <?php if ($creditedSide !== null): ?>
                                     <span class="text-muted-gm fw-normal" style="font-size:.7rem;text-transform:none">
-                                        (<?= $event->team_side === 'home' ? Html::encode($fixture->homeTeam->name) : Html::encode($fixture->awayTeam->name) ?>)
+                                        (<?= Html::encode($creditedSide === 'home' ? $fixture->homeTeam->name : $fixture->awayTeam->name) ?>)
                                     </span>
+                                    <?php endif; ?>
                                 </div>
                                 <?php $detailText = FixtureViewHelper::renderEventHighlightDetail(
                                     $event,
