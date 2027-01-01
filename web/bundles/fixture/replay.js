@@ -46,8 +46,9 @@
     var paused = false;
     var homeGoals = 0;
     var awayGoals = 0;
-    var saves = 0;
-    var nearMiss = 0;
+    // #139: per side, as the Statistics table reads them (home | away).
+    var saves = { home: 0, away: 0 };
+    var nearMiss = { home: 0, away: 0 };
     // Bumped by resetReplay so a goal celebration still on screen cannot restart the clock afterwards.
     var replayRun = 0;
 
@@ -58,6 +59,21 @@
     function clockText(minute, added) { return clock ? clock.format(minute, added) : String(minute); }
 
     function el(id) { return document.getElementById(id); }
+
+    // #139: which column a save or a shot off target counts for. A gk_save carries the side that
+    // shot (team_side), so the save belongs to the other side's keeper; a near_miss to the shooter.
+    function statSideFor(ev) {
+        var side = ev && ev.team_side === 'away' ? 'away' : (ev && ev.team_side === 'home' ? 'home' : null);
+        if (!side) { return null; }
+        if (ev.type === 'gk_save') { return side === 'home' ? 'away' : 'home'; }
+        return side;
+    }
+    function showSideStats() {
+        ['home', 'away'].forEach(function (side) {
+            if (el('stat-' + side + '-saves')) { el('stat-' + side + '-saves').textContent = saves[side]; }
+            if (el('stat-' + side + '-near')) { el('stat-' + side + '-near').textContent = nearMiss[side]; }
+        });
+    }
     function escapeHtml(value) {
         return String(value == null ? '' : value)
             .replace(/&/g, '&amp;')
@@ -225,13 +241,12 @@
             }
             triggerReplayGoalCelebration(ev);
         }
-        if (ev.type === 'gk_save') {
-            saves++;
-            if (el('stat-saves')) { el('stat-saves').textContent = saves; }
-        }
-        if (ev.type === 'near_miss') {
-            nearMiss++;
-            if (el('stat-near')) { el('stat-near').textContent = nearMiss; }
+        if (ev.type === 'gk_save' || ev.type === 'near_miss') {
+            var statSide = statSideFor(ev);
+            if (statSide) {
+                (ev.type === 'gk_save' ? saves : nearMiss)[statSide]++;
+                showSideStats();
+            }
         }
         finishPhase(ev);
     }
@@ -398,8 +413,8 @@
         evIdx = 0;
         homeGoals = 0;
         awayGoals = 0;
-        saves = 0;
-        nearMiss = 0;
+        saves = { home: 0, away: 0 };
+        nearMiss = { home: 0, away: 0 };
         if (el('home-score')) { el('home-score').textContent = '0'; }
         if (el('away-score')) { el('away-score').textContent = '0'; }
         if (el('match-clock')) { el('match-clock').textContent = '0\''; }
@@ -407,8 +422,7 @@
         if (el('stat-minute')) { el('stat-minute').textContent = '—'; }
         if (el('stat-home-goals')) { el('stat-home-goals').textContent = '0'; }
         if (el('stat-away-goals')) { el('stat-away-goals').textContent = '0'; }
-        if (el('stat-saves')) { el('stat-saves').textContent = '0'; }
-        if (el('stat-near')) { el('stat-near').textContent = '0'; }
+        showSideStats();
         if (el('match-progress-bar')) { el('match-progress-bar').style.width = '0%'; }
         if (window.GMCombiPitch) { window.GMCombiPitch.reset(); }
         // Undo any substitution swap applied during the previous playthrough — back to the kickoff XI.
