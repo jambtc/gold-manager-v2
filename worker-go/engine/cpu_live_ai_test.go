@@ -237,12 +237,63 @@ func TestCpuDoesNotRepeatATacticItIsAlreadyPlaying(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta("FROM match_state ms JOIN formation f")).
 		WillReturnRows(sqlmock.NewRows([]string{"tactic", "marking", "offside_trap", "trained_tactic"}).
 			AddRow(want.Tactic, want.Marking, want.OffsideTrap, want.TrainedTactic))
-	// No INSERT expected: the snapshot already says what he would say.
+	// No INSERT expected: the snapshot already says what he would say. sqlmock does not fail a
+	// test on an unexpected call (the caller swallowed that error, #143), so an INSERT is set up
+	// as an expectation that must stay UNmet.
+	mock.ExpectExec(regexp.QuoteMeta("INSERT INTO match_command")).WillReturnResult(sqlmock.NewResult(1, 1))
 
 	e.maybeCpuTacticChange(5283, 7, "home", minute, 0, p)
 
+	if err := mock.ExpectationsWereMet(); err == nil {
+		t.Fatal("the CPU re-issued the tactic it is already playing")
+	}
+}
+
+// #143: the read of the formation in play must succeed. It used to fail on every call (no db
+// tags), and the test above still passed because the extra INSERT's error was swallowed.
+func TestCpuReadsTheTacticInPlay(t *testing.T) {
+	e, mock, closeDB := newMockEngine(t)
+	defer closeDB()
+
+	mock.ExpectQuery(regexp.QuoteMeta("FROM match_state ms JOIN formation f ON f.id = ms.away_formation_id")).
+		WithArgs(5283).
+		WillReturnRows(sqlmock.NewRows([]string{"tactic", "marking", "offside_trap", "trained_tactic"}).
+			AddRow("balanced", "man", 1, "possesso"))
+
+	got, err := e.cpuCurrentTactic(5283, "away")
+	if err != nil {
+		t.Fatalf("reading the tactic in play must not fail: %v", err)
+	}
+	want := cpuTacticDecision{Tactic: "balanced", Marking: "man", OffsideTrap: 1, TrainedTactic: "possesso"}
+	if got != want {
+		t.Fatalf("got %+v want %+v", got, want)
+	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("expectations: %v", err)
+	}
+}
+
+// #143: when the formation in play cannot be read the coach stays quiet, no blind order.
+func TestCpuStaysQuietWhenItCannotReadTheTacticInPlay(t *testing.T) {
+	e, mock, closeDB := newMockEngine(t)
+	defer closeDB()
+
+	p := cpuLiveProfileFor("balanced", 60)
+	minute := p.LosingAttackMin
+	for minute%p.TacticInterval != 0 {
+		minute++
+	}
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT COUNT(*) FROM match_command")).
+		WillReturnRows(sqlmock.NewRows([]string{"n"}).AddRow(0))
+	mock.ExpectQuery(regexp.QuoteMeta("FROM match_state ms JOIN formation f")).
+		WillReturnRows(sqlmock.NewRows([]string{"tactic", "marking", "offside_trap", "trained_tactic"})) // no row
+	// An INSERT here would be a blind order; the strict check below catches it.
+	mock.ExpectExec(regexp.QuoteMeta("INSERT INTO match_command")).WillReturnResult(sqlmock.NewResult(1, 1))
+
+	e.maybeCpuTacticChange(5283, 7, "home", minute, -1, p)
+
+	if err := mock.ExpectationsWereMet(); err == nil {
+		t.Fatal("the CPU issued an order without knowing the tactic in play")
 	}
 }
 
