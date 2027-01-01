@@ -3,6 +3,7 @@ package engine
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"math"
 	"time"
 
@@ -141,11 +142,14 @@ func cpuBaseFocus(style string) string {
 	}
 }
 
+// #143: the db tags matter. Without them sqlx cannot place offside_trap and trained_tactic,
+// the read of the formation in play always failed, and the CPU re-issued an identical order
+// on every window (eight in a row in added time, where the minute stays 45 or 90).
 type cpuTacticDecision struct {
-	Tactic        string `json:"tactic"`
-	Marking       string `json:"marking"`
-	OffsideTrap   int    `json:"offside_trap"`
-	TrainedTactic string `json:"trained_tactic"`
+	Tactic        string `json:"tactic" db:"tactic"`
+	Marking       string `json:"marking" db:"marking"`
+	OffsideTrap   int    `json:"offside_trap" db:"offside_trap"`
+	TrainedTactic string `json:"trained_tactic" db:"trained_tactic"`
 }
 
 // cpuDecideTactic reads the scoreboard the way the coach would. Ported from the PHP AI, with
@@ -273,6 +277,21 @@ func (e *MatchEngine) maybeCpuTacticChange(fixtureID, teamID int, side string, m
 	// Only speak when it changes something. The PHP AI re-queued its verdict on every
 	// window; ticking every 5 seconds instead of every 5 minutes, that would litter the live
 	// feed with a dozen identical "tactic change" cards per match.
+	current, err := e.cpuCurrentTactic(fixtureID, side)
+	if err != nil {
+		// Unsure what is in play: stay quiet rather than post a change that may change nothing.
+		log.Printf("[MATCH %d] cpu tactic: cannot read the %s formation in play: %v", fixtureID, side, err)
+		return
+	}
+	if current == want {
+		return
+	}
+
+	e.cpuEnqueueCommand(fixtureID, teamID, minute, "tactic", want)
+}
+
+// cpuCurrentTactic reads the tactic of the formation a side is playing with (the kickoff snapshot).
+func (e *MatchEngine) cpuCurrentTactic(fixtureID int, side string) (cpuTacticDecision, error) {
 	formCol := "home_formation_id"
 	if side == "away" {
 		formCol = "away_formation_id"
@@ -282,11 +301,7 @@ func (e *MatchEngine) maybeCpuTacticChange(fixtureID, teamID int, side string, m
 		SELECT f.tactic, f.marking, f.offside_trap, COALESCE(f.trained_tactic, '') AS trained_tactic
 		FROM match_state ms JOIN formation f ON f.id = ms.%s
 		WHERE ms.fixture_id = ?`, formCol), fixtureID)
-	if err == nil && current == want {
-		return
-	}
-
-	e.cpuEnqueueCommand(fixtureID, teamID, minute, "tactic", want)
+	return current, err
 }
 
 type cpuSubCandidate struct {
