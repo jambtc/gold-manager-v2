@@ -3595,6 +3595,12 @@ func (e *MatchEngine) processMatchCommands(fixtureID, minute int) {
 }
 
 func (e *MatchEngine) headCoachName(teamID int, lang string) string {
+	return coachOrFallback(e.headCoachLookup(teamID), lang)
+}
+
+// headCoachLookup returns the team's head coach name, or "" when the team has none (#158:
+// callers that write a sentence around the name need to know it is missing).
+func (e *MatchEngine) headCoachLookup(teamID int) string {
 	var name string
 	_ = e.DB.Get(&name, `
 		SELECT name
@@ -3602,7 +3608,10 @@ func (e *MatchEngine) headCoachName(teamID int, lang string) string {
 		WHERE team_id = ? AND role = 'head_coach'
 		ORDER BY efficiency DESC, id ASC
 		LIMIT 1`, teamID)
-	name = strings.TrimSpace(name)
+	return strings.TrimSpace(name)
+}
+
+func coachOrFallback(name, lang string) string {
 	if name != "" {
 		return name
 	}
@@ -7596,6 +7605,12 @@ func envBool(key string, defaultVal bool) bool {
 }
 
 func (e *MatchEngine) pickTemplate(eventType, subtype, gameState string, minute, fixtureID int, tokens map[string]string) (string, bool) {
+	return e.pickTemplateWhere(eventType, subtype, gameState, minute, fixtureID, tokens, nil)
+}
+
+// pickTemplateWhere is pickTemplate with an optional filter on the raw template text, applied
+// before the subtype/game-state preference (#158: drop lines that name a coach the team lacks).
+func (e *MatchEngine) pickTemplateWhere(eventType, subtype, gameState string, minute, fixtureID int, tokens map[string]string, keep func(text string) bool) (string, bool) {
 	rows := []commentaryTemplateRow{}
 	query := `
 		SELECT id, text, weight, COALESCE(subtype, '') AS subtype, COALESCE(game_state, '') AS game_state
@@ -7628,6 +7643,7 @@ func (e *MatchEngine) pickTemplate(eventType, subtype, gameState string, minute,
 	if err != nil || len(rows) == 0 {
 		return "", false
 	}
+	rows = filterTemplateRows(rows, keep)
 	rows = preferCommentaryContext(rows, subtype, gameState)
 	if len(rows) == 0 {
 		return "", false

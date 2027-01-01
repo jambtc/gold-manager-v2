@@ -128,12 +128,22 @@ func (e *MatchEngine) processMatchCommandsAtomic(fixtureID, minute int) {
 		case "tactic":
 			var payload atomicTacticCommand
 			if json.Unmarshal([]byte(candidate.Payload), &payload) == nil && payload.Tactic != "" {
-				coach := e.headCoachName(candidate.TeamID, lang)
+				coachName := e.headCoachLookup(candidate.TeamID)
+				coach := coachOrFallback(coachName, lang)
 				tacticDescription = fmt.Sprintf(loc.TacticChange, coach)
-				if template, ok := e.pickTemplate("tactic_change", "", "", minute, fixtureID, map[string]string{
+				// #158: the line must describe the change actually made, read against what is in play.
+				subtype := ""
+				if prev, err := e.tacticInPlayForTeam(fixtureID, candidate.TeamID); err == nil {
+					subtype = tacticChangeSubtype(prev, cpuTacticDecision(payload))
+				}
+				var keep func(string) bool
+				if coachName == "" {
+					keep = templateDoesNotNameCoach
+				}
+				if template, ok := e.pickTemplateWhere("tactic_change", subtype, "", minute, fixtureID, map[string]string{
 					"coach": coach, "tactic": payload.Tactic, "marking": payload.Marking,
 					"offside_trap": strconv.Itoa(payload.OffsideTrap), "trained_tactic": payload.TrainedTactic,
-				}); ok {
+				}, keep); ok {
 					tacticDescription = template
 				}
 			}

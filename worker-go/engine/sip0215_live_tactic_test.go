@@ -222,6 +222,10 @@ func expectTacticChangeCommentary(mock sqlmock.Sqlmock, fixtureID, teamID, minut
 	mock.ExpectQuery(regexp.QuoteMeta("SELECT name\n\t\tFROM staff")).
 		WithArgs(teamID).
 		WillReturnRows(sqlmock.NewRows([]string{"name"}).AddRow(coach))
+	// #158: tactic in play before the change; unreadable here, so the generic lines are used.
+	mock.ExpectQuery("JOIN formation f ON f.id IN").
+		WithArgs(fixtureID, teamID).
+		WillReturnError(sql.ErrNoRows)
 	mock.ExpectQuery(regexp.QuoteMeta("SELECT COALESCE(language,'it-IT') FROM fixture")).
 		WithArgs(fixtureID).
 		WillReturnRows(sqlmock.NewRows([]string{"language"}).AddRow("it-IT"))
