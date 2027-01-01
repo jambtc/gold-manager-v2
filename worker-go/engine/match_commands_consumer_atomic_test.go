@@ -313,6 +313,7 @@ func TestAtomicConsumerTacticFallbackAndNullTraining(t *testing.T) {
 	mock.ExpectQuery("SELECT COALESCE.*language.* FROM fixture").WithArgs(42).
 		WillReturnRows(sqlmock.NewRows([]string{"language"}).AddRow("it-IT"))
 	mock.ExpectQuery("SELECT name FROM staff").WithArgs(10).WillReturnError(sql.ErrNoRows)
+	mock.ExpectQuery("JOIN formation f ON f.id IN").WithArgs(42, 10).WillReturnError(sql.ErrNoRows)
 	mock.ExpectQuery("SELECT COALESCE.*language.* FROM fixture").WithArgs(42).
 		WillReturnRows(sqlmock.NewRows([]string{"language"}).AddRow("it-IT"))
 	mock.ExpectQuery("SELECT id, text, weight").WillReturnError(errors.New("cosmetic template unavailable"))
